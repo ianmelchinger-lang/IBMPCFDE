@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The day the governance record is due</title>
+<style>
+:root{--bg:#f7f5fd;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d9d3ea;--soft:#ece8f6;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 56px}
+header{border-top:6px solid var(--accent);padding-top:14px}
+.kicker{margin:0 0 .3rem;color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+.hint{color:var(--ink);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:var(--panel);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+#reveal:focus{outline:none}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:6px solid var(--accent);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.qrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker" id="kicker"></p>
+<h1>The day the governance record is due</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-sit">
+<h2 id="h-sit">What you know</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-read">
+<h2 id="h-read">Commit to a reading</h2>
+<p>Choose the move you would make first. Then say which of the three open questions it will settle. Your answer locks before anything is shown.</p>
+<form id="form" novalidate>
+<fieldset id="moves"><legend>Your first move</legend></fieldset>
+<fieldset id="expect"><legend>The three open questions: which do you expect your move to settle?</legend>
+<p class="hint">Tick any. Leave all unticked if you expect it to settle none.</p></fieldset>
+<button type="submit" class="btn" id="lock" disabled>Lock my reading</button>
+</form>
+</section>
+
+<section id="reveal" hidden aria-labelledby="h-rev" tabindex="-1">
+<h2 id="h-rev">What each move settles</h2>
+<div id="revealBody"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy lives in this block. */
+const COPY={
+ kicker:'A fictional case: the Sample Enterprise',
+ lead:`You are the enterprise AI deployment engineer, embedded with the Sample Enterprise's insurance subsidiary. The assistant that drafts coverage determinations is configured and connected. This is what you know on the day its governance record is due.`,
+ facts:[
+  `The assistant drafts about ${fmt(640)} coverage determinations a week for one North American product line. Four adjusters review the drafts. A determination is the insurer's decision on a claim, and the adjuster of record makes it.`,
+  `The use is rated High, so it cannot reach production until the AI review board approves it. The board meets every two weeks.`,
+  `The claims operations director wants the assistant on the next agenda. Cycle time, the calendar days from receipt of a claim to its determination, is ${fmt(9.4,1)} days against a target of ${fmt(5,1)}. Each missed meeting adds two weeks.`,
+  `The pilot team has filled in all eight fields the board requires. None is blank.`,
+  `The AI platform owner points out that the governance tooling has been capturing facts about the prompt template and its evaluation as the work went on, and proposes attaching that record.`,
+  `The claims desk supervisor adds the line the board will read first: every draft is reviewed by an adjuster, and the harder ones go to a senior adjuster as well.`,
+  `The model risk and AI governance lead has read the record and will not yet sponsor it. The AI platform owner asks why, since every field is filled.`
+ ],
+ questions:[
+  {id:'fields',short:'which fields the board can test',text:'Which fields could the board test, and which would it have to take on trust?'},
+  {id:'review',short:'whether review is a check at this volume',text:'Is the review a check, and can four adjusters perform it at this volume?'},
+  {id:'cover',short:'what a yes would cover',text:'What would a yes cover, and who accepts what is left?'}
+ ],
+ moves:[
+  {id:'m1',name:'Submit the record as filled',desc:'Put it on the next agenda and let the board ask its questions.',
+   gives:'The earliest date the board can see it.',
+   leaves:'If the board sends the record back, a full cycle is lost. Nothing here says which fields would survive the board’s reading.',
+   st:['open','open','open']},
+  {id:'m2',name:'Attach what the platform captured',desc:'Add the platform’s record of the template and its evaluation.',
+   gives:'Facts about what was built and evaluated, recorded as the work went on.',
+   leaves:'A platform records what it observes. It does not observe what the use is for, what it must never do, who answers for it, or when it stops.',
+   st:['partly','open','open']},
+  {id:'m3',name:'Write up the review line',desc:'State that every draft is reviewed, and the harder ones twice.',
+   gives:'A clear description of the desk’s routine.',
+   leaves:'It describes a step. It does not say what a reviewer tests a draft against, what the reviewer may do when a draft fails, or how many drafts four people can examine properly in a week.',
+   st:['open','open','open']},
+  {id:'m4',name:'Time a reviewer on real drafts',desc:'Sit with one adjuster and measure what a review takes.',
+   gives:'A measured time for one reviewer on one kind of draft.',
+   leaves:'A time per review means little until someone fixes what the review includes, and the weekly volume still has to be set against it. It does not say what a yes would cover.',
+   st:['open','partly','open']},
+  {id:'m5',name:'Ask the sponsor what the approval should cover',desc:'Get the sponsor’s own account of the scope of the request.',
+   gives:'What the sponsor wants approved.',
+   leaves:'The sponsor can say what is wanted. The evidence may cover less, and a sponsor can accept a risk only after seeing it.',
+   st:['open','open','partly']},
+  {id:'m6',name:'Walk the record with the governance lead',desc:'Read it field by field with the person who will not yet sponsor it.',
+   gives:'A clear view of where the lead sees gaps.',
+   leaves:'The lead can find gaps field by field. Whether the review holds at this volume is arithmetic for the people who run it, and the scope of a yes is not the lead’s to set.',
+   st:['partly','open','open']}
+ ],
+ stateLabel:{open:'Open',partly:'Settled in part'},
+ close1:'Each of these moves is sound work, and each runs into the same three questions. A record can be full and still leave the board with nothing to test.',
+ close2:'What has to be in place first is a record the board can decide on: every field a claim with its evidence, or an open item with an owner; a review that tests drafts against evidence at a volume the reviewers can bear; and a request that says what the evidence covers and who accepts the rest. Building that record is the capability that makes a submission worth putting on an agenda.'
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+let committed=null;   /* recorded at lock, before anything is revealed */
+
+$('#kicker').textContent=COPY.kicker;
+$('#lead').textContent=COPY.lead;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+
+COPY.moves.forEach(function(m){
+  const inp=h('input',{type:'radio',name:'move',value:m.id});
+  const lab=h('label',{class:'opt'},[inp,h('span',null,[h('strong',{text:m.name}),h('br'),h('span',{class:'d',text:m.desc})])]);
+  $('#moves').appendChild(lab);
+});
+COPY.questions.forEach(function(q){
+  const inp=h('input',{type:'checkbox',name:'expect',value:q.id});
+  $('#expect').appendChild(h('label',{class:'opt'},[inp,h('span',{text:q.text})]));
+});
+
+const form=$('#form');
+const lockBtn=$('#lock');
+form.addEventListener('change',function(){
+  if(committed)return;
+  lockBtn.disabled=!document.querySelector('input[name=move]:checked');
+});
+
+function setLocked(state){
+  document.querySelectorAll('#form input').forEach(function(i){i.disabled=state;});
+  lockBtn.disabled=true;
+}
+
+function expectationText(m,expects){
+  const out=[];
+  const picked=COPY.questions.filter(function(q){return expects.indexOf(q.id)>-1;});
+  if(!picked.length){
+    out.push('You expected it to settle none of the three questions.');
+  }else{
+    picked.forEach(function(q){
+      const i=COPY.questions.indexOf(q);
+      out.push(m.st[i]==='open'
+        ? `You expected it to settle "${q.short}". It leaves that question open.`
+        : `You expected it to settle "${q.short}". It settles that question only in part.`);
+    });
+  }
+  const partlyIdx=m.st.indexOf('partly');
+  if(partlyIdx===-1){out.push('In fact it leaves all three open.');}
+  else{out.push(`In fact it settles "${COPY.questions[partlyIdx].short}" in part and leaves the other two open.`);}
+  return out.join(' ');
+}
+
+function moveCard(m,mine){
+  const card=h('article',{class:'card'+(mine?' mine':'')});
+  if(mine)card.appendChild(h('span',{class:'tag',text:'Your move'}));
+  card.appendChild(h('h3',{text:m.name}));
+  card.appendChild(h('p',{class:'gives'},[h('strong',{text:'What it gives you: '}),m.gives]));
+  card.appendChild(h('p',{class:'leaves'},[h('strong',{text:'What it leaves open: '}),m.leaves]));
+  const row=h('div',{class:'qrow'});
+  COPY.questions.forEach(function(q,i){
+    row.appendChild(h('div',{class:'q'},[
+      h('span',{class:'qname',text:q.text}),
+      h('span',{class:'chip '+m.st[i],text:COPY.stateLabel[m.st[i]]})
+    ]));
+  });
+  card.appendChild(row);
+  return card;
+}
+
+function renderReveal(){
+  const body=$('#revealBody');
+  body.textContent='';
+  const mine=COPY.moves.filter(function(m){return m.id===committed.move;})[0];
+  body.appendChild(h('p',null,[h('strong',{text:'You chose: '}),mine.name+'.']));
+  body.appendChild(h('p',{text:expectationText(mine,committed.expects)}));
+  body.appendChild(moveCard(mine,true));
+  body.appendChild(h('p',{class:'hint',text:'The other five moves, against the same three questions.'}));
+  COPY.moves.forEach(function(m){if(m!==mine)body.appendChild(moveCard(m,false));});
+  body.appendChild(h('div',{class:'close'},[h('p',{text:COPY.close1}),h('p',{text:COPY.close2})]));
+  const again=h('button',{type:'button',class:'btn secondary',id:'again',text:'Start again'});
+  again.addEventListener('click',reset);
+  body.appendChild(h('p',null,[again]));
+}
+
+form.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(committed)return;
+  const mv=document.querySelector('input[name=move]:checked');
+  if(!mv)return;
+  committed={
+    move:mv.value,
+    expects:Array.prototype.map.call(document.querySelectorAll('input[name=expect]:checked'),function(x){return x.value;})
+  };
+  setLocked(true);
+  renderReveal();
+  const box=$('#reveal');
+  box.hidden=false;
+  box.focus();
+});
+
+function reset(){
+  committed=null;
+  document.querySelectorAll('#form input').forEach(function(i){i.checked=false;i.disabled=false;});
+  lockBtn.disabled=true;
+  $('#revealBody').textContent='';
+  $('#reveal').hidden=true;
+  const first=document.querySelector('input[name=move]');
+  if(first)first.focus();
+}
+})();
+</script>
+</body>
+</html>

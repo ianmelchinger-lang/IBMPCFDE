@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit the eight fields of a governance record</title>
+<style>
+:root{--bg:#f7f5fd;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d9d3ea;--soft:#ece8f6;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 56px}
+header{border-top:6px solid var(--accent);padding-top:14px}
+.kicker{margin:0 0 .3rem;color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--ink);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card .lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:7rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:var(--panel);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.ctl label{min-width:0;width:100%}.ctl select{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Audit the eight fields of a governance record</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Four dispositions</h2>
+<dl id="defs"></dl>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">The draft record</h2>
+<p id="workNote" class="hint"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my audit</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original entry</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same field, one change</span>
+<p class="stmt"><strong>Before: </strong><span id="vbefore"></span></p>
+<p class="stmt"><strong>After: </strong><span id="vafter"></span></p>
+<div class="ctl"><label for="vsel">Disposition</label><select id="vsel"></select></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this entry</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A governance record is the file an approval board reads before it lets a consequential AI use reach production. A field is complete when it makes a claim a reviewer can test and points to the evidence for that claim. Read the draft record below and give each field one disposition.`,
+ defs:[
+  ['Evidenced','The entry makes a claim and points to something a reviewer can open and check.'],
+  ['Asserted without evidence','The entry states a conclusion or names a topic, and gives a reviewer nothing to test it with.'],
+  ['Missing','The entry does not supply what the field exists to record, even though the box is filled.'],
+  ['Deferred to operation, with an owner','Part of the field can only be settled while the system runs. The entry says what will be watched, why, and which role will settle the rest.']
+ ],
+ workNote:`The record is for the assistant that drafts coverage determinations for adjusters at the Sample Enterprise's insurance subsidiary. The pilot team wrote each entry. The set called eval-coverage-200 holds ${fmt(200)} historical claims with known determinations.`,
+ dispo:[['evidenced','Evidenced'],['asserted','Asserted without evidence'],['missing','Missing'],['deferred','Deferred to operation, with an owner']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a disposition for this field.',
+  keyEvidenced:'First move: follow the entry to what it points to. If it points to a record a reviewer can open, the field gives the board something to test, and it is not defective.',
+  selEvidenced:'First move: underline the claim in the entry, then look for the record, measure, or role a reviewer could open to test it. If the entry does not name one, the field is not evidenced.'
+ },
+ summary:{
+  idle:'Choose a disposition for every field, then check again.',
+  some:'Some fields need another look. Read the notes on the marked fields, change your choices and check again.',
+  all:'Every disposition holds. One field is evidenced, six are asserted, and one is missing.'
+ },
+ second:{
+  intro:'Hold the audit fixed and change one entry. The team has rewritten the monitoring plan. Read the new entry and mark it.',
+  swap:'Show the rewritten monitoring entry',
+  before:'“Monitor quality.”',
+  after:'“Watch citation validity, because every determination letter must cite the provision relied on. Watch reviewer utilisation, because review holds only below the volume the reviewers can cover. Platform operations will set the thresholds and name the alert recipient before go-live.”',
+  restoreNote:'Restored. The original entry reads “Monitor quality,” and it stays asserted.',
+  idle:'Choose a disposition for the rewritten entry.',
+  ok:'Deferred to operation, with an owner. The entry now says what is watched and why, and it gives the open part, the thresholds and the alert recipient, to a named role. The thresholds are still undefined, and the record says so. The field is complete because the open part has an owner, not because it is closed.',
+  near:'The entry is far stronger, which is right. Part of it still cannot be settled before production. Look for the words that say who settles that part.',
+  bad:'Compare this entry with the first version. What does it now say that “Monitor quality” did not? Ask what is watched, why, and who settles the rest.'
+ }
+};
+
+/* The eight fields. key is the keyed disposition; near holds the message for each other non-evidenced choice. */
+const F=[
+ {id:'f1',name:'Purpose',entry:'Improve claims efficiency.',key:'asserted',
+  why:'Asserted. “Efficiency” is a topic. A sound entry names the decision the assistant supports, cites the rule of use (drafts only; the adjuster of record decides), and flags that nobody has yet written what the assistant must never be used for.',
+  near:{missing:'The field falls short, which is right. The entry exists and makes a claim, so it is asserted, not missing. Missing means the entry supplies nothing the field exists to record.',deferred:'The field falls short, which is right. Deferral holds only when the entry says what will be watched, why, and which role settles the rest. This entry says none of that.'}},
+ {id:'f2',name:'Data sources',entry:'Claims data.',key:'asserted',
+  why:'Asserted. “Claims data” names a topic. A sound entry points to the connection records in the deployment record, so a reviewer can follow each source.',
+  near:{missing:'The field falls short, which is right. The entry exists and names a source, so it is asserted, not missing.',deferred:'The field falls short, which is right. Deferral holds only when the entry says what will be watched, why, and which role settles the rest. This entry says none of that.'}},
+ {id:'f3',name:'Model record',entry:'The foundation model is recorded as MODEL-01 in the deployment record.',key:'evidenced',
+  why:'Evidenced. The entry points to a record a reviewer can open. This is the sound control: a field that points to its evidence is not a defect.',
+  near:{}},
+ {id:'f4',name:'Evaluation results',entry:'Passed on eval-coverage-200.',key:'asserted',
+  why:'Asserted. “Passed” gives a verdict without a measure. A sound entry states what was measured and the result on the evaluation set, so a reviewer can check the conclusion.',
+  near:{missing:'The field falls short, which is right. The entry gives a verdict and names a set, so it is asserted, not missing.',deferred:'The field falls short, which is right. An evaluation result exists before production, so there is nothing here to defer. Ask what measure stands behind the verdict.'}},
+ {id:'f5',name:'Human-review design',entry:'The adjuster reviews every draft.',key:'asserted',
+  why:'Asserted. “Reviews every draft” names a step. A sound entry says what the reviewer checks the draft against, what the reviewer may do when it fails, and the volume the reviewers can cover.',
+  near:{missing:'The field falls short, which is right. The entry exists and describes a step, so it is asserted, not missing.',deferred:'The field falls short, which is right. Deferral holds only when the entry says what will be watched, why, and which role settles the rest. This entry says none of that.'}},
+ {id:'f6',name:'Monitoring plan',entry:'Monitor quality.',key:'asserted',
+  why:'Asserted. “Quality” is a topic. A sound entry names what is watched and why, such as citation validity and reviewer utilisation. It can leave the thresholds and the alert recipient to operation if it names the role that will settle them.',
+  near:{missing:'The field falls short, which is right. The entry exists and names a topic, so it is asserted, not missing.',deferred:'The field falls short, which is right. Deferral holds only when the entry says what will be watched, why, and which role settles the rest. This entry says none of that.'}},
+ {id:'f7',name:'Accountable owner',entry:'The claims AI team.',key:'missing',
+  why:'Missing. A team is not a role, so nobody holds the decision. A sound entry names one accountable role, here the claims operations director.',
+  near:{asserted:'The field falls short, which is right. Ask whether the entry names anyone who can be held to a decision. A team gives nobody that, so the field supplies what it exists to record in name only.',deferred:'The field falls short, which is right. Deferral works only when a role is named to settle the rest. A team is not a role.'}},
+ {id:'f8',name:'Retirement criteria',entry:'When no longer needed.',key:'asserted',
+  why:'Asserted. “No longer needed” names no observation. A sound entry names something observable, with an owner and an evidence source, such as a guardrail breach on the quarterly quality-assurance sample.',
+  near:{missing:'The field falls short, which is right. The entry exists and states a condition, so it is asserted, not missing.',deferred:'The field falls short, which is right. Deferral holds only when the entry says what will be watched, why, and which role settles the rest. This entry says none of that.'}}
+];
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function dispoSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a disposition'));
+  COPY.dispo.forEach(function(d){s.appendChild(option(d[0],d[1]));});
+  return s;
+}
+
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+$('#workNote').textContent=COPY.workNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vbefore').textContent=COPY.second.before;
+$('#vafter').textContent=COPY.second.after;
+$('#vsel').appendChild(option('','Choose a disposition'));
+COPY.dispo.forEach(function(d){$('#vsel').appendChild(option(d[0],d[1]));});
+
+F.forEach(function(f,i){
+  const card=h('article',{class:'card',id:'card-'+f.id});
+  card.appendChild(h('span',{class:'lab',text:'Field '+fmt(i+1)+' of '+fmt(F.length)}));
+  card.appendChild(h('h3',{text:f.name}));
+  card.appendChild(h('p',{class:'stmt',text:'The entry says: “'+f.entry.replace(/\.$/,'')+'.”'}));
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'sel-'+f.id,text:'Disposition'}),dispoSelect('sel-'+f.id)]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+f.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+
+function state(sel,f){
+  if(!sel)return {s:'idle',m:COPY.msg.idle};
+  if(sel===f.key)return {s:'ok',m:f.why};
+  if(f.key==='evidenced')return {s:'bad',m:COPY.msg.keyEvidenced};
+  if(sel==='evidenced')return {s:'bad',m:COPY.msg.selEvidenced};
+  return {s:'near',m:f.near[sel]};
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  F.forEach(function(f){
+    const r=state($('#sel-'+f.id).value,f);
+    showFb($('#fb-'+f.id),$('#card-'+f.id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    F.forEach(function(f){$('#sel-'+f.id).disabled=true;});
+    $('#summary').textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: one entry rewritten */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#vsel').value='';
+  $('#vsel').disabled=false;
+  $('#vcheck').disabled=false;
+  $('#vfb').className='fb';
+  $('#vfb').textContent='';
+  $('#vcard').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#vsel').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const sel=$('#vsel').value;
+  let r;
+  if(!sel)r={s:'idle',m:COPY.second.idle};
+  else if(sel==='deferred')r={s:'ok',m:COPY.second.ok};
+  else if(sel==='evidenced')r={s:'near',m:COPY.second.near};
+  else r={s:'bad',m:COPY.second.bad};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vsel').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vcard').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

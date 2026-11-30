@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the weekly ceiling of a review design</title>
+<style>
+:root{--bg:#f7f5fd;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d9d3ea;--soft:#ece8f6;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 56px}
+header{border-top:6px solid var(--accent);padding-top:14px}
+.kicker{margin:0 0 .3rem;color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--ink);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card .lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:12rem}
+select,input[type=text]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
+input[type=text]{width:9rem;text-align:right}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.quote{border-left:6px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.result{border:2px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin:14px 0}
+.result p{margin:.25rem 0}
+.radios{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:.6rem 0;padding:8px 12px 10px}
+.radios legend{padding:0 .35rem;font-weight:600;font-size:.92rem}
+.radios label{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400}
+.radios input{margin-top:.35rem;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:.4rem 0}
+th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--line);font-size:.95rem}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.ctl label{min-width:0;width:100%}.ctl select,input[type=text]{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Find the weekly ceiling of a review design</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-known">
+<h2 id="h-known">What the record says and what is known</h2>
+<div class="quote" id="draftLine"></div>
+<ul id="facts"></ul>
+<dl id="timings"></dl>
+</section>
+
+<section aria-labelledby="h-s1">
+<h2 id="h-s1">Step 1. Choose the minutes per review</h2>
+<div class="card">
+<div class="ctl"><label for="fig">The line should use</label><select id="fig"></select></div>
+<div class="ctl"><label for="why">The other figure does not belong because</label><select id="why"></select></div>
+<div class="bar"><button type="button" class="btn" id="c1">Check my choice</button></div>
+<div class="fb" id="fb1" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<section id="s2" hidden aria-labelledby="h-s2">
+<h2 id="h-s2">Step 2. Recompute the line</h2>
+<p class="hint" id="s2note"></p>
+<div class="card">
+<div class="ctl"><label for="cap">Weekly capacity, in drafts</label><input type="text" id="cap" inputmode="decimal" autocomplete="off"></div>
+<div class="fb" id="fbcap" role="status" aria-live="polite"></div>
+<div class="ctl"><label for="util">Pilot utilisation, in percent</label><input type="text" id="util" inputmode="decimal" autocomplete="off"></div>
+<div class="fb" id="fbutil" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="c2">Check my figures</button></div>
+</div>
+</section>
+
+<section id="s3" hidden aria-labelledby="h-s3">
+<h2 id="h-s3">Step 3. State the ceiling</h2>
+<div class="card">
+<div class="ctl"><label for="scope">The ceiling applies to</label><select id="scope"></select></div>
+<div class="fb" id="fbscope" role="status" aria-live="polite"></div>
+<div class="ctl"><label for="transfer">For other product lines, the figure is</label><select id="transfer"></select></div>
+<div class="fb" id="fbtransfer" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="c3">Check my statement</button></div>
+</div>
+<div class="result" id="result" hidden></div>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<fieldset class="radios" id="rv"><legend>Reviewers available this week</legend></fieldset>
+<div class="card" role="status" aria-live="polite" id="live"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Figures the activity supplies. */
+const REV=4, HRS=32, VOL=640, GOOD=6.0, LOW=3.0;
+const TOTAL=REV*HRS*60;               /* review minutes in a week */
+const CAP=Math.round(TOTAL/GOOD);     /* the ceiling */
+const CAPLOW=Math.round(TOTAL/LOW);   /* the draft record's figure */
+const UTIL=VOL/CAP*100;
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A review is a control only while reviewers have the time to perform it. The weekly ceiling is the volume their hours can cover at the time an error-catching review takes. Test the draft record's capacity line, then state the ceiling with the evidence it rests on.`,
+ draft:`“Four reviewers at ${fmt(LOW,1)} minutes each cover ${fmt(CAPLOW)} drafts per week.”`,
+ facts:[
+  `The pilot line produces ${fmt(VOL)} drafts a week.`,
+  `Four reviewers do the review. Each has ${fmt(HRS)} productive review hours a week.`,
+  `Two timings of a review exist. Their bases are set out below.`
+ ],
+ timings:[
+  [`The ${fmt(GOOD,1)}-minute timing`,`Pilot reviewers were timed on drafts from the evaluation set that contain known errors. Each review included checking the draft against the coverage rules repository. Pilot line only.`],
+  [`The ${fmt(LOW,1)}-minute timing`,`The average time a quality-assurance reviewer spends per completed determination in the quarterly sample.`]
+ ],
+ figs:[['','Choose a figure'],['3','3.0 minutes per review'],['6','6.0 minutes per review']],
+ whys:[
+  {id:'r1',text:'It has no stated source.',res:{s:'bad',m:'The other figure does have a stated source: the quarterly quality-assurance sample. First move: read what each timing measured. A figure carries over only to the task it timed.'}},
+  {id:'r2',text:'It looks too low.',res:{s:'bad',m:'That judges the value, not the basis. A figure is kept or set aside for what was timed, not for how it looks. First move: read what each timing measured.'}},
+  {id:'r3',text:'It was timed on a different task from the one reviewers perform.',res:{s:'ok',m:'Correct. The 6.0 minutes come from pilot reviewers working through drafts with known errors, including the check against the coverage rules repository. That is the task the design depends on. The 3.0 minutes come from quality-assurance reviewers working through completed determinations, which is a different task, and it leaves out the provision lookup.'}},
+  {id:'r4',text:'It is an average, and averages hide variation.',res:{s:'bad',m:'An average serves when it measures the right task. First move: ask who was timed, and on what.'}}
+ ],
+ s1:{
+  idle:'Choose a figure and a reason.',
+  badFig:'First move: for each timing, ask who was timed and on what. A figure carries over only to the task it timed, and the capacity line has to carry the task reviewers will perform.'
+ },
+ s2note:`Use the figure you chose. Enter whole drafts for capacity and a percent for utilisation. The pilot volume is ${fmt(VOL)} drafts a week.`,
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ capMsg:{
+  idle:'Enter the weekly capacity in drafts.',
+  ok:`Correct. Four reviewers have ${fmt(TOTAL)} review minutes in a week, and at ${fmt(GOOD,1)} minutes each that covers ${fmt(CAP)} drafts.`,
+  low:`That divides by the ${fmt(LOW,1)}-minute figure that you set aside. Use the figure whose basis fits the task.`,
+  total:'That is the total review minutes the four reviewers have in a week. Divide by the minutes one review takes.',
+  one:'That is one reviewer’s capacity. Four reviewers share the work.',
+  bad:'First move: find the minutes the four reviewers have in a week, which is reviewers times hours times 60. Then divide by the minutes one review takes.'
+ },
+ utilMsg:{
+  idle:'Enter the utilisation in percent.',
+  ok:`Correct. ${fmt(VOL)} of ${fmt(CAP)} is ${fmt(UTIL)} percent.`,
+  frac:'That is the right ratio written as a fraction. Give it as a percent.',
+  inv:'That ratio is upside down. Utilisation is the weekly volume divided by the weekly capacity.',
+  low:'That uses the capacity from the figure you set aside. Use your corrected capacity.',
+  bad:'First move: divide the weekly volume by the weekly capacity, then write the result as a percent.'
+ },
+ scopes:[['','Choose a scope'],['all','all claims in every region'],['na','all North American product lines'],['pilot','the pilot product line only']],
+ transfers:[['','Choose'],['assumed','assumed to hold'],['untested','untested']],
+ scopeMsg:{
+  idle:'Choose the scope the evidence supports.',
+  ok:'Correct. The timing was taken on the pilot line only, so the ceiling holds there.',
+  near:'The ceiling is bounded, which is right. The timing was taken on one product line, and this names more than that.',
+  bad:'First move: ask where the timing was taken. A ceiling holds for the task and line that the timing measured.'
+ },
+ transferMsg:{
+  idle:'Choose how the figure applies to other lines.',
+  ok:'Correct. A timing from one line says nothing yet about another, so the record marks the transfer as untested.',
+  bad:'First move: ask what evidence exists for any other line. If none, the record should say the figure has not been tested there.'
+ },
+ summary:`At most ${fmt(CAP)} drafts per week, with four reviewers at ${fmt(GOOD,1)} minutes each, on the pilot product line only. Other product lines are untested.`,
+ summary2:`At ${fmt(VOL)} drafts a week, the pilot uses ${fmt(UTIL)} percent of that ceiling.`,
+ second:{
+  intro:`Hold the ceiling's basis fixed and change one assumption: how many reviewers are available. Pilot volume stays at ${fmt(VOL)} drafts a week and each review still needs ${fmt(GOOD,1)} minutes. Nothing here is checked.`,
+  within:`Within the ceiling. Each review can take the full ${fmt(GOOD,1)} minutes the check needs.`,
+  at:'At the ceiling. The pilot volume uses every available review minute, so there is no slack for a long review or an absence.',
+  above:function(m){return `Above the ceiling. Each review can get only ${fmt(m,1)} minutes, less than the ${fmt(GOOD,1)} the check needs, and nothing in the record would say that the approval no longer holds.`;}
+ }
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function showFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+function num(v){
+  const t=String(v).replace(/[,%\s]/g,'');
+  if(t===''||isNaN(Number(t)))return null;
+  return Number(t);
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+$('#draftLine').appendChild(h('p',null,[h('strong',{text:'The draft record says: '}),COPY.draft]));
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+COPY.timings.forEach(function(t){$('#timings').appendChild(h('dt',{text:t[0]}));$('#timings').appendChild(h('dd',{text:t[1]}));});
+COPY.figs.forEach(function(f){$('#fig').appendChild(option(f[0],f[1]));});
+$('#why').appendChild(option('','Choose a reason'));
+COPY.whys.forEach(function(w){$('#why').appendChild(option(w.id,w.text));});
+$('#s2note').textContent=COPY.s2note;
+COPY.scopes.forEach(function(s){$('#scope').appendChild(option(s[0],s[1]));});
+COPY.transfers.forEach(function(s){$('#transfer').appendChild(option(s[0],s[1]));});
+$('#secondIntro').textContent=COPY.second.intro;
+
+/* Step 1 */
+$('#c1').addEventListener('click',function(){
+  const fig=$('#fig').value, why=$('#why').value;
+  let r;
+  if(!fig||!why)r={s:'idle',m:COPY.s1.idle};
+  else if(fig!=='6')r={s:'bad',m:COPY.s1.badFig};
+  else r=COPY.whys.filter(function(w){return w.id===why;})[0].res;
+  showFb($('#fb1'),r);
+  if(r.s==='ok'){
+    $('#fig').disabled=true;$('#why').disabled=true;$('#c1').disabled=true;
+    $('#s2').hidden=false;
+    $('#cap').focus();
+  }
+});
+
+/* Step 2 */
+function capState(v){
+  if(v===null)return {s:'idle',m:COPY.capMsg.idle};
+  if(v===CAP)return {s:'ok',m:COPY.capMsg.ok};
+  if(v===CAPLOW)return {s:'near',m:COPY.capMsg.low};
+  if(v===TOTAL)return {s:'near',m:COPY.capMsg.total};
+  if(v===CAP/REV)return {s:'near',m:COPY.capMsg.one};
+  return {s:'bad',m:COPY.capMsg.bad};
+}
+function utilState(v){
+  if(v===null)return {s:'idle',m:COPY.utilMsg.idle};
+  if(Math.abs(v-UTIL)<=0.5)return {s:'ok',m:COPY.utilMsg.ok};
+  if(Math.abs(v-UTIL/100)<=0.005)return {s:'near',m:COPY.utilMsg.frac};
+  if(Math.abs(v-100*CAP/VOL)<=0.5)return {s:'near',m:COPY.utilMsg.inv};
+  if(Math.abs(v-VOL/CAPLOW*100)<=0.5)return {s:'near',m:COPY.utilMsg.low};
+  return {s:'bad',m:COPY.utilMsg.bad};
+}
+$('#c2').addEventListener('click',function(){
+  const a=capState(num($('#cap').value)), b=utilState(num($('#util').value));
+  showFb($('#fbcap'),a);
+  showFb($('#fbutil'),b);
+  if(a.s==='ok'&&b.s==='ok'){
+    $('#cap').disabled=true;$('#util').disabled=true;$('#c2').disabled=true;
+    $('#s3').hidden=false;
+    $('#scope').focus();
+  }
+});
+
+/* Step 3 */
+$('#c3').addEventListener('click',function(){
+  const sc=$('#scope').value, tr=$('#transfer').value;
+  let a,b;
+  if(!sc)a={s:'idle',m:COPY.scopeMsg.idle};
+  else if(sc==='pilot')a={s:'ok',m:COPY.scopeMsg.ok};
+  else if(sc==='na')a={s:'near',m:COPY.scopeMsg.near};
+  else a={s:'bad',m:COPY.scopeMsg.bad};
+  if(!tr)b={s:'idle',m:COPY.transferMsg.idle};
+  else if(tr==='untested')b={s:'ok',m:COPY.transferMsg.ok};
+  else b={s:'bad',m:COPY.transferMsg.bad};
+  showFb($('#fbscope'),a);
+  showFb($('#fbtransfer'),b);
+  if(a.s==='ok'&&b.s==='ok'){
+    $('#scope').disabled=true;$('#transfer').disabled=true;$('#c3').disabled=true;
+    const box=$('#result');
+    box.textContent='';
+    box.appendChild(h('p',null,[h('strong',{text:'The ceiling, as the record would state it: '})]));
+    box.appendChild(h('p',{text:COPY.summary}));
+    box.appendChild(h('p',{text:COPY.summary2}));
+    box.hidden=false;
+    $('#second').hidden=false;
+  }
+});
+
+/* Second pass: reviewers available */
+[4,3,2,1].forEach(function(n){
+  const inp=h('input',{type:'radio',name:'rv',value:String(n)});
+  if(n===4)inp.checked=true;
+  inp.addEventListener('change',renderLive);
+  $('#rv').appendChild(h('label',null,[inp,h('span',{text:fmt(n)+(n===4?' (the pilot)':'')})]));
+});
+function renderLive(){
+  const n=Number(document.querySelector('input[name=rv]:checked').value);
+  const cap=Math.round(n*HRS*60/GOOD);
+  const util=VOL/cap*100;
+  const mins=n*HRS*60/VOL;
+  const box=$('#live');
+  box.textContent='';
+  const tbl=h('table');
+  function row(k,v){tbl.appendChild(h('tr',null,[h('th',{scope:'row',text:k}),h('td',{class:'n',text:v})]));}
+  row('Weekly capacity, in drafts',fmt(cap));
+  row('Utilisation at '+fmt(VOL)+' drafts',fmt(util,1)+' percent');
+  row('Review minutes available per draft',fmt(mins,1));
+  row('Minutes the check needs',fmt(GOOD,1));
+  box.appendChild(tbl);
+  let t;
+  if(cap>VOL)t=COPY.second.within;
+  else if(cap===VOL)t=COPY.second.at;
+  else t=COPY.second.above(mins);
+  box.appendChild(h('p',{text:t}));
+}
+renderLive();
+})();
+</script>
+</body>
+</html>

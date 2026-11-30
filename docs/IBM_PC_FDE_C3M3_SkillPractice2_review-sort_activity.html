@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the steps of a review design</title>
+<style>
+:root{--bg:#f7f5fd;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d9d3ea;--soft:#ece8f6;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 56px}
+header{border-top:6px solid var(--accent);padding-top:14px}
+.kicker{margin:0 0 .3rem;color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--ink);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card .lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:7rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:var(--panel);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.ctl label{min-width:0;width:100%}.ctl select{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Sort the steps of a review design</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-frame">
+<h2 id="h-frame">What the reviewer holds</h2>
+<div class="panel tint" id="frame"></div>
+<dl id="classes"></dl>
+</section>
+
+<section aria-labelledby="h-sort">
+<h2 id="h-sort">Sort the seven elements</h2>
+<p class="hint" id="sortNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my sorting</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="fixSec" hidden aria-labelledby="h-fix">
+<h2 id="h-fix">Correct what is missing</h2>
+<p class="hint" id="fixNote"></p>
+<div id="fixCards"></div>
+<div class="bar"><button type="button" class="btn" id="fixCheck">Check my corrections</button></div>
+<p id="fixSummary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original step</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same step, one change</span>
+<p class="stmt" id="vstmt"></p>
+<div class="ctl"><label for="vcat">Class</label><select id="vcat"></select></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this placement</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A human review protects a decision only when the reviewer can test the draft and can act when it fails. Some steps that surround a review leave the reviewer knowing exactly what the draft told them. Sort each element of the claims desk's review design by what it adds.`,
+ frame:[
+  `The assistant produces a draft: a summary of the claim, a quoted citation to the policy provision relied on, and a proposed disposition. The adjuster of record decides.`,
+  `The coverage rules repository holds the policy forms, endorsements, and state wordings, versioned. It does not come from the draft.`,
+  `An error can survive review in two ways. The draft can state something wrong, such as a provision that was not in force on the loss date. Or the draft can leave out something it never raised, such as an endorsement in force that changes the answer.`
+ ],
+ classes:[
+  ['Independent check','The reviewer tests the draft against evidence that does not come from the draft.'],
+  ['Procedural only','The step records that something happened. The reviewer’s information is unchanged, so it adds no separate chance to catch an error. It can still be required.'],
+  ['Missing','The design lacks a check or an action it needs.']
+ ],
+ sortNote:'Choose a class for each element, then check. Nothing is timed.',
+ fixNote:'Two elements are missing something. For each, choose the correction that supplies it.',
+ cls:[['independent','Independent check'],['procedural','Procedural only'],['missing','Missing']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a class for this element.',
+  indepMissed:'First move: ask where the reviewer’s evidence comes from. If it comes from outside the draft, the reviewer can test the draft with it.',
+  indepCredited:'First move: ask where the reviewer’s evidence comes from. If it comes from the draft, or from the first reviewer’s approval, the step cannot test the draft.',
+  fixIdle:'Choose a correction for this element.',
+  fixBad:'First move: ask what the reviewer can now see or do that they could not before. A note, a signature, or a briefing records that something happened. It does not supply separate evidence or an authorized action.'
+ },
+ summarySort:{
+  idle:'Choose a class for every element, then check again.',
+  some:'Some placements need another look. Read the notes on the marked elements, change your choices and check again.',
+  all:'Every element sits in the right class. Four steps are procedural, one is an independent check, and two are missing something.'
+ },
+ summaryFix:{
+  idle:'Choose a correction for both elements, then check again.',
+  some:'A correction needs another look. Read the note and check again.',
+  all:'Both corrections hold. The design now tests drafts against two sources outside the draft, one for each way an error survives, and a reviewer who doubts a draft can stop it.'
+ },
+ second:{
+  intro:'Hold the sorting fixed and change one step. The senior adjuster’s re-review, which sat with the procedural steps, now draws on different evidence.',
+  swap:'Give the senior adjuster the repository',
+  text:`A senior adjuster re-reviews the ${fmt(12)} percent of claims routed up, sees the first approval, and also opens the provisions in force from the coverage rules repository.`,
+  mark:'also opens the provisions in force from the coverage rules repository',
+  idle:'Choose a class for the changed step.',
+  ok:'The step is the same: a senior adjuster re-reviews the claims routed up. What changed is the evidence. A reviewer who works from the repository tests the draft against a source outside it, so the class follows the evidence and not the wording. A step that reads source evidence also takes more time to perform.',
+  bad:'The wording is nearly the same, so ask what changed. Where does the senior adjuster’s evidence come from now: the draft, the first approval, or a source outside both?',
+  restoreNote:'Restored. With the first approval as the only added information, the re-review is procedural again.'
+ }
+};
+
+/* The seven elements. cls is the keyed class. near holds the message for each other non-independent class. */
+const PROC_NEAR={missing:'You see that this step adds no check, which is right. The step exists, so it is procedural, not missing. Missing means the design lacks something it needs.'};
+const E=[
+ {id:'a',label:'(a)',text:'The reviewer sees the draft’s summary, its quoted citation, and the proposed disposition.',cls:'procedural',
+  why:'Procedural only. All three come from the draft, so the reviewer can confirm its framing but cannot test it. Keep the step as a record. Do not count it as detection.',near:PROC_NEAR},
+ {id:'b',label:'(b)',text:'The reviewer opens the provisions in force on the loss date from the coverage rules repository.',cls:'independent',
+  why:'Independent check. The provisions come from the repository, not from the draft, so the reviewer can compare the draft with them.',near:{}},
+ {id:'c',label:'(c)',text:'The reviewer must give a reason for overriding the draft.',cls:'procedural',
+  why:'Procedural only. A required reason records why the reviewer overrode. It does not test the draft. Keep the step as a record. Do not count it as detection.',near:PROC_NEAR},
+ {id:'d',label:'(d)',text:`A senior adjuster re-reviews the ${fmt(12)} percent of claims routed up, and sees the first approval.`,cls:'procedural',
+  why:'Procedural only. A second reviewer who sees the first approval confirms the first judgment unless the second works from source evidence. Keep the step. Do not count it as detection.',near:PROC_NEAR},
+ {id:'e',label:'(e)',text:'Reviewers attend a one-hour briefing before they start.',cls:'procedural',
+  why:'Procedural only. A briefing does not establish that review is effective. Keep the step. Do not count it as detection.',near:PROC_NEAR},
+ {id:'f',label:'(f)',text:'A reviewer who doubts a draft may raise a concern in the team channel.',cls:'missing',
+  why:'Missing. The step records a worry. It gives the reviewer no authority over the draft, so a reviewer who doubts it has nowhere to send it that stops it.',
+  near:{procedural:'You see that this step adds no check, which is right. Ask what the reviewer can do once the doubt is raised. If nothing stops the draft, the design lacks an authorized action.'}},
+ {id:'g',label:'(g)',text:'The design has no step that looks for an endorsement the draft leaves out.',cls:'missing',
+  why:'Missing. A draft cannot raise what it leaves out, so only a check that looks for the omission can catch it.',
+  near:{procedural:'You see that nothing here adds a check, which is right. There is no step to call procedural. Ask what the design contains that would find an endorsement the draft never mentions.'}}
+];
+
+/* The corrections for the two missing elements. */
+const FIX=[
+ {id:'f',label:'(f)',text:E[5].text,opts:[
+  {id:'f2',text:'Require the reviewer to log the concern in the tracker before approving.',s:'bad'},
+  {id:'f1',text:'Let the adjuster decline the draft and determine the claim without it, and escalate to the claims desk supervisor.',s:'ok',
+   m:'Correct. The adjuster may stop the draft before it takes effect, determine the claim without it, and send the matter to the claims desk supervisor.'},
+  {id:'f4',text:'Send the concern to the AI platform owner for the next release.',s:'near',
+   m:'The reviewer needs somewhere to send the concern, which is right. A route that ends after the draft has taken effect gives the reviewer no authority over it.'},
+  {id:'f3',text:'Add a second sign-off whenever a reviewer doubts a draft.',s:'bad'}
+ ]},
+ {id:'g',label:'(g)',text:E[6].text,opts:[
+  {id:'g3',text:'Add a second reviewer for claims that carry endorsements.',s:'bad'},
+  {id:'g4',text:'Brief reviewers on the endorsements most often missed.',s:'bad'},
+  {id:'g1',text:'Check the endorsements in force on the loss date.',s:'ok',
+   m:'Correct. The reviewer looks up the endorsements in force on the loss date and compares them with the draft, so an omission the draft never raised can still be found.'},
+  {id:'g2',text:'Require a note confirming that no endorsement applies.',s:'bad'}
+ ]}
+];
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function clsSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a class'));
+  COPY.cls.forEach(function(c){s.appendChild(option(c[0],c[1]));});
+  return s;
+}
+
+$('#lead').textContent=COPY.lead;
+COPY.frame.forEach(function(t){$('#frame').appendChild(h('p',{text:t}));});
+COPY.classes.forEach(function(d){$('#classes').appendChild(h('dt',{text:d[0]}));$('#classes').appendChild(h('dd',{text:d[1]}));});
+$('#sortNote').textContent=COPY.sortNote;
+$('#fixNote').textContent=COPY.fixNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vcat').appendChild(option('','Choose a class'));
+COPY.cls.forEach(function(c){$('#vcat').appendChild(option(c[0],c[1]));});
+
+E.forEach(function(e){
+  const card=h('article',{class:'card',id:'card-'+e.id});
+  card.appendChild(h('span',{class:'lab',text:'Element '+e.label}));
+  card.appendChild(h('p',{class:'stmt',text:e.text}));
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'cls-'+e.id,text:'Class'}),clsSelect('cls-'+e.id)]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+e.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+FIX.forEach(function(c){
+  const card=h('article',{class:'card',id:'fcard-'+c.id});
+  card.appendChild(h('span',{class:'lab',text:'Element '+c.label+', missing'}));
+  card.appendChild(h('p',{class:'stmt',text:c.text}));
+  const sel=h('select',{id:'fix-'+c.id});
+  sel.appendChild(option('','Choose a correction'));
+  c.opts.forEach(function(o){sel.appendChild(option(o.id,o.text));});
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'fix-'+c.id,text:'Correction'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'ffb-'+c.id,role:'status','aria-live':'polite'}));
+  $('#fixCards').appendChild(card);
+});
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+
+function sortState(sel,e){
+  if(!sel)return {s:'idle',m:COPY.msg.idle};
+  if(sel===e.cls)return {s:'ok',m:e.why};
+  if(e.cls==='independent')return {s:'bad',m:COPY.msg.indepMissed};
+  if(sel==='independent')return {s:'bad',m:COPY.msg.indepCredited};
+  return {s:'near',m:e.near[sel]};
+}
+function fixState(sel,c){
+  if(!sel)return {s:'idle',m:COPY.msg.fixIdle};
+  const o=c.opts.filter(function(x){return x.id===sel;})[0];
+  if(o.s==='ok')return {s:'ok',m:o.m};
+  if(o.s==='near')return {s:'near',m:o.m};
+  return {s:'bad',m:COPY.msg.fixBad};
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  E.forEach(function(e){
+    const r=sortState($('#cls-'+e.id).value,e);
+    showFb($('#fb-'+e.id),$('#card-'+e.id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    E.forEach(function(e){$('#cls-'+e.id).disabled=true;});
+    $('#summary').textContent=COPY.summarySort.all;
+    $('#check').hidden=true;
+    $('#fixSec').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summarySort.idle:COPY.summarySort.some;
+  }
+});
+
+$('#fixCheck').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  FIX.forEach(function(c){
+    const r=fixState($('#fix-'+c.id).value,c);
+    showFb($('#ffb-'+c.id),$('#fcard-'+c.id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    FIX.forEach(function(c){$('#fix-'+c.id).disabled=true;});
+    $('#fixSummary').textContent=COPY.summaryFix.all;
+    $('#fixCheck').hidden=true;
+    $('#second').hidden=false;
+  }else{
+    $('#fixSummary').textContent=anyIdle?COPY.summaryFix.idle:COPY.summaryFix.some;
+  }
+});
+
+/* Second pass: one step's evidence changes */
+function setVariantText(){
+  const p=$('#vstmt');
+  p.textContent='';
+  const i=COPY.second.text.indexOf(COPY.second.mark);
+  p.appendChild(document.createTextNode(COPY.second.text.slice(0,i)));
+  p.appendChild(h('mark',{text:COPY.second.mark}));
+  p.appendChild(document.createTextNode(COPY.second.text.slice(i+COPY.second.mark.length)));
+}
+$('#swap').addEventListener('click',function(){
+  setVariantText();
+  $('#restoreNote').textContent='';
+  $('#vcat').value='';
+  $('#vcat').disabled=false;
+  $('#vcheck').disabled=false;
+  $('#vfb').className='fb';
+  $('#vfb').textContent='';
+  $('#vcard').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#vcat').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const sel=$('#vcat').value;
+  let r;
+  if(!sel)r={s:'idle',m:COPY.second.idle};
+  else if(sel==='independent')r={s:'ok',m:COPY.second.ok};
+  else r={s:'bad',m:COPY.second.bad};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vcat').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vcard').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

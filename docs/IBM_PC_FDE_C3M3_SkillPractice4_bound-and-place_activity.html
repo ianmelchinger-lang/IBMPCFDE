@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bound the approval request and place the open items</title>
+<style>
+:root{--bg:#f7f5fd;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d9d3ea;--soft:#ece8f6;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+header{border-top:6px solid var(--accent);padding-top:14px}
+.kicker{margin:0 0 .3rem;color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--ink);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card .lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.field{margin:.5rem 0}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:var(--panel);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.4rem;font-size:.93rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.quote{border-left:6px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.result{border:2px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin:14px 0}
+.result p{margin:.25rem 0}
+table{border-collapse:collapse;width:100%;margin:.4rem 0;font-size:.93rem}
+th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--line);vertical-align:top}
+caption{text-align:left;font-weight:600;padding:.2rem 0 .4rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table,thead,tbody,tr,th,td{display:block}thead{position:absolute;left:-9999px}tr{border-bottom:2px solid var(--line);padding:.3rem 0}td,th{border:0;padding:.15rem .1rem}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Bound the approval request and place the open items</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-facts">
+<h2 id="h-facts">What is known</h2>
+<div class="panel tint">
+<h3 id="gov-h"></h3>
+<ul id="gov"></ul>
+<h3 id="ev-h"></h3>
+<ul id="ev"></ul>
+</div>
+</section>
+
+<section aria-labelledby="h-req">
+<h2 id="h-req">Part 1. Correct the request</h2>
+<div class="quote"><strong>The draft request says: </strong><span id="draftReq"></span></div>
+<div class="card">
+<div class="pair" id="reqFields"></div>
+<div class="bar"><button type="button" class="btn" id="c1">Check the request</button></div>
+<p id="sum1" class="summary" role="status" aria-live="polite"></p>
+</div>
+<div class="result" id="result" hidden></div>
+</section>
+
+<section id="p2" hidden aria-labelledby="h-items">
+<h2 id="h-items">Part 2. Place the open items</h2>
+<p class="hint" id="p2note"></p>
+<div id="items"></div>
+<div class="bar"><button type="button" class="btn" id="c2">Check the placements</button></div>
+<p id="sum2" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original request</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`An approval request can be decided when it names the tier and the body that approves, says exactly what a yes covers, and gives every open item a place. Correct the draft request, then place the open items.`,
+ govH:'What the client’s governance says',
+ gov:[
+  'The AI review board is the approval body before any AI use goes into production. It meets every two weeks.',
+  'A coverage determination binds the insurer once the adjuster approves it. A draft that leaves out an endorsement in force could lead to denying a claim that is covered.'
+ ],
+ evH:'What the evidence covers',
+ ev:[
+  'Evaluation: drafts for one North American product line, the pilot line, on the configuration recorded in the deployment record.',
+  `Review: four reviewers, timed at ${fmt(6,1)} minutes per review on the pilot line, can cover at most ${fmt(1280)} drafts per week. An earlier draft of the record claimed ${fmt(2560)}. That claim rested on a timing from a different task.`,
+  'Rule of use: drafts only; the adjuster of record decides. Nobody has written what the assistant must never be used for.'
+ ],
+ draftReq:'“Medium, delegated approval. Approved for claims processing.”',
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ sum1:{
+  idle:'Choose an option for every line of the request, then check again.',
+  some:'Some lines need another look. Read the notes on the marked lines, change your choices and check again.',
+  all:'Every line of the request holds. The yes is now bounded by what the evidence covers.'
+ },
+ resultHead:'The corrected request',
+ resultText:`High tier, approved by the AI review board. Approved for the pilot product line only, on the evaluated configuration recorded in the deployment record, at most ${fmt(1280)} drafts per week, as drafts only with the adjuster of record deciding.`,
+ p2note:'For each open item, choose where it belongs. A condition or an accepted risk also needs the role that settles it or accepts it.',
+ placements:[['','Choose a placement'],['block','Blocks submission'],['cond','Condition of approval'],['resid','Residual risk, accepted by a named role']],
+ holders:[['','Choose a role'],['dir','Claims operations director (sponsor)'],['plat','AI platform owner'],['ops','Platform operations'],['mrg','Model risk and AI governance lead'],['sup','Claims desk supervisor'],['eng','You, the engineer']],
+ sum2:{
+  idle:'Choose a placement for every item, then check again.',
+  some:'Some placements need another look. Read the notes on the marked items, change your choices and check again.',
+  all:'Every open item has a place and, where it needs one, a holder. The request now says what a yes covers and what it leaves open.'
+ },
+ second:{
+  intro:'Hold the corrected request fixed and change one assumption: the sponsor asks to add a second North American product line. Nothing here is checked. The table shows what the evidence covers.',
+  swap:'Add a second product line to the request',
+  restoreNote:'Restored. The request covers the pilot line again, and each bound rests on evidence.',
+  head:['Part of the request','What the evidence covers','What the request now asks','Status'],
+  rows:[
+   ['Scope','The pilot product line','The pilot line and a second North American line','Not covered'],
+   ['Evaluation','Drafts for the pilot line','Drafts for the second line','Not covered'],
+   ['Review timing',`${fmt(6,1)} minutes per review, timed on the pilot line`,'The same figure applied to the second line','Not covered'],
+   ['Weekly volume',`At most ${fmt(1280)} drafts, from that timing`,'Whatever volume the second line adds','Not covered'],
+   ['Configuration','The evaluated configuration in the deployment record','The same configuration','Covered'],
+   ['Rule of use','Drafts only; the adjuster of record decides','The same rule','Covered']
+  ],
+  caption:'The request with a second product line',
+  close:'The evidence does not move with the request. The second line has not been evaluated or timed, so a yes for it would assert what nobody has tested. The honest options are to submit the pilot line now and bring the second line as its own request once it has its own evaluation and its own timing.'
+ }
+};
+
+/* Part 1: six lines. Each option carries its state and, where not correct, its note. */
+const BADMSG={
+ tier:'The tier follows the decision the output feeds and the harm that decision can do, not the controls around it. First move: name the decision the draft feeds.',
+ route:'The route follows the client’s governance, which names one body to approve a use before production. First move: find that body under what the client’s governance says.',
+ scope:'A yes covers what the evidence covers. First move: find the line under what the evidence covers that names the scope.',
+ config:'A yes covers the configuration that was evaluated. First move: find which configuration the evaluation line names.',
+ volume:'A yes covers the volume the review can bear. First move: find the ceiling under what the evidence covers.',
+ rule:'A yes covers the rule of use that exists. First move: find the rule of use under what the evidence covers.'
+};
+const REQ=[
+ {id:'tier',label:'Risk tier',opts:[
+  ['t1','Low: the assistant only drafts','bad'],
+  ['t2','Medium: an adjuster approves every draft','bad'],
+  ['t3','High: the draft feeds a decision that binds the insurer and can deny a covered claim','ok','High. The draft feeds a coverage determination that binds once the adjuster approves it. A human reviewer is a control on that decision. It does not move the use to a lower tier.']
+ ]},
+ {id:'route',label:'Approval route',opts:[
+  ['r1','Delegated approval by the claims operations director','bad'],
+  ['r2','Delegated approval by the AI platform owner','bad'],
+  ['r3','The AI review board','ok','The AI review board. The client’s governance names it as the approval body before production, and the tier does not change that.']
+ ]},
+ {id:'scope',label:'Scope of use',opts:[
+  ['s1','Claims processing','bad'],
+  ['s2','All North American product lines','near','The request is bounded, which is right. The evidence covers one product line, and this names more than that.'],
+  ['s3','The pilot product line only','ok','The pilot product line only. The evaluation and the review timing were both gathered there.']
+ ]},
+ {id:'config',label:'Configuration',opts:[
+  ['c1','Any configuration the platform team later chooses','bad'],
+  ['c2','The configuration in use today','near','The request names a configuration, which is right. The one named must be the one the evaluation covered, as recorded in the deployment record.'],
+  ['c3','The evaluated configuration recorded in the deployment record','ok','The evaluated configuration. A later change to it is a fresh question about performance.']
+ ]},
+ {id:'volume',label:'Weekly volume',opts:[
+  ['v1','Any volume','bad'],
+  ['v2',`At most ${fmt(2560)} drafts a week`,'bad','That is the figure that rested on a timing from a different task. '],
+  ['v3',`At most ${fmt(640)} drafts a week`,'near','The request names a volume, which is right. The pilot ran at this volume, but the bound is the ceiling the review design can bear, and the timing sets it.'],
+  ['v4',`At most ${fmt(1280)} drafts a week`,'ok','At most 1,280 drafts a week. That is the ceiling from the pilot timing, with four reviewers.']
+ ]},
+ {id:'rule',label:'Rule of use',opts:[
+  ['u1','Drafts, plus routine determinations without review','bad'],
+  ['u2','Drafts, plus any other use the claims team finds helpful','bad'],
+  ['u3','Drafts only; the adjuster of record decides','ok','Drafts only; the adjuster of record decides. This is the one rule of use that exists. Its limits are still unwritten, which the open items below address.']
+ ]}
+];
+
+/* Part 2: the open items. */
+const ITEMS=[
+ {id:'oi1',tag:'Open item 1',text:'Nobody has written down what the assistant must never be used for.'},
+ {id:'oi2',tag:'Open item 2',text:'No quality or drift threshold triggers a review, and no one is named to receive an alert.'},
+ {id:'oi3',tag:'Open item 3',text:'The record does not say what share of plausible-but-wrong drafts the reviewers catch.'},
+ {id:'oi4',tag:'Open item 4',text:'The model version named in the record has not been confirmed.'}
+];
+const ITEMMSG={
+ idle:'Choose a placement for this item.',
+ needHolder:'The placement is right. It needs a named role to settle it. Choose one.',
+ oi1:{
+  ok:'Blocks submission. The board cannot approve a use whose limits nobody has written, so the request waits until the boundary is written.',
+  cond:'The item must be settled, which is right. As a condition, it would let the board approve a use it cannot describe.',
+  resid:'Residual risk is what is left after the controls are in place. Here the control does not yet exist. First move: ask what the board would be authorizing without it.'
+ },
+ oi2:{
+  block:'Blocks submission. That is a defensible placement. It also passes as a condition before go-live, held by platform operations.',
+  cond:'Condition before go-live, held by platform operations. The board can approve while the thresholds and the alert recipient are still to be set, because a named role must set them before the assistant goes live.',
+  condWrong:'The placement is right. The holder is out of place. Ask which role runs the platform’s monitors and alerts.',
+  resid:'Accepting a risk presumes the control exists or has been declined. Here the control is still to be set. First move: ask who would set the threshold, and when.'
+ },
+ oi3:{
+  block:'The item matters, which is right. A block holds the request until the item is resolved, and this one stays open after approval: a reviewer may still miss a plausible error.',
+  cond:'Condition of approval. That passes. Another defensible placement is residual risk accepted by the claims operations director.',
+  residOk:'Residual risk, accepted by the claims operations director, who owns the operation that carries it. The governance lead’s comments go with the request so the sponsor sees the concern before signing.',
+  residEng:'You leave when the engagement ends, and you do not own the operation that carries this risk. First move: ask which role answers for the claims operation.',
+  residPlat:'The AI platform owner runs the platform, not the claims operation that carries this risk. First move: ask which role answers for the claims outcome.',
+  residOther:'The placement is right. The role that accepts it is out of place. Ask which role owns the operation that carries the risk. The governance lead advises on risk without accepting it.'
+ },
+ oi4:{
+  cond:'Condition of approval. Confirming the model version can be done before go-live, so it does not need to hold the request back.',
+  block:'Right that it must be settled. Confirming a version can be done before go-live without holding the request back.',
+  resid:'Residual risk is what remains after controls are in place. A version can simply be confirmed, so this is a task to finish, not a risk to accept.'
+ }
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function showFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+function setCard(el,s){el.className='card '+(s==='idle'?'':s);}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+$('#gov-h').textContent=COPY.govH;
+COPY.gov.forEach(function(t){$('#gov').appendChild(h('li',{text:t}));});
+$('#ev-h').textContent=COPY.evH;
+COPY.ev.forEach(function(t){$('#ev').appendChild(h('li',{text:t}));});
+$('#draftReq').textContent=COPY.draftReq;
+$('#p2note').textContent=COPY.p2note;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+/* Part 1 build */
+REQ.forEach(function(r){
+  const sel=h('select',{id:'q-'+r.id});
+  sel.appendChild(option('','Choose'));
+  r.opts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});
+  $('#reqFields').appendChild(h('div',{class:'field'},[
+    h('label',{for:'q-'+r.id,text:r.label}),sel,
+    h('div',{class:'fb',id:'qfb-'+r.id,role:'status','aria-live':'polite'})
+  ]));
+});
+function reqState(r){
+  const v=$('#q-'+r.id).value;
+  if(!v)return {s:'idle',m:'Choose an option for this line.'};
+  const o=r.opts.filter(function(x){return x[0]===v;})[0];
+  if(o[2]==='ok')return {s:'ok',m:o[3]};
+  if(o[2]==='near')return {s:'near',m:o[3]};
+  return {s:'bad',m:(o[3]||'')+BADMSG[r.id]};
+}
+$('#c1').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  REQ.forEach(function(r){
+    const res=reqState(r);
+    showFb($('#qfb-'+r.id),res);
+    if(res.s==='idle')anyIdle=true;
+    if(res.s!=='ok')all=false;
+  });
+  if(all){
+    REQ.forEach(function(r){$('#q-'+r.id).disabled=true;});
+    $('#c1').hidden=true;
+    $('#sum1').textContent=COPY.sum1.all;
+    const box=$('#result');
+    box.textContent='';
+    box.appendChild(h('p',null,[h('strong',{text:COPY.resultHead+': '})]));
+    box.appendChild(h('p',{text:COPY.resultText}));
+    box.hidden=false;
+    $('#p2').hidden=false;
+  }else{
+    $('#sum1').textContent=anyIdle?COPY.sum1.idle:COPY.sum1.some;
+  }
+});
+
+/* Part 2 build */
+ITEMS.forEach(function(it){
+  const pl=h('select',{id:'pl-'+it.id});
+  COPY.placements.forEach(function(p){pl.appendChild(option(p[0],p[1]));});
+  const ho=h('select',{id:'ho-'+it.id});
+  COPY.holders.forEach(function(p){ho.appendChild(option(p[0],p[1]));});
+  ho.disabled=true;
+  pl.addEventListener('change',function(){
+    const v=pl.value;
+    ho.disabled=!(v==='cond'||v==='resid');
+    if(ho.disabled)ho.value='';
+  });
+  const card=h('article',{class:'card',id:'icard-'+it.id});
+  card.appendChild(h('span',{class:'lab',text:it.tag}));
+  card.appendChild(h('p',{class:'stmt',text:it.text}));
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'pl-'+it.id,text:'Placement'}),pl]),
+    h('div',{class:'field'},[h('label',{for:'ho-'+it.id,text:'Role that settles it or accepts the risk'}),ho])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'ifb-'+it.id,role:'status','aria-live':'polite'}));
+  $('#items').appendChild(card);
+});
+
+function itemState(it){
+  const p=$('#pl-'+it.id).value, hld=$('#ho-'+it.id).value;
+  const M=ITEMMSG[it.id];
+  if(!p)return {s:'idle',m:ITEMMSG.idle};
+  if(it.id==='oi1'){
+    if(p==='block')return {s:'ok',m:M.ok};
+    if(p==='cond')return {s:'near',m:M.cond};
+    return {s:'bad',m:M.resid};
+  }
+  if(it.id==='oi2'){
+    if(p==='block')return {s:'ok',m:M.block};
+    if(p==='cond')return hld==='ops'?{s:'ok',m:M.cond}:{s:'near',m:M.condWrong};
+    return {s:'bad',m:M.resid};
+  }
+  if(it.id==='oi3'){
+    if(p==='block')return {s:'near',m:M.block};
+    if(p==='cond')return {s:'ok',m:M.cond};
+    if(hld==='dir')return {s:'ok',m:M.residOk};
+    if(hld==='eng')return {s:'bad',m:M.residEng};
+    if(hld==='plat')return {s:'bad',m:M.residPlat};
+    if(!hld)return {s:'near',m:ITEMMSG.needHolder};
+    return {s:'near',m:M.residOther};
+  }
+  if(p==='cond')return {s:'ok',m:M.cond};
+  if(p==='block')return {s:'near',m:M.block};
+  return {s:'bad',m:M.resid};
+}
+$('#c2').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  ITEMS.forEach(function(it){
+    const res=itemState(it);
+    showFb($('#ifb-'+it.id),res);
+    setCard($('#icard-'+it.id),res.s);
+    if(res.s==='idle')anyIdle=true;
+    if(res.s!=='ok')all=false;
+  });
+  if(all){
+    ITEMS.forEach(function(it){$('#pl-'+it.id).disabled=true;$('#ho-'+it.id).disabled=true;});
+    $('#c2').hidden=true;
+    $('#sum2').textContent=COPY.sum2.all;
+    $('#second').hidden=false;
+  }else{
+    $('#sum2').textContent=anyIdle?COPY.sum2.idle:COPY.sum2.some;
+  }
+});
+
+/* Second pass: a second product line */
+$('#swap').addEventListener('click',function(){
+  const box=$('#vwrap');
+  box.textContent='';
+  const tbl=h('table');
+  tbl.appendChild(h('caption',{text:COPY.second.caption}));
+  const thead=h('thead');
+  thead.appendChild(h('tr',null,COPY.second.head.map(function(t){return h('th',{scope:'col',text:t});})));
+  tbl.appendChild(thead);
+  const tb=h('tbody');
+  COPY.second.rows.forEach(function(r){
+    tb.appendChild(h('tr',null,[h('th',{scope:'row',text:r[0]}),h('td',{text:r[1]}),h('td',{text:r[2]}),h('td',null,[h('strong',{text:r[3]})])]));
+  });
+  tbl.appendChild(tb);
+  box.appendChild(tbl);
+  box.appendChild(h('p',{text:COPY.second.close}));
+  box.hidden=false;
+  $('#restoreNote').textContent='';
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>
