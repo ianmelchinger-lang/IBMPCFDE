@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set the limits the assistant holds on itself</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.soft{--muted:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%;width:100%}
+input[type=number]{max-width:11rem}
+select:disabled,input:disabled{background:var(--soft);color:var(--ink);opacity:.75}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1rem;margin:.3rem 0 .6rem}
+.kv div:nth-child(odd){color:var(--ink)}
+.kv div:nth-child(even){font-weight:600;text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}input[type=number]{max-width:100%}}
+.given{display:grid;grid-template-columns:1fr;gap:0}
+.seed{width:100%;border-collapse:collapse;font-size:.95rem}
+.seed th,.seed td{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:right}
+.seed th:first-child,.seed td:first-child{text-align:left}
+.seed th{font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.fields .field small{display:block;color:var(--muted);font-size:.82rem;margin-top:.15rem}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;--muted:var(--ink)}
+.live p{margin:.25rem 0}
+.live .over{font-weight:700}
+.cmp{width:100%;border-collapse:collapse;font-size:.93rem;margin:.6rem 0}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:.4rem .4rem;text-align:right;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp th{font-weight:600}
+.sl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:.4rem 0}
+@media (max-width:480px){.fields{grid-template-columns:1fr}.cmp,.seed{font-size:.85rem}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Set the limits the assistant holds on itself</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-given">
+<h2 id="h-given">What the owner and the measurements give you</h2>
+<div class="kv" id="given"></div>
+<h3 id="seed-h"></h3>
+<table class="seed" id="seed"><caption class="sr">The seeded limiter configuration, per copy and in total</caption></table>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Correct the configuration</h2>
+<p class="hint" id="workNote"></p>
+<form id="form" novalidate>
+<div class="fields">
+<div class="field"><label for="f-rate">Start rate, all copies together (requests per second)</label><input type="number" id="f-rate" inputmode="decimal" step="0.1" min="0"></div>
+<div class="field"><label for="f-burst">Burst, all copies together (requests)</label><input type="number" id="f-burst" inputmode="decimal" step="1" min="0"></div>
+<div class="field"><label for="f-cap">Cap on requests in flight, all copies together</label><input type="number" id="f-cap" inputmode="decimal" step="0.1" min="0"></div>
+<div class="field"><label for="f-retry">Extra attempts allowed, all copies together (per second)</label><input type="number" id="f-retry" inputmode="decimal" step="0.1" min="0"></div>
+<div class="field"><label for="f-div">How the copies carry these limits</label><select id="f-div"></select></div>
+<div class="field"><label for="f-spare">Spare inside the share (requests per second)</label><input type="number" id="f-spare" inputmode="decimal" step="0.1" min="0"></div>
+</div>
+</form>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my envelope</button></div>
+<div id="fbs"></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="sl"><label for="copies" style="font-weight:600">Copies running</label><select id="copies" style="max-width:9rem"></select></div>
+<table class="cmp" id="cmp"><caption class="sr">Totals across all copies, seeded against corrected</caption></table>
+<div class="live" id="splitNote" role="status" aria-live="polite"></div>
+<p class="hint" id="secondNote"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Fixtures. Every figure the key uses comes from here. */
+const SHARE=2, DEMAND=1.2, MEAN=1.5, DEADLINE=3.0, RETRY_FRAC=0.25, BURST_OWNER=4, COPIES=3;
+const SEED={rate:9,burst:30,flight:50,attempts:4};
+const KEY={
+  rate:SHARE,
+  burst:BURST_OWNER,
+  cap:SHARE*MEAN,                 /* 3: start rate times mean time in the system */
+  retry:RETRY_FRAC*DEMAND,        /* 0.3: a fraction of fresh requests, not of the share */
+  spare:SHARE-DEMAND-RETRY_FRAC*DEMAND   /* 0.5 */
+};
+const TOL=0.05;
+function near(a,b){return Math.abs(a-b)<TOL+1e-9;}
+function nearT(a,b,t){return Math.abs(a-b)<t+1e-9;}
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`The owner has reserved ${fmt(SHARE)} requests per second for the assistant. The assistant stays inside that share only if its limits cover all of its running copies together. Correct the seeded limiter configuration below, then see what each change does to the totals.`,
+ terms:[
+  ['Token bucket',`A limiter that holds a number of tokens and spends one for each request. The refill rate sets the sustained pace and the bucket size sets the largest burst (RFC 2216 defines the bucket; applying it to API requests is an engineering analogy, not a product feature).`],
+  ['In flight','A request is in flight from the moment it starts until it finishes.'],
+  ['Little\'s Law',`IBM's performance cookbook, retrieved November 2026, states the relationship among rate, latency and requests in flight: on average, requests in flight equal the arrival rate times the mean time each request spends in the system. It relates averages, not worst cases.`],
+  ['Retry allowance','The owner\'s bound on extra attempts, stated as a fraction of fresh requests and counted inside the reserved share.']
+ ],
+ givenRows:[
+  ['Share the owner reserved for the assistant',`${fmt(SHARE)} requests per second`],
+  ['Burst the owner allows, all copies together',`${fmt(BURST_OWNER)} requests`],
+  ['Fresh demand at full North American rollout, business hours',`${fmt(DEMAND,1)} requests per second`],
+  ['Mean time a call spends in the system, business hours',`${fmt(MEAN,1)} seconds`],
+  ['Deadline the assistant gives each call',`${fmt(DEADLINE,1)} seconds`],
+  ['Extra attempts the owner allows',`at most ${fmt(RETRY_FRAC*100)}% of fresh requests, inside the share`],
+  ['Copies of the assistant running',fmt(COPIES)]
+ ],
+ seedHead:'The seeded configuration, set on each copy',
+ workNote:'Every field is the figure for all copies together. Use one decimal place where needed. The panel below the fields shows what your entries would do, and the check follows when you press the button. Nothing is timed.',
+ divs:[['full','Each copy is given the whole figure'],['split','The copies split the figure evenly'],['shared','The copies share one limiter']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ names:{rate:'Start rate',burst:'Burst',cap:'In-flight cap',retry:'Retry allowance',div:'How the copies carry the limits',spare:'Spare'},
+ msg:{
+  idle:'Fill in this field.',
+  rateOk:`The aggregate start rate cannot exceed the share the owner reserved, so it is ${fmt(SHARE)}.`,
+  rateSeed:`That is the seeded figure for one copy. With ${fmt(COPIES)} copies it would start up to ${fmt(SEED.rate*COPIES)} a second. The aggregate cannot exceed the reserved share.`,
+  rateThird:`That is one copy's third of the share. This field is the aggregate across all copies, so it is the whole share.`,
+  rateBad:'First move: the aggregate start rate cannot exceed the share the owner reserved. Start from the share.',
+  burstOk:`The owner allows ${fmt(BURST_OWNER)} requests at once across all copies, so the bucket holds ${fmt(BURST_OWNER)} in aggregate.`,
+  burstBig:`That bucket would let the copies start more requests at once than the owner allows in aggregate. The seeded ${fmt(SEED.burst)} per copy would allow ${fmt(SEED.burst*COPIES)}.`,
+  burstSmall:'That is inside the share but below the burst the owner allows. The owner\'s aggregate figure sets the burst.',
+  capOk:`${fmt(SHARE)} starts per second times ${fmt(MEAN,1)} seconds in the system is ${fmt(KEY.cap)} requests in flight, on average.`,
+  capDeadline:`That multiplies the rate by the ${fmt(DEADLINE,1)}-second deadline. The deadline is a worst case, and Little's Law relates averages. Size the cap from the mean time.`,
+  capSeed:`That is the seeded cap per copy. Across ${fmt(COPIES)} copies it allows ${fmt(SEED.flight*COPIES)} requests in flight.`,
+  capNear:'The method is right: start rate times mean time in the system. It inherits the start rate you entered, so the rate is the field to look at.',
+  capBad:'First move: relate the cap to two averages, the start rate and the mean time each request spends in the system.',
+  retryOk:`The allowance is ${fmt(RETRY_FRAC*100)}% of fresh requests: ${fmt(RETRY_FRAC,2)} times ${fmt(DEMAND,1)} is ${fmt(KEY.retry,1)} extra attempts per second.`,
+  retryShare:`That takes the fraction from the share. The allowance is a fraction of fresh requests, and the fresh requests are ${fmt(DEMAND,1)} per second.`,
+  retryFraction:'That is the fraction, not a rate. Apply it to the fresh requests per second.',
+  retryBig:`That allows more extra attempts than the owner permits. The seeded ${fmt(SEED.attempts)} attempts per call means ${fmt(SEED.attempts-1)} extra per fresh call, or ${fmt((SEED.attempts-1)*DEMAND,1)} a second at ${fmt(DEMAND,1)} fresh.`,
+  retryBad:'First move: the allowance is a fraction of fresh requests, so start from fresh demand.',
+  divOk:'Either way, the copies together hold one aggregate. A shared limiter and an even split both pass.',
+  divFull:`If each copy is given the whole figure, ${fmt(COPIES)} copies carry ${fmt(COPIES)} times the aggregate. A limit on each copy is not a limit on the assistant.`,
+  spareOk:`${fmt(SHARE)} minus ${fmt(DEMAND,1)} fresh minus ${fmt(KEY.retry,1)} for retries leaves ${fmt(KEY.spare,1)} requests per second unused inside the share.`,
+  spareNear:'The subtraction is right. It inherits the retry allowance you entered, so look at that field.',
+  spareBad:'First move: spare is the share, less fresh demand, less the retry allowance.'
+ },
+ summary:{
+  idle:'Fill in every field, then check again.',
+  some:'Some fields need another look. Read the notes on the marked fields, change your entries and check again.',
+  all:`Every field holds. The assistant holds one envelope of ${fmt(KEY.rate)} starts a second, a burst of ${fmt(KEY.burst)}, ${fmt(KEY.cap)} in flight and ${fmt(KEY.retry,1)} extra attempts a second, and it keeps ${fmt(KEY.spare,1)} requests per second unused inside the share.`
+ },
+ second:{
+  intro:'Hold the corrected envelope fixed and move one fact: how many copies of the assistant are running. Three copies are the case. The other counts are illustrative, and nothing here is keyed.',
+  note:'A change in the number of copies re-divides the aggregate. It never adds to it.',
+  rows:['Start rate, all copies (per second)','Burst, all copies (requests)','In flight, all copies (requests)','Each copy, under an even split: start rate (per second)','Each copy, under an even split: in flight (requests)']
+ }
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(d){$('#terms').appendChild(h('dt',{text:d[0]}));$('#terms').appendChild(h('dd',{text:d[1]}));});
+COPY.givenRows.forEach(function(r){$('#given').appendChild(h('div',{text:r[0]}));$('#given').appendChild(h('div',{text:r[1]}));});
+$('#seed-h').textContent=COPY.seedHead;
+(function(){
+  const t=$('#seed');
+  const head=h('tr',null,[h('th',{scope:'col',text:'Limit'}),h('th',{scope:'col',text:'Per copy'}),h('th',{scope:'col',text:'All '+fmt(COPIES)+' copies'})]);
+  t.appendChild(head);
+  [['Start rate (requests per second)',SEED.rate],['Burst (requests)',SEED.burst],['In flight (requests)',SEED.flight]].forEach(function(r){
+    t.appendChild(h('tr',null,[h('td',{text:r[0]}),h('td',{text:fmt(r[1])}),h('td',{text:fmt(r[1]*COPIES)})]));
+  });
+  t.appendChild(h('tr',null,[h('td',{text:'Attempts per call, retries included'}),h('td',{text:fmt(SEED.attempts)}),h('td',{text:'No total is bounded'})]));
+})();
+$('#workNote').textContent=COPY.workNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#secondNote').textContent=COPY.second.note;
+$('#f-div').appendChild(option('','Choose'));
+COPY.divs.forEach(function(x){$('#f-div').appendChild(option(x[0],x[1]));});
+
+function num(id){
+  const v=$('#'+id).value;
+  return (v===''||isNaN(Number(v)))?null:Number(v);
+}
+
+/* Live consequences: arithmetic on what the learner entered, never the key. */
+function live(){
+  const rate=num('f-rate'),burst=num('f-burst'),cap=num('f-cap'),retry=num('f-retry'),div=$('#f-div').value;
+  const box=$('#liveBox');
+  box.textContent='';
+  box.appendChild(h('p',{class:'hint',text:'What your entries would do across all running copies'}));
+  if(!div){box.appendChild(h('p',{text:'Choose how the copies carry the limits to see the totals.'}));return;}
+  const mult=(div==='full')?COPIES:1;
+  function line(label,total,limit,unit,isSum){
+    const over=total>limit+1e-9;
+    const t=fmt(total,2)+' '+unit+' (the owner allows '+fmt(limit,limit%1?1:0)+')';
+    const p=h('p',null,[h('strong',{text:label+': '}),t+'. ']);
+    p.appendChild(h('span',{class:over?'over':'',text:over?'Over by '+fmt(total-limit,2)+'.':'Inside.'}));
+    box.appendChild(p);
+  }
+  if(rate!==null)line('Starts the copies could sustain',rate*mult,SHARE,'per second');
+  if(burst!==null)line('Requests the copies could start at once',burst*mult,BURST_OWNER,'');
+  if(retry!==null)line('Fresh demand plus extra attempts',DEMAND+retry*mult,SHARE,'per second');
+  if(cap!==null)box.appendChild(h('p',null,[h('strong',{text:'Requests in flight, all copies: '}),fmt(cap*mult,1)+'.']));
+  if(rate===null&&burst===null&&retry===null&&cap===null)box.appendChild(h('p',{text:'Enter a figure to see its total.'}));
+}
+['f-rate','f-burst','f-cap','f-retry','f-spare'].forEach(function(id){$('#'+id).addEventListener('input',live);});
+$('#f-div').addEventListener('change',live);
+live();
+
+/* Feedback */
+function showFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+
+/* Keys */
+function rateState(v){
+  if(v===null)return {s:'idle',m:COPY.msg.idle};
+  if(near(v,KEY.rate))return {s:'ok',m:COPY.msg.rateOk};
+  if(near(v,SEED.rate))return {s:'bad',m:COPY.msg.rateSeed};
+  if(near(v,KEY.rate/COPIES))return {s:'near',m:COPY.msg.rateThird};
+  return {s:'bad',m:COPY.msg.rateBad};
+}
+function burstState(v){
+  if(v===null)return {s:'idle',m:COPY.msg.idle};
+  if(v===KEY.burst)return {s:'ok',m:COPY.msg.burstOk};
+  if(v>0&&v<KEY.burst)return {s:'near',m:COPY.msg.burstSmall};
+  return {s:'bad',m:COPY.msg.burstBig};
+}
+function capState(v,rate){
+  if(v===null)return {s:'idle',m:COPY.msg.idle};
+  if(near(v,KEY.cap))return {s:'ok',m:COPY.msg.capOk};
+  if(rate!==null&&(near(v,rate*DEADLINE)||near(v,KEY.rate*DEADLINE)))return {s:'bad',m:COPY.msg.capDeadline};
+  if(near(v,SEED.flight)||near(v,SEED.flight*COPIES))return {s:'bad',m:COPY.msg.capSeed};
+  if(rate!==null&&near(v,rate*MEAN))return {s:'near',m:COPY.msg.capNear};
+  return {s:'bad',m:COPY.msg.capBad};
+}
+function retryState(v){
+  if(v===null)return {s:'idle',m:COPY.msg.idle};
+  if(nearT(v,KEY.retry,0.03))return {s:'ok',m:COPY.msg.retryOk};
+  if(nearT(v,RETRY_FRAC*SHARE,0.03))return {s:'near',m:COPY.msg.retryShare};
+  if(nearT(v,RETRY_FRAC,0.01))return {s:'near',m:COPY.msg.retryFraction};
+  if(v>=KEY.retry+0.5)return {s:'bad',m:COPY.msg.retryBig};
+  return {s:'bad',m:COPY.msg.retryBad};
+}
+function divState(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  return v==='full'?{s:'bad',m:COPY.msg.divFull}:{s:'ok',m:COPY.msg.divOk};
+}
+function spareState(v,retry){
+  if(v===null)return {s:'idle',m:COPY.msg.idle};
+  if(near(v,KEY.spare))return {s:'ok',m:COPY.msg.spareOk};
+  if(retry!==null&&near(v,SHARE-DEMAND-retry))return {s:'near',m:COPY.msg.spareNear};
+  return {s:'bad',m:COPY.msg.spareBad};
+}
+
+function checkAll(){
+  const rate=num('f-rate'),retry=num('f-retry');
+  const items=[
+    ['rate',rateState(rate)],
+    ['burst',burstState(num('f-burst'))],
+    ['cap',capState(num('f-cap'),rate)],
+    ['retry',retryState(retry)],
+    ['div',divState($('#f-div').value)],
+    ['spare',spareState(num('f-spare'),retry)]
+  ];
+  const host=$('#fbs');
+  host.textContent='';
+  let all=true,anyIdle=false;
+  items.forEach(function(it){
+    const box=h('div',{class:'fb '+it[1].s,role:'status'});
+    box.appendChild(h('span',{class:'chip',text:COPY.chip[it[1].s]}));
+    box.appendChild(h('strong',{text:COPY.names[it[0]]+'. '}));
+    box.appendChild(document.createTextNode(it[1].m));
+    host.appendChild(box);
+    if(it[1].s==='idle')anyIdle=true;
+    if(it[1].s!=='ok')all=false;
+  });
+  if(all){
+    document.querySelectorAll('#form input,#form select').forEach(function(x){x.disabled=true;});
+    $('#summary').textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+    renderSecond();
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+}
+$('#check').addEventListener('click',checkAll);
+
+/* Second pass: the same envelope with the number of copies moved. Nothing is keyed. */
+[3,4,6].forEach(function(n){$('#copies').appendChild(option(String(n),fmt(n)+(n===3?' (the case)':' (illustrative)')));});
+function row(t,a,b,c){return h('tr',null,[h('td',{text:t}),h('td',{text:a}),h('td',{text:b}),h('td',{text:c})]);}
+function renderSecond(){
+  const n=Number($('#copies').value||3);
+  const t=$('#cmp');
+  t.textContent='';
+  t.appendChild(h('caption',{class:'sr',text:'Totals across all copies, seeded against corrected'}));
+  t.appendChild(h('tr',null,[h('th',{scope:'col',text:'Across '+fmt(n)+' copies'}),h('th',{scope:'col',text:'Seeded'}),h('th',{scope:'col',text:'Corrected'}),h('th',{scope:'col',text:'Each copy, even split'})]));
+  t.appendChild(row('Start rate (per second)',fmt(SEED.rate*n),fmt(KEY.rate),fmt(KEY.rate/n,2)));
+  t.appendChild(row('Burst (requests)',fmt(SEED.burst*n),fmt(KEY.burst),fmt(KEY.burst/n,2)));
+  t.appendChild(row('In flight (requests)',fmt(SEED.flight*n),fmt(KEY.cap),fmt(KEY.cap/n,2)));
+  const notWhole=[];
+  if(KEY.burst%n!==0)notWhole.push('the burst of '+fmt(KEY.burst));
+  if(KEY.cap%n!==0)notWhole.push('the in-flight cap of '+fmt(KEY.cap));
+  const box=$('#splitNote');
+  box.textContent='';
+  box.appendChild(h('p',null,[h('strong',{text:'The aggregate: '}),'the corrected envelope stays at '+fmt(KEY.rate)+' starts a second with '+fmt(n)+' copies. The seeded configuration would allow '+fmt(SEED.rate*n)+'.']));
+  if(notWhole.length){
+    box.appendChild(h('p',{text:'A copy cannot hold a fraction of a request. '+notWhole.join(' and ').replace(/^./,function(c){return c.toUpperCase();})+(notWhole.length>1?' do':' does')+' not divide into whole requests across '+fmt(n)+' copies. One shared limiter holds the aggregate without that problem, and an even split needs a rule for the remainder that never raises the total.'}));
+  }else{
+    box.appendChild(h('p',{text:'At this count the burst and the in-flight cap divide into whole requests, so an even split and a shared limiter hold the same aggregate.'}));
+  }
+}
+$('#copies').addEventListener('change',renderSecond);
+})();
+</script>
+</body>
+</html>

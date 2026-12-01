@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assemble the path from problem to signal</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.soft{--muted:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%;width:100%}
+input[type=number]{max-width:11rem}
+select:disabled,input:disabled{background:var(--soft);color:var(--ink);opacity:.75}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1rem;margin:.3rem 0 .6rem}
+.kv div:nth-child(odd){color:var(--ink)}
+.kv div:nth-child(even){font-weight:600;text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}input[type=number]{max-width:100%}}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+@media (max-width:480px){.pcard{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Process assembly</p>
+<h1>Assemble the path from problem to signal</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-problem">
+<h2 id="h-problem">The problem</h2>
+<fieldset id="problem"><legend id="problemLegend"></legend></fieldset>
+<div class="fb" id="fb-problem" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-path">
+<h2 id="h-path">The path</h2>
+<p id="pathNote"></p>
+<ol class="path" id="path"></ol>
+<div class="fb" id="fb-path" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-signal">
+<h2 id="h-signal">The signal</h2>
+<fieldset id="signal"><legend id="signalLegend"></legend></fieldset>
+<div class="fb" id="fb-signal" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my assembly</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`An access path is the set of routes, grants and limits through which an application reaches a system of record. It is ready for its owner when the owner can read every operation, share and limit from a written record. Assemble the path that produces that record: choose the sentence that states the problem, put the moves in the order they must run, and choose the signal that shows the work succeeded.`,
+ terms:[
+  ['Access-path record','The written account of the operations an application may reach, the writes it is denied, the share it holds in each period, and the limits it places on itself.'],
+  ['Owner','The role that runs the system of record and decides what its consumers may do and use.'],
+  ['Reopen','A change in one move that sends later moves back to open, because they were built on what changed.']
+ ],
+ problemLegend:'Which sentence states the problem in operational terms?',
+ problem:[
+  {id:'pa',text:`The interface cannot take the assistant's traffic, so the platform needs more capacity.`,
+   whyNot:`That treats the problem as capacity. The assistant's worst case fits the idle capacity today. What is missing is a grant.`},
+  {id:'pb',ok:true,text:`The owner will not accept the rollout until the assistant's access path is recorded, and three things are undefined: what the path may change, what share it holds in each period, and how the assistant holds itself to that share. A load test would answer none of them.`,
+   okMsg:'The problem is a missing record, stated as three undefined things. That is what the access-path work supplies.'},
+  {id:'pc',text:'The rollout will miss the next release train and add a month to cycle time.',
+   whyNot:'That is the cost of the delay. It names no obstacle.'},
+  {id:'pd',text:`The AI platform owner's plan to cap the assistant at the free capacity and run a load test is too risky.`,
+   whyNot:'That judges one plan. The problem is what no plan yet states.'}
+ ],
+ problemFirst:'First move: look for the sentence that says what is undefined and why the owner cannot accept without it, rather than a cost, a plan or a capacity question.',
+ pathNote:'Eleven cards, one list. The eight above the line are the access-path work, in the order it must run. The three below the line follow the record. Use the buttons to move a card up or down. Where two moves can run in either order, either order passes.',
+ handoff:'Record handed on',
+ signalLegend:'Which signal shows the access-path work succeeded?',
+ signal:[
+  {id:'sa',text:`The assistant's load test passes at the cap.`,
+   whyNot:`That shows the interface can take the traffic. It says nothing about the share the owner granted or the writes the path can make.`},
+  {id:'sb',ok:true,text:'The owner can read from the record every operation the assistant reaches, the writes it is denied, its share and limits in each period, and what it does in the close; a read has succeeded and a write has been refused.',
+   okMsg:'The signal can be checked on the day the work ends, from the record alone.'},
+  {id:'sc',text:'No request is refused with a 429 response in the first week.',
+   whyNot:'A provider need not refuse every call it protects against, so silence shows nothing about whether the assistant stays inside its share.'},
+  {id:'sd',text:'The rollout ships on the next release train.',
+   whyNot:'That is the date the sponsor wants. It shows the rollout shipped, not that the owner accepted the path.'}
+ ],
+ signalFirst:'First move: ask what the owner could check on the day this work ends, from the record alone. A signal shows that the work did its job, not that the work after it did.',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ moves:[
+  {id:'m1',title:'Name the authoritative operations',desc:'List each operation the owner publishes for each flow, and the transaction or table behind it.',
+   why:'Holds. Read-only cannot be proved on operations that have not been named, so every other move is written against this list.'},
+  {id:'m2',title:'Prove read-only at each layer',desc:'For each operation, record the API role, the security group and the permission underneath, and list the writes that are denied.',
+   why:'Holds. It follows the named operations. Removing a route here reopens the list of changes the owner must make.'},
+  {id:'m3',title:'Record the windows calendar',desc:'Date each period when the limit changes, in US Central, with an owner and a source for the dates.',
+   why:'Holds. It can run before or after the read-only proof, because one is about what the path can do and the other about when.'},
+  {id:'m4',title:'Record the share for each period',desc:'Write the reserved share, the borrowing rule and what revokes it, for each period.',
+   why:'Holds. Shares are set per period, so the periods come first. A change here reopens the envelope, admission, the release binding and the acceptance.'},
+  {id:'m5',title:'Set the envelope',desc:'Set the aggregate rate, burst, in-flight cap and retry allowance, and divide them across the copies.',
+   why:'Holds. The envelope is sized from the share.'},
+  {id:'m6',title:'Set admission and the drain',desc:'State what the assistant starts in each period, what happens to work it does not start, and how the backlog drains.',
+   why:'Holds. Admission follows the calendar, and the drain uses the spare share the envelope leaves.'},
+  {id:'m7',title:`Bind provider-side changes to the owner's release path`,desc:'List each change on the mainframe side, such as a group membership or an allocation, with its owner and its release.',
+   why:'Holds. The changes it binds are the corrected grants and the agreed allocation, so it can run before or after the envelope and admission, once both exist.'},
+  {id:'m8',title:'Record settling evidence and owner acceptance',desc:`Show a read succeeding and a write refused, show an aggregate trace, name an owner for each open item, and ask for the owner's acceptance.`,
+   why:'Holds. It checks the finished record, so it comes last.'}
+ ],
+ distractors:[
+  {id:'d1',title:'Load-test the assistant at its limit',desc:'Run traffic at the configured limit and watch the interface.'},
+  {id:'d2',title:'Encode the path as infrastructure',desc:'Write the record as code that a pipeline can apply.'},
+  {id:'d3',title:'Troubleshoot the running path',desc:'Diagnose and scale the path once it is in operation.'}
+ ],
+ distractorOk:'Holds. This work follows the record, because it needs the grants, shares and limits the record states.',
+ premature:'Out of place. This work follows the record and needs what the record states. Placed inside the path, it runs before there is anything to test, encode or tune.',
+ belongsAbove:'Out of place. This move belongs inside the access-path work, above the line.',
+ deps:[
+  {before:'m1',after:'m2',why:'Read-only cannot be proved on operations that have not been named, so name the operations first.'},
+  {before:'m1',after:'m3',why:'The record starts from the operations the owner publishes, so every other move is written against them.'},
+  {before:'m3',after:'m4',why:'Shares are set per period, so the periods come first.'},
+  {before:'m4',after:'m5',why:'The envelope is sized from the share, so record the share first.'},
+  {before:'m3',after:'m6',why:'Admission follows the calendar, so the periods come first.'},
+  {before:'m5',after:'m6',why:'The drain uses the spare share the envelope leaves, so set the envelope first.'},
+  {before:'m2',after:'m7',why:'The changes this move binds include the corrected grants, so prove read-only first.'},
+  {before:'m4',after:'m7',why:'The changes this move binds include the agreed allocation, so record the share first.'},
+  {before:'m2',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'},
+  {before:'m3',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'},
+  {before:'m4',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'},
+  {before:'m5',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'},
+  {before:'m6',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'},
+  {before:'m7',after:'m8',why:'Settling evidence checks the finished record, so it comes last.'}
+ ],
+ pathSet:'Some cards sit on the wrong side of the line. Read the notes on the marked cards.',
+ pathOrder:'The right eight sit above the line and the later work sits below it. The order inside the path is out of place on the marked cards.',
+ pathOk:'The path holds, in an order the moves permit.',
+ summary:{
+  idle:'Choose a problem and a signal, then check again.',
+  some:'Part of the assembly needs another look. Read the notes on each part and check again.',
+  all:'The problem, the path and the signal all hold. Each move closes before the one that depends on it opens. A change to the share reopens the envelope, admission, the release binding and the acceptance. Removing a route from the proof reopens the release binding.'
+ },
+ initial:['m4','d1','m1','m7','m3','m8','m5','d2','m2','m6','d3'],
+ aboveCount:8
+};
+
+const MOVES={};COPY.moves.forEach(function(m){MOVES[m.id]=m;});
+COPY.distractors.forEach(function(m){MOVES[m.id]=m;});
+function isDistractor(id){return id.charAt(0)==='d';}
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+let order=COPY.initial.slice();
+let flags={};   /* path feedback keyed by card id, cleared whenever the order changes */
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#problemLegend').textContent=COPY.problemLegend;
+$('#signalLegend').textContent=COPY.signalLegend;
+$('#pathNote').textContent=COPY.pathNote;
+
+function radios(host,name,items){
+  items.forEach(function(o){
+    const inp=h('input',{type:'radio',name:name,value:o.id});
+    inp.addEventListener('change',function(){$('#fb-'+name).className='fb';$('#fb-'+name).textContent='';});
+    host.appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+  });
+}
+radios($('#problem'),'problem',COPY.problem);
+radios($('#signal'),'signal',COPY.signal);
+
+/* The path */
+function renderPath(focusSpec){
+  const ol=$('#path');
+  ol.textContent='';
+  order.forEach(function(id,i){
+    if(i===COPY.aboveCount){
+      const d=h('li',{class:'divider','aria-hidden':'true',text:COPY.handoff});
+      ol.appendChild(d);
+    }
+    const m=MOVES[id];
+    const f=flags[id];
+    const card=h('li',{class:'pcard'+(f?' '+f.s:''),'data-id':id});
+    const zone=(i<COPY.aboveCount)?('Position '+fmt(i+1)+' in the path'):'After the record is handed on';
+    card.appendChild(h('div',null,[
+      h('span',{class:'zone',text:zone}),h('br'),
+      h('span',{class:'ptitle',text:m.title}),h('br'),
+      h('span',{class:'pdesc',text:m.desc})
+    ]));
+    const up=h('button',{type:'button',class:'btn small','data-mv':id+':up','aria-label':'Move up: '+m.title,text:'Move up'});
+    const dn=h('button',{type:'button',class:'btn small','data-mv':id+':down','aria-label':'Move down: '+m.title,text:'Move down'});
+    if(i===0)up.disabled=true;
+    if(i===order.length-1)dn.disabled=true;
+    up.addEventListener('click',function(){move(id,-1);});
+    dn.addEventListener('click',function(){move(id,1);});
+    card.appendChild(h('div',{class:'mv'},[up,dn]));
+    if(f){
+      const fb=h('div',{class:'fb '+f.s,role:'status'});
+      fb.appendChild(h('span',{class:'chip',text:COPY.chip[f.s]}));
+      fb.appendChild(document.createTextNode(f.m));
+      card.appendChild(fb);
+    }
+    ol.appendChild(card);
+  });
+  if(focusSpec){
+    let t=document.querySelector('[data-mv="'+focusSpec+'"]');
+    if(t&&t.disabled){
+      const other=focusSpec.replace(/:(up|down)$/,function(_,d){return d==='up'?':down':':up';});
+      t=document.querySelector('[data-mv="'+other+'"]');
+    }
+    if(t)t.focus();
+  }
+}
+function move(id,dir){
+  const i=order.indexOf(id), j=i+dir;
+  if(j<0||j>=order.length)return;
+  order[i]=order[j];order[j]=id;
+  flags={};
+  $('#fb-path').className='fb';$('#fb-path').textContent='';
+  renderPath(id+':'+(dir<0?'up':'down'));
+  const pos=order.indexOf(id);
+  $('#live').textContent=pos<COPY.aboveCount?(MOVES[id].title+' is now at position '+fmt(pos+1)+' in the path.'):(MOVES[id].title+' is now after the record is handed on.');
+}
+
+/* Keys */
+function setFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function checkChoice(name,items,first){
+  const sel=document.querySelector('input[name='+name+']:checked');
+  if(!sel)return {s:'idle',m:'Choose one.'};
+  const o=items.filter(function(x){return x.id===sel.value;})[0];
+  if(o.ok)return {s:'ok',m:o.okMsg};
+  return {s:'bad',m:o.whyNot+' '+first};
+}
+function checkPath(){
+  const above=order.slice(0,COPY.aboveCount);
+  const below=order.slice(COPY.aboveCount);
+  const f={};
+  let setErr=false,orderErr=false;
+  above.forEach(function(id){if(isDistractor(id)){f[id]={s:'bad',m:COPY.premature};setErr=true;}});
+  below.forEach(function(id){if(!isDistractor(id)){f[id]={s:'bad',m:COPY.belongsAbove};setErr=true;}});
+  const pos={};above.forEach(function(id,i){pos[id]=i;});
+  COPY.deps.forEach(function(d){
+    if(pos[d.before]!==undefined&&pos[d.after]!==undefined&&pos[d.before]>pos[d.after]){
+      if(!f[d.after])f[d.after]={s:'near',m:'Out of place. '+d.why};
+      orderErr=true;
+    }
+  });
+  let res;
+  if(setErr)res={s:'bad',m:COPY.pathSet};
+  else if(orderErr)res={s:'near',m:COPY.pathOrder};
+  else{
+    res={s:'ok',m:COPY.pathOk};
+    above.forEach(function(id){f[id]={s:'ok',m:MOVES[id].why};});
+    below.forEach(function(id){f[id]={s:'ok',m:COPY.distractorOk};});
+  }
+  flags=f;
+  renderPath(null);
+  setFb($('#fb-path'),res);
+  return res.s;
+}
+
+$('#check').addEventListener('click',function(){
+  const p=checkChoice('problem',COPY.problem,COPY.problemFirst);
+  setFb($('#fb-problem'),p);
+  const pathState=checkPath();
+  const s=checkChoice('signal',COPY.signal,COPY.signalFirst);
+  setFb($('#fb-signal'),s);
+  const allOk=(p.s==='ok'&&pathState==='ok'&&s.s==='ok');
+  const anyIdle=(p.s==='idle'||s.s==='idle');
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+renderPath(null);
+})();
+</script>
+</body>
+</html>

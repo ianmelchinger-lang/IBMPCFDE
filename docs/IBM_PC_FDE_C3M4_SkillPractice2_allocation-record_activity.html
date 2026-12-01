@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record the share the owner has granted</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.soft{--muted:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%;width:100%}
+input[type=number]{max-width:11rem}
+select:disabled,input:disabled{background:var(--soft);color:var(--ink);opacity:.75}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1rem;margin:.3rem 0 .6rem}
+.kv div:nth-child(odd){color:var(--ink)}
+.kv div:nth-child(even){font-weight:600;text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}input[type=number]{max-width:100%}}
+.alloc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+.alloc h3{margin-bottom:.2rem}
+.alloc .kv{margin-bottom:.2rem}
+.rowhead{font-weight:600;margin:.2rem 0 .4rem}
+.sumrow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem}
+.sumrow label{font-weight:600}
+.fig .stmt{margin-bottom:.5rem}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;--muted:var(--ink)}
+.live p{margin:.25rem 0}
+.meter{display:flex;width:100%;height:2.2rem;border:1px solid var(--ctl);border-radius:6px;overflow:hidden;margin:.6rem 0 .4rem}
+.meter div{display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.s-use{background:var(--ctl);color:#fff}
+.s-idle{background:var(--accent-soft);color:var(--ink)}
+.s-margin{background:#fff;color:var(--ink);border-left:1px solid var(--ctl);border-right:1px solid var(--ctl)}
+.s-mine{background:var(--accent);color:#fff}
+.legend{list-style:none;padding:0;margin:.3rem 0;display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem}
+.legend li{display:flex;align-items:center;gap:.5rem;margin:0;font-size:.92rem}
+.sw{display:inline-block;width:1rem;height:1rem;border:1px solid var(--ctl);border-radius:3px;flex:0 0 auto}
+.sl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:.4rem 0}
+input[type=range]{width:min(100%,22rem);accent-color:var(--accent)}
+@media (max-width:480px){.legend{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Record the share the owner has granted</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-table">
+<h2 id="h-table">The owner's allocation</h2>
+<p class="hint" id="tableNote"></p>
+<div id="alloc"></div>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Record the assistant's share</h2>
+<p class="hint" id="workNote"></p>
+
+<div class="card" id="card-sum">
+<h3>1. Check the table</h3>
+<div class="sumrow">
+<label for="sum" id="sumLabel"></label>
+<input type="number" id="sum" inputmode="decimal" step="1" min="0">
+</div>
+<div class="fb" id="fb-sum" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card" id="card-bus">
+<h3>2. Business hours</h3>
+<div class="trio">
+<div class="field"><label for="bus-res">Reserved for the assistant (requests per second)</label><select id="bus-res"></select></div>
+<div class="field"><label for="bus-bor">It may borrow up to (requests per second)</label><select id="bus-bor"></select></div>
+<div class="field"><label for="bus-end">What ends borrowing</label><select id="bus-end"></select></div>
+</div>
+<div class="fb" id="fb-bus" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card" id="card-clo">
+<h3>3. Month-end close</h3>
+<div class="pair">
+<div class="field"><label for="clo-res">Reserved for the assistant (requests per second)</label><select id="clo-res"></select></div>
+<div class="field"><label for="clo-bor">It may borrow up to (requests per second)</label><select id="clo-bor"></select></div>
+</div>
+<div class="fb" id="fb-clo" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card" id="card-own">
+<h3>4. Who sets these figures</h3>
+<div class="field"><label for="own">The role that holds the allocation</label><select id="own"></select></div>
+<div class="fb" id="fb-own" role="status" aria-live="polite"></div>
+</div>
+
+<h2 id="h-fig">Test four figures</h2>
+<p class="hint" id="figNote"></p>
+<div id="figs"></div>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my record</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="sl">
+<label for="use" id="useLabel" style="font-weight:600"></label>
+<input type="range" id="use" min="0" max="34" step="1" value="31">
+<button type="button" class="btn small" id="reset">Back to the observed peak</button>
+</div>
+<div class="meter" id="meter" aria-hidden="true"></div>
+<ul class="legend" id="legend"></ul>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+<p class="hint" id="secondNote"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Fixtures. Every figure the key uses comes from here. */
+const LIMIT=40, INC=34, MARGIN=4, MINE=2, BORROW=3, PEAK=31, CLOSE_AVAIL=20;
+const HEADROOM=LIMIT-PEAK;            /* 9: what is idle at the observed peak */
+const BORROWED_TOTAL=MINE+BORROW;     /* 5: the reservation plus what may be borrowed */
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A limit that many applications share is divided by allocation, not by who asks first. Idle capacity is not an allocation. Read the owner's allocation, check that it adds up, record what the assistant holds in each period, and then rule on four figures that people have offered.`,
+ terms:[
+  ['Allocation','The owner\'s written division of a shared limit among its consumers, for a stated period.'],
+  ['Reserved share','Capacity the owner guarantees to one consumer in a period.'],
+  ['Borrowing','Use of capacity another consumer reserves but is not using. The owner can take it back without notice, so it cannot carry work the assistant must deliver.'],
+  ['Headroom','The limit minus what is in use right now. It measures what is idle. It grants nothing to anyone.']
+ ],
+ tableNote:`All figures are requests per second on one API layer. They describe that layer's allocation, not the capacity of the mainframe behind it.`,
+ alloc:[
+  {title:'Business hours',rows:[
+    ['Limit across all consumers',LIMIT],
+    ['Existing consumers reserve, combined',INC],
+    ['The owner holds as margin',MARGIN],
+    ['Reserved for the assistant',MINE]
+   ],
+   extra:`Borrowing: the assistant may use unused reservations of existing consumers, up to ${fmt(BORROW)} requests per second. The owner can take them back without notice.`,
+   observed:`Observed, and not part of the allocation: existing consumers peak at ${fmt(PEAK)} in business hours.`},
+  {title:'Month-end close: the last two and first three business days',rows:[
+    ['Throughput available to all consumers',CLOSE_AVAIL]
+   ],
+   extra:`Existing consumers' reservations take precedence over all of it. The owner grants the assistant no reserved share and no borrowing in this period.`,
+   observed:''}
+ ],
+ workNote:'Use whole requests per second. Check once the four parts are filled in. Nothing is timed.',
+ sumLabel:`The parts of the business-hours allocation add to`,
+ busEnd:[['reclaim','The owner reclaims it, without notice'],['stays','Nothing ends it: once granted, it stays'],['finish','The assistant finishes its current work'],['none','Not applicable: no borrowing is allowed']],
+ owners:[['eng','Integration engineer, systems of record'],['plat','AI platform owner'],['dir','Claims operations director'],['rel','Release and change manager']],
+ figNote:'Rule on each figure. Accept it only if it is what the owner reserved for the assistant in that period. Otherwise reject it and give the reason.',
+ rulings:[
+  ['accept','Accept: the owner reserved it for the assistant in this period'],
+  ['headroom','Reject: headroom is not an allocation'],
+  ['borrowed','Reject: borrowed capacity can be reclaimed'],
+  ['nothing','Reject: the owner reserves nothing for the assistant in this period'],
+  ['excess','Reject: it is more than the assistant needs']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  sumOk:`${fmt(INC)} + ${fmt(MARGIN)} + ${fmt(MINE)} = ${fmt(LIMIT)}. The parts equal the limit, so nothing is over-committed. Existing consumers' use of ${fmt(PEAK)} does not enter the check, because use is not an allocation.`,
+  sumBad:`Add the three parts the owner lists for business hours: what existing consumers reserve, the owner's margin and the assistant's reservation. Then compare the total with the limit.`,
+  sumIdle:'Enter the total of the three parts.',
+  idle:'Make every choice in this block.',
+  busFirst:`First move: read the owner's line for what is reserved for the assistant. Borrowing is a separate line, and what is idle now is not on the table at all.`,
+  busFive:`That adds the ${fmt(BORROW)} the assistant may borrow to its reservation of ${fmt(MINE)}. Borrowed capacity can be reclaimed, so it cannot be recorded as reserved.`,
+  busNine:`That is headroom, the limit minus current use. It measures what is idle and grants nothing.`,
+  busNear:'The reserved share holds. Borrowing, or what ends it, is out of place: read the owner\'s borrowing line again.',
+  busNearRes:'Borrowing holds. The reserved share is out of place: read the owner\'s line for what is reserved for the assistant.',
+  busOk:`Reserved ${fmt(MINE)}, and may borrow up to ${fmt(BORROW)}. The owner can reclaim what is borrowed without notice, so work the assistant must deliver rests on the ${fmt(MINE)}.`,
+  cloOk:`Zero reserved and zero borrowable. Existing consumers' reservations take precedence over the ${fmt(CLOSE_AVAIL)} available, and the owner grants the assistant nothing in this period.`,
+  cloBad:`In the close, the owner reserves nothing for the assistant and permits no borrowing. A share recorded here is a claim on capacity the owner has already promised to others.`,
+  cloNear:'The reserved share holds. Borrowing is out of place: the owner permits none in this period.',
+  ownOk:'The integration engineer for the systems of record runs the interface and divides its limit among consumers. A consumer cannot set its own share.',
+  ownBad:'First move: ask which role runs the systems of record and divides the interface\'s limit. A consumer of the interface does not.',
+  figBad:'First move: ask what the figure measures. A reservation is something the owner wrote down for this assistant in this period. Idle capacity and revocable borrowing are neither.',
+  figNear:'Rejecting it is right. The reason is out of place: name the reason by asking what this figure measures.',
+  figAcceptBad:'That figure is the share the owner reserved for this period. Check it against the allocation before rejecting it.',
+  figOk:{
+   headroom:`Correct. ${fmt(HEADROOM)} is the limit of ${fmt(LIMIT)} minus the peak use of ${fmt(PEAK)}. It is headroom: it measures what is idle, and it grants nothing to the assistant.`,
+   borrowed:`Correct. ${fmt(BORROWED_TOTAL)} counts the ${fmt(BORROW)} the assistant may borrow as if it were reserved. The owner can reclaim borrowed capacity without notice, so only the ${fmt(MINE)} is guaranteed.`,
+   nothing:`Correct. In the close the owner reserves nothing for the assistant, so any non-zero share there is a claim on capacity already promised to others.`,
+   accept:`Correct. ${fmt(MINE)} is the share the owner reserved for the assistant in business hours.`
+  }
+ },
+ summary:{
+  idle:'Make every choice and fill in the total, then check again.',
+  some:'Some parts need another look. Read the notes on the marked parts, change your choices and check again.',
+  all:`Every part holds. The assistant is guaranteed ${fmt(MINE)} requests per second in business hours, may borrow up to ${fmt(BORROW)} while the owner allows it, and holds nothing in the close.`
+ },
+ second:{
+  intro:`Hold the record fixed and move one fact: how much existing applications are using right now. The reserved share does not move. Watch what the figure of ${fmt(HEADROOM)} was made of.`,
+  useLabel:'Existing applications are using (requests per second)',
+  note:`The observed business-hours peak is ${fmt(PEAK)}. Other values are illustrative, and the slider stops at ${fmt(INC)}, the most that existing consumers have reserved. Nothing here is keyed.`
+ }
+};
+
+/* Figures to rule on. key is the keyed ruling. All numbers are computed from the fixtures above. */
+const FIG=[
+ {id:'g1',text:`"${fmt(HEADROOM)} requests per second reserved." This is the rate field in the seeded access-path record, for business hours.`,key:'headroom'},
+ {id:'g2',text:`"${fmt(BORROWED_TOTAL)} requests per second guaranteed." This is the reserved ${fmt(MINE)} plus the ${fmt(BORROW)} the assistant may borrow, for business hours.`,key:'borrowed'},
+ {id:'g3',text:`"${fmt(MINE)} requests per second reserved" for the assistant during the month-end close.`,key:'nothing'},
+ {id:'g4',text:`"${fmt(MINE)} requests per second reserved" for the assistant in business hours.`,key:'accept'}
+];
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(d){$('#terms').appendChild(h('dt',{text:d[0]}));$('#terms').appendChild(h('dd',{text:d[1]}));});
+$('#tableNote').textContent=COPY.tableNote;
+COPY.alloc.forEach(function(a){
+  const box=h('div',{class:'alloc'});
+  box.appendChild(h('h3',{text:a.title}));
+  const kv=h('div',{class:'kv'});
+  a.rows.forEach(function(r){kv.appendChild(h('div',{text:r[0]}));kv.appendChild(h('div',{text:fmt(r[1])}));});
+  box.appendChild(kv);
+  box.appendChild(h('p',{text:a.extra}));
+  if(a.observed)box.appendChild(h('p',{class:'hint',text:a.observed}));
+  $('#alloc').appendChild(box);
+});
+$('#workNote').textContent=COPY.workNote;
+$('#sumLabel').textContent=COPY.sumLabel;
+$('#figNote').textContent=COPY.figNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#useLabel').textContent=COPY.second.useLabel;
+$('#secondNote').textContent=COPY.second.note;
+
+function numSelect(id){
+  const s=$('#'+id);
+  s.appendChild(option('','Choose'));
+  for(let i=0;i<=10;i++)s.appendChild(option(String(i),fmt(i)));
+}
+['bus-res','bus-bor','clo-res','clo-bor'].forEach(numSelect);
+$('#bus-end').appendChild(option('','Choose'));
+COPY.busEnd.forEach(function(x){$('#bus-end').appendChild(option(x[0],x[1]));});
+$('#own').appendChild(option('','Choose a role'));
+COPY.owners.forEach(function(x){$('#own').appendChild(option(x[0],x[1]));});
+
+FIG.forEach(function(g,i){
+  const card=h('article',{class:'card fig',id:'card-'+g.id});
+  card.appendChild(h('span',{class:'lab',text:'Figure '+fmt(i+1)}));
+  card.appendChild(h('p',{class:'stmt',text:g.text}));
+  const sel=h('select',{id:'rule-'+g.id,'aria-label':'Your ruling on figure '+fmt(i+1)});
+  sel.appendChild(option('','Choose a ruling'));
+  COPY.rulings.forEach(function(x){sel.appendChild(option(x[0],x[1]));});
+  card.appendChild(h('div',{class:'field'},[sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+g.id,role:'status','aria-live':'polite'}));
+  $('#figs').appendChild(card);
+});
+
+/* Feedback */
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className=cardEl.className.replace(/\b(ok|near|bad)\b/g,'').trim()+(res.s==='idle'?'':' '+res.s);}
+}
+
+/* Keys */
+function sumState(v){
+  if(v===''||isNaN(Number(v)))return {s:'idle',m:COPY.msg.sumIdle};
+  return Number(v)===INC+MARGIN+MINE?{s:'ok',m:COPY.msg.sumOk}:{s:'bad',m:COPY.msg.sumBad};
+}
+function busState(res,bor,end){
+  if(res===''||bor===''||end==='')return {s:'idle',m:COPY.msg.idle};
+  const r=Number(res),b=Number(bor);
+  const rOk=r===MINE,bOk=b===BORROW,eOk=end==='reclaim';
+  if(rOk&&bOk&&eOk)return {s:'ok',m:COPY.msg.busOk};
+  if(!rOk&&r===BORROWED_TOTAL)return {s:'bad',m:COPY.msg.busFive};
+  if(!rOk&&r===HEADROOM)return {s:'bad',m:COPY.msg.busNine};
+  if(rOk)return {s:'near',m:COPY.msg.busNear};
+  if(bOk&&eOk)return {s:'near',m:COPY.msg.busNearRes};
+  return {s:'bad',m:COPY.msg.busFirst};
+}
+function cloState(res,bor){
+  if(res===''||bor==='')return {s:'idle',m:COPY.msg.idle};
+  const r=Number(res),b=Number(bor);
+  if(r===0&&b===0)return {s:'ok',m:COPY.msg.cloOk};
+  if(r===0)return {s:'near',m:COPY.msg.cloNear};
+  return {s:'bad',m:COPY.msg.cloBad};
+}
+function ownState(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  return v==='eng'?{s:'ok',m:COPY.msg.ownOk}:{s:'bad',m:COPY.msg.ownBad};
+}
+function figState(sel,key){
+  if(!sel)return {s:'idle',m:COPY.msg.idle};
+  if(sel===key)return {s:'ok',m:COPY.msg.figOk[key]};
+  if(key==='accept')return {s:'bad',m:COPY.msg.figAcceptBad};
+  if(sel==='accept')return {s:'bad',m:COPY.msg.figBad};
+  return {s:'near',m:COPY.msg.figNear};
+}
+
+function checkAll(){
+  const parts=[];
+  parts.push([sumState($('#sum').value),$('#fb-sum'),$('#card-sum')]);
+  parts.push([busState($('#bus-res').value,$('#bus-bor').value,$('#bus-end').value),$('#fb-bus'),$('#card-bus')]);
+  parts.push([cloState($('#clo-res').value,$('#clo-bor').value),$('#fb-clo'),$('#card-clo')]);
+  parts.push([ownState($('#own').value),$('#fb-own'),$('#card-own')]);
+  FIG.forEach(function(g){parts.push([figState($('#rule-'+g.id).value,g.key),$('#fb-'+g.id),$('#card-'+g.id)]);});
+  let all=true,anyIdle=false;
+  parts.forEach(function(p){
+    showFb(p[1],p[2],p[0]);
+    if(p[0].s==='idle')anyIdle=true;
+    if(p[0].s!=='ok')all=false;
+  });
+  if(all){
+    document.querySelectorAll('#card-sum input,#card-bus select,#card-clo select,#card-own select,#figs select').forEach(function(x){x.disabled=true;});
+    $('#sum').disabled=true;
+    $('#summary').textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+    renderSecond();
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+}
+$('#check').addEventListener('click',checkAll);
+
+/* Second pass: the same table with existing use moved. Nothing is keyed. */
+function seg(cls,val,label){
+  const d=h('div',{class:cls,text:val>=3?label:''});
+  d.style.width=(val/LIMIT*100)+'%';
+  return d;
+}
+function renderSecond(){
+  const u=Number($('#use').value);
+  const headroom=LIMIT-u;
+  const unused=INC-u;
+  const canBorrow=Math.min(BORROW,unused);
+  const m=$('#meter');
+  m.textContent='';
+  m.appendChild(seg('s-use',u,fmt(u)));
+  m.appendChild(seg('s-idle',unused,fmt(unused)));
+  m.appendChild(seg('s-margin',MARGIN,fmt(MARGIN)));
+  m.appendChild(seg('s-mine',MINE,fmt(MINE)));
+  const lg=$('#legend');
+  lg.textContent='';
+  [['s-use','In use by existing applications: '+fmt(u)],['s-idle','Existing applications\' unused reservations: '+fmt(unused)],['s-margin','The owner\'s margin: '+fmt(MARGIN)],['s-mine','Reserved for the assistant: '+fmt(MINE)]].forEach(function(x){
+    const sw=h('span',{class:'sw'});
+    sw.style.background=x[0]==='s-use'?'var(--ctl)':x[0]==='s-idle'?'var(--accent-soft)':x[0]==='s-margin'?'#fff':'var(--accent)';
+    lg.appendChild(h('li',null,[sw,h('span',{text:x[1]})]));
+  });
+  const box=$('#liveBox');
+  box.textContent='';
+  box.appendChild(h('p',null,[h('strong',{text:'Headroom: '}),fmt(headroom)+' requests per second ('+fmt(LIMIT)+' minus '+fmt(u)+').']));
+  box.appendChild(h('p',{text:'It is made of '+fmt(MINE)+' reserved for the assistant, '+fmt(MARGIN)+' held by the owner as margin, and '+fmt(unused)+' that existing applications reserve and are not using.'}));
+  box.appendChild(h('p',null,[h('strong',{text:'The assistant may borrow: '}),'at most '+fmt(canBorrow)+', and the owner can reclaim it. ',h('strong',{text:'The assistant is guaranteed: '}),fmt(MINE)+'.']));
+  box.appendChild(h('p',{text:'Of the '+fmt(headroom)+' that looks free, '+fmt(MINE)+' is the assistant\'s.'}));
+  m.setAttribute('aria-label','Use '+fmt(u)+', unused reservations '+fmt(unused)+', owner margin '+fmt(MARGIN)+', assistant '+fmt(MINE));
+}
+$('#use').addEventListener('input',renderSecond);
+$('#reset').addEventListener('click',function(){$('#use').value=String(PEAK);renderSecond();$('#use').focus();});
+})();
+</script>
+</body>
+</html>

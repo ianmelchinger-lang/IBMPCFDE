@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write the admission calendar</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.soft{--muted:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%;width:100%}
+input[type=number]{max-width:11rem}
+select:disabled,input:disabled{background:var(--soft);color:var(--ink);opacity:.75}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1rem;margin:.3rem 0 .6rem}
+.kv div:nth-child(odd){color:var(--ink)}
+.kv div:nth-child(even){font-weight:600;text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}input[type=number]{max-width:100%}}
+.period h3{margin-bottom:.15rem}
+.period .when{color:var(--muted);font-size:.92rem;margin:.1rem 0 .5rem}
+.period .set{margin:.2rem 0 .6rem}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;--muted:var(--ink)}
+.live p{margin:.25rem 0}
+.fixed{background:var(--soft);border-radius:6px;padding:.45rem .6rem;color:var(--ink);font-size:.95rem}
+.sl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:.4rem 0}
+input[type=range]{width:min(100%,22rem);accent-color:var(--accent)}
+.sigline{font-family:Consolas,"Courier New",monospace;font-size:.92em}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Write the admission calendar</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-cal">
+<h2 id="h-cal">The calendar</h2>
+<p class="hint" id="calNote"></p>
+
+<article class="card period" id="card-r1">
+<h3>Business hours</h3>
+<p class="set" id="r1set"></p>
+<div class="fixed" id="r1new"></div>
+<div class="field" style="margin-top:.6rem"><label for="r1drain">Deferred work drains</label><select id="r1drain"></select></div>
+<div class="fb" id="fb-r1" role="status" aria-live="polite"></div>
+</article>
+
+<article class="card period" id="card-r2">
+<h3>Batch window</h3>
+<p class="when" id="r2when"></p>
+<p class="set" id="r2set"></p>
+<div class="fixed" id="r2new"></div>
+<div class="field" style="margin-top:.6rem"><label for="r2drain">Deferred work drains</label><select id="r2drain"></select></div>
+<div class="fb" id="fb-r2" role="status" aria-live="polite"></div>
+</article>
+
+<article class="card period" id="card-r3">
+<h3>Month-end close</h3>
+<p class="when" id="r3when"></p>
+<p class="set" id="r3set"></p>
+<div class="field"><label for="r3new">New work admitted</label><select id="r3new"></select></div>
+<div class="fixed" id="r3drain" style="margin-top:.6rem"></div>
+<p class="hint" id="r3cur"></p>
+<div class="fb" id="fb-r3" role="status" aria-live="polite"></div>
+</article>
+</section>
+
+<section aria-labelledby="h-sig">
+<h2 id="h-sig">Signals from the interface</h2>
+<p class="hint" id="sigNote"></p>
+<article class="card" id="card-s1">
+<span class="lab">In business hours</span>
+<p class="stmt" id="s1text"></p>
+<div class="field"><label for="s1">What the assistant does</label><select id="s1"></select></div>
+<div class="fb" id="fb-s1" role="status" aria-live="polite"></div>
+</article>
+<article class="card" id="card-s2">
+<span class="lab">In the close</span>
+<p class="stmt" id="s2text"></p>
+<div class="field"><label for="s2">What the assistant does</label><select id="s2"></select></div>
+<div class="fb" id="fb-s2" role="status" aria-live="polite"></div>
+</article>
+</section>
+
+<section aria-labelledby="h-back">
+<h2 id="h-back">Work that was not admitted</h2>
+<p class="hint" id="backNote"></p>
+<article class="card" id="card-disp">
+<div class="field"><label for="disp">What happens to the work the assistant does not start</label><select id="disp"></select></div>
+<div class="fb" id="fb-disp" role="status" aria-live="polite"></div>
+</article>
+<article class="card" id="card-drain">
+<div class="pair">
+<div class="field"><label for="rate">Drain rate after the close (requests per second)</label><input type="number" id="rate" inputmode="decimal" step="0.1" min="0"></div>
+<div class="field"><label for="hours">Time to drain the backlog (business hours)</label><input type="number" id="hours" inputmode="decimal" step="0.1" min="0"></div>
+</div>
+<div class="fb" id="fb-drain" role="status" aria-live="polite"></div>
+</article>
+<div class="bar"><button type="button" class="btn" id="check">Check my calendar</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="sl">
+<label for="days" id="daysLabel" style="font-weight:600"></label>
+<input type="range" id="days" min="3" max="8" step="1" value="5">
+<button type="button" class="btn small" id="reset">Back to the owner's calendar</button>
+</div>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+<p class="hint" id="secondNote"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Fixtures. Every figure the key uses comes from here. */
+const SHARE=2, FRESH=1.2, RETRY=0.25*1.2, SPARE=SHARE-FRESH-RETRY;   /* 0.5 */
+const DRAFTS=2400, CALLS=3, BACKLOG=DRAFTS*CALLS;                     /* 7,200 calls */
+const PER_DAY=DRAFTS/5, CLOSE_DAYS=5;
+const RETRY_AFTER=120, CLOSE_AVAIL=20;
+const KEY={rate:SPARE,hours:BACKLOG/SPARE/3600};                       /* 0.5; 4.0 */
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`When the share the assistant can use falls, it has to start less work, say what happens to the work it does not start, and take that work back through the same limits. Fill in the calendar the owner's table implies, rule on two signals, and size the drain after the close.`,
+ terms:[
+  ['Admission','The rule for how much new work the assistant starts in a period.'],
+  ['Drain','Releasing work that was put off, through the same limits as fresh work, after capacity returns.'],
+  ['429 and 503',`A 429 response means too many requests over time. A 503 response means the service is temporarily unable to serve the request (RFC 6585 and RFC 9110).`],
+  ['Retry-After','An instruction that can accompany either response. It gives a time to resume or a delay in seconds. A provider need not send a 429 for every protective action, so silence is not permission.']
+ ],
+ calNote:'Two cells in the calendar are already filled in. Choose the rest. Nothing is timed.',
+ r1set:`The assistant's reserved share is ${fmt(SHARE)} requests per second. Fresh requests use ${fmt(FRESH,1)} and the retry allowance ${fmt(RETRY,1)}, inside it.`,
+ r1new:`New work admitted: up to that envelope.`,
+ r2when:'22:00 to 02:00 US Central.',
+ r2set:`The owner's table sets no share for the assistant in this window. The owner's rule: no deferred-work drain runs in the batch window.`,
+ r2new:`New work admitted: not set in the owner's table.`,
+ r3when:'The last two and first three business days of the month.',
+ r3set:`${fmt(CLOSE_AVAIL)} requests per second are available to all consumers, and existing consumers' reservations take precedence. The owner grants the assistant no reserved share and no borrowing.`,
+ r3drain:'Deferred work drains: nothing to drain until the close ends.',
+ r3cur:'The seeded record says: "retry with backoff until capacity returns."',
+ sigNote:`In this case, a call to a published interface is answered with a 503 and a Retry-After of ${fmt(RETRY_AFTER)} seconds. Rule on what the assistant does.`,
+ s1text:`In business hours, a call is answered with a 503 and Retry-After: ${fmt(RETRY_AFTER)}.`,
+ s2text:`In the close, the same 503 arrives with Retry-After: ${fmt(RETRY_AFTER)}, and the ${fmt(RETRY_AFTER)} seconds pass.`,
+ backNote:`At the end of the close, ${fmt(DRAFTS)} drafts are waiting for a re-read, and each needs ${fmt(CALLS)} calls. Business hours are outside the batch window.`,
+ r3new:[
+  ['zero','Zero from the first minute of the window, set from the calendar'],
+  ['refuse','Zero once the interface starts refusing calls'],
+  ['retry','The envelope, with retries and backoff until capacity returns'],
+  ['half','Half the envelope, to be safe']
+ ],
+ r1drain:[
+  ['full','Yes, at the full share'],
+  ['spare','Yes, through the spare inside the share'],
+  ['night','No: drain only at night']
+ ],
+ r2drain:[['yes','Yes: the window is quiet'],['no','No']],
+ s1opts:[
+  ['retryNow','Retry at once: the envelope will absorb it'],
+  ['wait','No new attempts for 120 seconds, then the envelope again'],
+  ['burst','Wait 120 seconds, then send everything held at once'],
+  ['429','Keep sending until a 429 arrives']
+ ],
+ s2opts:[
+  ['resume','Resume at the envelope'],
+  ['zero','Admit nothing: the calendar still says zero'],
+  ['halfres','Resume at half the envelope']
+ ],
+ disp:[
+  ['reject','Reject the request. Nothing is recorded to retry.'],
+  ['defer','Defer it: record one re-read entry for each draft marked as having incomplete inputs, and remove the entry once the claim is determined.'],
+  ['queue','Hold every call in a fixed-size queue, and discard the calls that do not fit.'],
+  ['degrade','Serve a limited result from the data already held, and record nothing to re-read.']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose an answer.',
+  r1Ok:`Yes, through the spare. ${fmt(SHARE)} minus ${fmt(FRESH,1)} fresh minus ${fmt(RETRY,1)} for retries leaves ${fmt(SPARE,1)} requests per second, and the drain is counted inside the same envelope as fresh work.`,
+  r1Near:'Drain is allowed in business hours, which is right. The rate is out of place: the full share is already spent on fresh work and retries.',
+  r1Bad:'First move: ask whether the owner bars a drain in this period. Business hours are outside the batch window, so the question is how much of the share is left.',
+  r2Ok:`No. The owner's rule bars a drain in the batch window, whatever the interface can bear that night.`,
+  r2Bad:`First move: read the owner's rule for this window. A quiet interface is not a grant.`,
+  r3Ok:`Zero from the first minute. The calendar says what the owner permits, so admission is set before any call is refused.`,
+  r3Near:'Reducing is right. The owner grants the assistant no share in the close, so any non-zero amount claims capacity promised to others.',
+  r3Refuse:'A provider need not refuse every call it protects against. No refusal does not mean spare capacity, so admission follows the calendar, not the refusals.',
+  r3Retry:'Retrying adds demand exactly when supply is falling, and the extra load lands on the existing consumers who share the limit.',
+  s1Ok:`No new attempts for ${fmt(RETRY_AFTER)} seconds, and the envelope holds afterward. The wait is a pause, not a reservoir to spend later.`,
+  s1Near:'The wait is right. Releasing everything held at once is a burst outside the envelope, and it defeats the pause.',
+  s1Bad:`First move: a 503 with a Retry-After asks you to stop for that time. Then the envelope applies as before.`,
+  s2Ok:'Admit nothing. Admission follows the lower of the calendar and the signals, and the calendar still says zero when the delay expires.',
+  s2Bad:'First move: compare what the calendar permits with what the signal permits. Follow whichever allows less work.',
+  dispOk:'Deferral with a bound: one entry for each draft, so the count cannot exceed the drafts, and an entry disappears once the claim is determined. What the adjuster sees on an incomplete draft is settled elsewhere.',
+  dispNear:'Holding the work is right. What is held is out of place: one entry per draft, marked as having incomplete inputs, and removed once the claim is determined. A fixed-size queue of calls drops work when it fills.',
+  dispBad:'First move: ask what must still happen to the work you did not start. It needs a recorded fate that brings it back through the envelope or ends it, and a bound on how much is recorded.',
+  rateOk:`${fmt(SPARE,1)} requests per second: the spare inside the share, and no more, after fresh work and retries.`,
+  rateFull:`That drains at the full share. Fresh work and retries already use ${fmt(FRESH+RETRY,1)} of the ${fmt(SHARE)}, so the drain would push the assistant over its share on the first morning.`,
+  rateBorrow:`Anything above the spare relies on borrowed capacity. The owner can reclaim it without notice, so a plan that counts on it needs a rule that stops the drain when it is reclaimed. The key here is the plan that needs no such rule.`,
+  rateLow:'That is safe, and slower than the spare permits. The rate you can rely on is the spare inside the share.',
+  rateBad:'First move: the drain can use only what is left of the share after fresh work and retries.',
+  hoursOk:`${fmt(DRAFTS)} drafts times ${fmt(CALLS)} calls is ${fmt(BACKLOG)} calls. At ${fmt(SPARE,1)} a second that is ${fmt(BACKLOG/SPARE)} seconds, or ${fmt(KEY.hours,1)} business hours, outside the batch window.`,
+  hoursNear:'Your arithmetic follows from the rate you entered, so look at the rate.',
+  hoursBad:'First move: count the calls (drafts times calls per draft), divide by the rate you can rely on, and convert seconds to hours.'
+ },
+ summary:{
+  idle:'Make every choice and fill in both numbers, then check again.',
+  some:'Some entries need another look. Read the notes on the marked entries, change your choices and check again.',
+  all:`Every entry holds. The assistant admits nothing in the close, defers one entry for each draft, and drains ${fmt(BACKLOG)} calls at ${fmt(SPARE,1)} a second in ${fmt(KEY.hours,1)} business hours, never in the batch window.`
+ },
+ second:{
+  intro:`Hold the drain rate fixed and move one fact: how long the close lasts. Five business days is the owner's calendar. Other lengths are illustrative, and nothing here is keyed. Drafts arrive at ${fmt(PER_DAY)} a day.`,
+  daysLabel:'The close lasts (business days)',
+  note:'The longer the close, the longer adjusters work with drafts marked as having incomplete inputs, and the longer the drain runs in business hours.'
+ }
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function fill(id,list){const s=$('#'+id);s.appendChild(option('','Choose'));list.forEach(function(x){s.appendChild(option(x[0],x[1]));});}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(d){$('#terms').appendChild(h('dt',{text:d[0]}));$('#terms').appendChild(h('dd',{text:d[1]}));});
+['calNote','r1set','r1new','r2when','r2set','r2new','r3when','r3set','r3drain','r3cur','sigNote','backNote','secondIntro'].forEach(function(k){$('#'+k).textContent=COPY[k]||COPY.second[k.replace('secondIntro','intro')];});
+$('#s1text').textContent=COPY.s1text;
+$('#s2text').textContent=COPY.s2text;
+$('#daysLabel').textContent=COPY.second.daysLabel;
+$('#secondNote').textContent=COPY.second.note;
+fill('r1drain',COPY.r1drain);fill('r2drain',COPY.r2drain);fill('r3new',COPY.r3new);
+fill('s1',COPY.s1opts);fill('s2',COPY.s2opts);fill('disp',COPY.disp);
+
+function num(id){const v=$('#'+id).value;return(v===''||isNaN(Number(v)))?null:Number(v);}
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className=cardEl.className.replace(/\b(ok|near|bad)\b/g,'').trim()+(res.s==='idle'?'':' '+res.s);}
+}
+function near(a,b,t){return Math.abs(a-b)<t+1e-9;}
+
+/* Keys */
+function r1State(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  if(v==='spare')return {s:'ok',m:COPY.msg.r1Ok};
+  if(v==='full')return {s:'near',m:COPY.msg.r1Near};
+  return {s:'bad',m:COPY.msg.r1Bad};
+}
+function r2State(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  return v==='no'?{s:'ok',m:COPY.msg.r2Ok}:{s:'bad',m:COPY.msg.r2Bad};
+}
+function r3State(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  if(v==='zero')return {s:'ok',m:COPY.msg.r3Ok};
+  if(v==='half')return {s:'near',m:COPY.msg.r3Near};
+  if(v==='refuse')return {s:'bad',m:COPY.msg.r3Refuse};
+  return {s:'bad',m:COPY.msg.r3Retry};
+}
+function s1State(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  if(v==='wait')return {s:'ok',m:COPY.msg.s1Ok};
+  if(v==='burst')return {s:'near',m:COPY.msg.s1Near};
+  return {s:'bad',m:COPY.msg.s1Bad};
+}
+function s2State(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  return v==='zero'?{s:'ok',m:COPY.msg.s2Ok}:{s:'bad',m:COPY.msg.s2Bad};
+}
+function dispState(v){
+  if(!v)return {s:'idle',m:COPY.msg.idle};
+  if(v==='defer')return {s:'ok',m:COPY.msg.dispOk};
+  if(v==='queue')return {s:'near',m:COPY.msg.dispNear};
+  return {s:'bad',m:COPY.msg.dispBad};
+}
+function drainState(rate,hours){
+  if(rate===null||hours===null)return {s:'idle',m:COPY.msg.idle};
+  let rs,rm;
+  if(near(rate,KEY.rate,0.05)){rs='ok';rm=COPY.msg.rateOk;}
+  else if(near(rate,SHARE,0.05)){rs='bad';rm=COPY.msg.rateFull;}
+  else if(rate>KEY.rate){rs='near';rm=COPY.msg.rateBorrow;}
+  else if(rate>0){rs='near';rm=COPY.msg.rateLow;}
+  else{rs='bad';rm=COPY.msg.rateBad;}
+  const hOk=near(hours,KEY.hours,0.1);
+  const own=rate>0?BACKLOG/rate/3600:null;
+  if(rs==='ok'&&hOk)return {s:'ok',m:COPY.msg.hoursOk};
+  if(rs==='ok'&&!hOk)return {s:'bad',m:COPY.msg.hoursBad};
+  if(own!==null&&near(hours,own,0.1)&&rs==='near')return {s:'near',m:rm+' '+COPY.msg.hoursNear};
+  return {s:rs==='near'?'near':'bad',m:rm+(hOk?'':' '+COPY.msg.hoursBad)};
+}
+
+function checkAll(){
+  const parts=[
+    [r1State($('#r1drain').value),'fb-r1','card-r1'],
+    [r2State($('#r2drain').value),'fb-r2','card-r2'],
+    [r3State($('#r3new').value),'fb-r3','card-r3'],
+    [s1State($('#s1').value),'fb-s1','card-s1'],
+    [s2State($('#s2').value),'fb-s2','card-s2'],
+    [dispState($('#disp').value),'fb-disp','card-disp'],
+    [drainState(num('rate'),num('hours')),'fb-drain','card-drain']
+  ];
+  let all=true,anyIdle=false;
+  parts.forEach(function(p){
+    showFb($('#'+p[1]),$('#'+p[2]),p[0]);
+    if(p[0].s==='idle')anyIdle=true;
+    if(p[0].s!=='ok')all=false;
+  });
+  if(all){
+    document.querySelectorAll('select,input[type=number]').forEach(function(x){x.disabled=true;});
+    $('#summary').textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+    $('#days').disabled=false;
+    renderSecond();
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+}
+$('#check').addEventListener('click',checkAll);
+
+/* Second pass: the same drain with the length of the close moved. Nothing is keyed. */
+function renderSecond(){
+  const d=Number($('#days').value);
+  const drafts=PER_DAY*d;
+  const calls=drafts*CALLS;
+  const secs=calls/SPARE;
+  const box=$('#liveBox');
+  box.textContent='';
+  box.appendChild(h('p',null,[h('strong',{text:'Drafts waiting: '}),fmt(drafts)+' ('+fmt(PER_DAY)+' a day for '+fmt(d)+' days).']));
+  box.appendChild(h('p',null,[h('strong',{text:'Calls to drain: '}),fmt(calls)+'.']));
+  box.appendChild(h('p',null,[h('strong',{text:'At '+fmt(SPARE,1)+' requests per second: '}),fmt(secs/3600,1)+' business hours, never in the batch window.']));
+}
+$('#days').addEventListener('input',renderSecond);
+$('#reset').addEventListener('click',function(){$('#days').value=String(CLOSE_DAYS);renderSecond();$('#days').focus();});
+})();
+</script>
+</body>
+</html>
