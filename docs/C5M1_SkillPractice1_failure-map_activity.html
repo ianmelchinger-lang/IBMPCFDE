@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map each failure to the point that can see it</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f1a2e;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--tint:#f1ecff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1d8f}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:940px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+p{margin:.4rem 0 .8rem}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.given{border-left:4px solid var(--accent);background:var(--tint);padding:10px 14px;margin:12px 0}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.6rem 0 1rem;padding:0;list-style:none}
+.path li{background:#fff;border:1px solid var(--ctl);border-radius:8px;padding:.25rem .6rem;font-size:.9rem}
+.path li+li::before{content:"\2192";margin-right:.45rem;color:var(--accent);font-weight:700}
+.pts{margin:.4rem 0 1rem;padding:0;list-style:none;display:grid;gap:6px}
+.pts li{border:1px solid var(--line);border-radius:8px;padding:.45rem .7rem;font-size:.93rem}
+.pts strong{font-weight:600}
+.pts .rd{color:var(--muted)}
+.head{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 4px;font-size:.8rem;font-weight:700;text-align:center}
+.head span{padding:0 2px}
+.frow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--panel)}
+.frow.ok{border-left:5px solid var(--ok)}
+.frow.near{border-left:5px solid var(--near)}
+.frow.bad{border-left:5px solid var(--bad)}
+.ftitle{font-weight:600;margin:0 0 .45rem}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{display:block}
+.clabel{display:none;font-size:.85rem;color:var(--muted);margin-bottom:.1rem}
+.mk{width:100%;font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .3rem;border-radius:8px;cursor:pointer;min-height:2.4rem}
+.mk[data-s=B]{background:#fff;color:var(--muted);border:2px solid var(--ctl)}
+.mk[data-s=S]{background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent)}
+.mk[data-s=C]{background:var(--accent-soft);color:var(--ink);border:2px dashed var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.4rem .25rem;cursor:pointer}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:#fff;color:var(--muted);border-color:var(--ctl)}
+.summary{font-weight:600;min-height:1.5rem}
+.pass2{border:1px solid var(--accent);background:var(--tint);border-radius:10px;padding:12px 14px;margin:18px 0}
+.pass2 h2{margin-top:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){
+  .wrap{padding:16px 12px 40px}h1{font-size:1.35rem}
+  .head{display:none}
+  .cells{grid-template-columns:1fr}
+  .cell{display:grid;grid-template-columns:1fr 9.5rem;gap:8px;align-items:center}
+  .clabel{display:block;margin:0}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice: failure visibility</p>
+<h1>Map each failure to the point that can see it</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-given">
+<h2 id="h-given">What you are given</h2>
+<div class="given" id="healthy"></div>
+<p id="pathIntro"></p>
+<ol class="path" id="path"></ol>
+<p>Five collection points record the request. Each is read today by the signal named beside it.</p>
+<ul class="pts" id="pts"></ul>
+</section>
+
+<section aria-labelledby="h-map">
+<h2 id="h-map">Mark what each point can see</h2>
+<p id="mapNote"></p>
+<div class="head" id="head" aria-hidden="true"></div>
+<div id="rows"></div>
+</section>
+
+<section aria-labelledby="h-unc">
+<h2 id="h-unc">Name what nothing reads</h2>
+<fieldset id="unc"><legend id="uncLegend"></legend></fieldset>
+<div class="fb" id="fb-unc" role="status" aria-live="polite"></div>
+</section>
+
+<p><button type="button" class="btn" id="check">Check my map</button></p>
+<p class="summary" id="summary" role="status" aria-live="polite"></p>
+
+<section class="pass2" id="pass2" hidden aria-labelledby="h-p2">
+<h2 id="h-p2">Move one assumption</h2>
+<p id="p2Intro"></p>
+<label class="opt"><input type="checkbox" id="p2Toggle"><span id="p2Label"></span></label>
+<p id="p2Out" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A signal can reveal a failure only if it is collected at a point the failing request passes through, and measures something the failure changes. Mark what each point can see, then name the failures that nothing reads today.`,
+ terms:[
+  ['Collection point','A place on the request path where records are captured.'],
+  ['Test call','A scheduled request from a monitoring tool, not a user, that checks the service answers.'],
+  ['Signal','A reading calculated from the records at a collection point.']
+ ],
+ healthy:`A healthy draft is not empty, cites a provision in force on the loss date, and returns within ${fmt(6,1)} seconds.`,
+ pathIntro:`A request from an adjuster crosses these steps before a draft returns.`,
+ path:['Sign-in through the subsidiary directory','Adjuster workbench','Application gateway','Model deployment, with its lookups and coverage-rules index','Draft'],
+ points:[
+  {id:'p1',name:'Test call on the health route',short:'Test call',reads:'the availability page'},
+  {id:'p2',name:'Platform metrics',short:'Platform metrics',reads:`platform operations' reports, such as p95 latency`},
+  {id:'p3',name:'Deployment payloads',short:'Deployment payloads',reads:'the latency monitor and the input-drift monitor'},
+  {id:'p4',name:'Gateway request log',short:'Gateway log',reads:'nothing'},
+  {id:'p5',name:'Evaluator',short:'Evaluator',reads:'the citation-validity monitor and the sampled-quality monitor'}
+ ],
+ carries:[true,true,true,false,true],
+ mapNote:'Each button cycles through three marks: cannot see, sees, and conditional. Use conditional where a point sees the failure only if something you cannot yet confirm holds.',
+ states:{B:'Cannot see',S:'Sees',C:'Conditional'},
+ fails:[
+  {id:'f1',text:'The endpoint is down.',
+   key:['S','S','S','S','B'],
+   why:'Holds. The test call fails, platform metrics show the service down, and the gateway and the deployment record failed or missing requests. The evaluator scores drafts, and no draft exists.'},
+  {id:'f2',text:'Sign-in is rejected before the request reaches the deployment.',
+   key:['B','B','B','S','B'],
+   why:'Holds. The request never reaches the deployment, and a test call skips sign-in. Only the gateway request log records the rejection.'},
+  {id:'f3',text:'Lookups run slow in the month-end close window.',
+   key:['B','B','C','S','B'],
+   why:'Holds. The gateway log records the full time an adjuster waited. The deployment payloads see it only if their recorded response time includes retrieval and lookups. That is not yet verified, so the mark stays conditional. The fallback is to measure end-to-end latency at the gateway.',
+   cellNote:{p3:'The payloads see this only if their recorded response time includes retrieval and lookups, and that is not yet verified.'}},
+  {id:'f4',text:'A draft cites a provision that was not in force on the loss date.',
+   key:['B','B','B','B','S'],
+   why:'Holds. The draft arrives complete and fast, so no count or timing changes. Only the evaluator, which compares the cited provision with the rule in force, can see it.'},
+  {id:'f5',text:'Draft quality shifts with no change to the deployment.',
+   key:['B','B','B','B','S'],
+   why:'Holds. Errors and timings stay as they were. Only the evaluator, which scores drafts against a reference, sees the shift.'},
+  {id:'f6',text:'Claims arrive that are unlike the set the assistant was tested on.',
+   key:['B','B','S','B','B'],
+   why:'Holds. Only the deployment payloads record the inputs, so only a drift reading on recorded inputs can see the change.'},
+  {id:'f7',text:'Payload records stop arriving.',
+   key:['B','B','B','B','B'],
+   why:'Holds. Nothing shows as a breach. The service still answers and the test call passes. The monitors that read the payloads go quiet, and quiet looks like health. Only a comparison between points, such as gateway requests against payload records, would show it.'}
+ ],
+ uncLegend:'Which failures would no signal read today catch? Tick each one.',
+ uncKey:['f2','f7'],
+ uncWhy:{
+  f1:'The availability page reads it.',
+  f2:'Only the gateway log sees it, and nothing reads that log.',
+  f3:'The latency monitor reads it, conditionally, and the gateway log would settle it.',
+  f4:'The citation-validity monitor reads it.',
+  f5:'The sampled-quality monitor reads it.',
+  f6:'The input-drift monitor reads it.',
+  f7:'No point shows it as a breach, so every signal goes quiet.'
+ },
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet'},
+ firstMove:'First move: list the steps this request has already passed when it fails. Then ask which points sit on those steps, and which property each point measures.',
+ criterion:'The deciding test is a pairing. The point must sit on the request path, and it must measure something this failure changes.',
+ uncFirst:'First move: for each failure, find the points that see it. Then ask whether any signal reads one of those points today.',
+ summary:{
+  all:'The map and the list both hold. Every failure has a point that sees it, and two are not read by any signal today.',
+  some:'Part of the map needs another look. Read the notes beside each failure and check again.'
+ },
+ p2Intro:'Same map, same failures. The assumption that moves is which points carry a signal.',
+ p2Label:'Suppose a signal reads the gateway request log.',
+ p2Base:'With today’s signals, nothing reads: ',
+ p2With:'With a signal on the gateway log, nothing reads: ',
+ p2Note:'The sign-in rejection is now covered, because its only seeing point is read. Payload records stopping stays dark. That failure needs a comparison between points, not another reading at one of them.'
+};
+
+const ORDER=COPY.fails.map(function(f){return f.id;});
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+const marks={};   /* marks[failId][pointIndex] = 'B' | 'S' | 'C' */
+COPY.fails.forEach(function(f){marks[f.id]=['B','B','B','B','B'];});
+const NEXT={B:'S',S:'C',C:'B'};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#healthy').appendChild(h('strong',{text:COPY.healthy}));
+$('#pathIntro').textContent=COPY.pathIntro;
+COPY.path.forEach(function(s){$('#path').appendChild(h('li',{text:s}));});
+COPY.points.forEach(function(p){
+  $('#pts').appendChild(h('li',null,[h('strong',{text:p.name+'. '}),h('span',{class:'rd',text:'Read today by '+p.reads+'.'})]));
+});
+$('#mapNote').textContent=COPY.mapNote;
+COPY.points.forEach(function(p){$('#head').appendChild(h('span',{text:p.short}));});
+$('#uncLegend').textContent=COPY.uncLegend;
+
+function markLabel(s){return COPY.states[s];}
+function buildRows(){
+  const host=$('#rows');
+  COPY.fails.forEach(function(f){
+    const row=h('article',{class:'frow',id:'row-'+f.id});
+    row.appendChild(h('p',{class:'ftitle',text:f.text}));
+    const cells=h('div',{class:'cells'});
+    COPY.points.forEach(function(p,i){
+      const btn=h('button',{type:'button',class:'mk','data-s':'B','data-f':f.id,'data-i':String(i),
+        'aria-label':f.text+' At '+p.name+': '+markLabel('B')+'. Press to change.'});
+      btn.textContent=markLabel('B');
+      btn.addEventListener('click',function(){
+        const cur=marks[f.id][i];
+        const nx=NEXT[cur];
+        marks[f.id][i]=nx;
+        btn.setAttribute('data-s',nx);
+        btn.textContent=markLabel(nx);
+        btn.setAttribute('aria-label',f.text+' At '+p.name+': '+markLabel(nx)+'. Press to change.');
+        clearFb();
+      });
+      cells.appendChild(h('div',{class:'cell'},[h('span',{class:'clabel',text:p.name}),btn]));
+    });
+    row.appendChild(cells);
+    row.appendChild(h('div',{class:'fb',id:'fb-'+f.id,role:'status','aria-live':'polite'}));
+    host.appendChild(row);
+  });
+  COPY.fails.forEach(function(f){
+    const inp=h('input',{type:'checkbox',name:'unc',value:f.id});
+    inp.addEventListener('change',function(){setFb($('#fb-unc'),null);});
+    $('#unc').appendChild(h('label',{class:'opt'},[inp,h('span',{text:f.text})]));
+  });
+}
+buildRows();
+
+function setFb(box,res){
+  box.className='fb'+(res?' '+res.s:'');
+  box.textContent='';
+  if(res){
+    box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+    box.appendChild(document.createTextNode(res.m));
+  }
+}
+function clearFb(){
+  COPY.fails.forEach(function(f){
+    setFb($('#fb-'+f.id),null);
+    $('#row-'+f.id).className='frow';
+  });
+  $('#summary').textContent='';
+}
+
+/* The key, applied. Pure: takes marks and returns a result per failure. */
+function gradeRow(f,m){
+  const wrong=[];
+  COPY.points.forEach(function(p,i){if(m[i]!==f.key[i])wrong.push(i);});
+  if(wrong.length===0)return {s:'ok',m:f.why};
+  if(wrong.length===1){
+    const i=wrong[0],p=COPY.points[i];
+    const extra=(f.cellNote&&f.cellNote[p.id]&&m[i]==='S')?(' '+f.cellNote[p.id]):'';
+    return {s:'near',m:`The shape is right. One cell is out of place: ${p.name}, marked "${markLabel(m[i]).toLowerCase()}".${extra}`};
+  }
+  return {s:'bad',m:COPY.criterion+' '+COPY.firstMove};
+}
+function gradeUnc(picked){
+  const key=COPY.uncKey;
+  const missing=key.filter(function(k){return picked.indexOf(k)<0;});
+  const extra=picked.filter(function(k){return key.indexOf(k)<0;});
+  if(!missing.length&&!extra.length)return {s:'ok',m:'Exactly two failures have no signal reading them. '+key.map(function(k){return COPY.uncWhy[k];}).join(' ')};
+  if(missing.length+extra.length===1){
+    if(extra.length){
+      const f=COPY.fails.filter(function(x){return x.id===extra[0];})[0];
+      return {s:'near',m:`The structure is right. One tick is out of place: "${f.text}" ${COPY.uncWhy[extra[0]]}`};
+    }
+    const f=COPY.fails.filter(function(x){return x.id===missing[0];})[0];
+    return {s:'near',m:`The structure is right. One failure is missing from your list: "${f.text}"`};
+  }
+  return {s:'bad',m:COPY.uncFirst};
+}
+
+$('#check').addEventListener('click',function(){
+  let holds=0;
+  COPY.fails.forEach(function(f){
+    const r=gradeRow(f,marks[f.id]);
+    setFb($('#fb-'+f.id),r);
+    $('#row-'+f.id).className='frow '+r.s;
+    if(r.s==='ok')holds++;
+  });
+  const picked=Array.prototype.map.call(document.querySelectorAll('input[name=unc]:checked'),function(x){return x.value;});
+  const u=gradeUnc(picked);
+  setFb($('#fb-unc'),u);
+  $('#summary').textContent=(holds===COPY.fails.length&&u.s==='ok')?COPY.summary.all:COPY.summary.some;
+  $('#pass2').hidden=false;
+  renderPass2();
+});
+
+/* Second pass: the same key, with one assumption moved. */
+function uncovered(carries){
+  return COPY.fails.filter(function(f){
+    return !f.key.some(function(s,i){return s!=='B'&&carries[i];});
+  }).map(function(f){return f.id;});
+}
+function textOf(ids){
+  return ids.map(function(id){return COPY.fails.filter(function(f){return f.id===id;})[0].text;}).join(' ');
+}
+function renderPass2(){
+  $('#p2Intro').textContent=COPY.p2Intro;
+  $('#p2Label').textContent=COPY.p2Label;
+  const on=$('#p2Toggle').checked;
+  const carries=COPY.carries.slice();
+  if(on)carries[3]=true;
+  const ids=uncovered(carries);
+  $('#p2Out').textContent=(on?COPY.p2With:COPY.p2Base)+textOf(ids)+(on?' '+COPY.p2Note:'');
+}
+$('#p2Toggle').addEventListener('change',renderPass2);
+})();
+</script>
+</body>
+</html>

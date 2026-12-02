@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specify one availability figure from a week of records</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f1a2e;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--tint:#f1ecff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1d8f}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+p{margin:.4rem 0 .8rem}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.fixed{border-left:4px solid var(--accent);background:var(--tint);padding:10px 14px;margin:12px 0}
+.fixed p{margin:.2rem 0}
+.grp{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:10px 0;padding:10px 14px 12px}
+.grp.ok{border-left:5px solid var(--ok)}
+.grp.near{border-left:5px solid var(--near)}
+.grp.bad{border-left:5px solid var(--bad)}
+.grp legend{padding:0 .4rem;font-weight:600}
+.grp .n{font-weight:400;color:var(--muted)}
+.radios{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}
+.opt{display:flex;gap:.55rem;align-items:flex-start;padding:.35rem .2rem;cursor:pointer}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.read div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--tint)}
+.read .v{display:block;font-size:1.25rem;font-weight:700}
+.read .l{display:block;font-size:.82rem}
+.num{font:inherit;padding:.45rem .6rem;border:2px solid var(--ctl);border-radius:8px;width:8rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.small{padding:.35rem .8rem;font-size:.9rem;background:#fff;color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.summary{font-weight:600;min-height:1.5rem}
+.pass2{border:1px solid var(--accent);background:var(--tint);border-radius:10px;padding:12px 14px;margin:18px 0}
+.pass2 h2{margin-top:0}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;background:#fff}
+th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--tint)}
+td.r,th.r{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.read{grid-template-columns:1fr 1fr}.num{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice: signal specification</p>
+<h1>Specify one availability figure from a week of records</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-fixed">
+<h2 id="h-fixed">What is fixed</h2>
+<div class="fixed" id="fixed"></div>
+</section>
+
+<section aria-labelledby="h-class">
+<h2 id="h-class">Classify the week's records</h2>
+<p id="classNote"></p>
+<div id="groups"></div>
+<div class="read" id="read" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-fig">
+<h2 id="h-fig">Compute the figure</h2>
+<p><label for="fig" id="figLabel"></label></p>
+<p><input class="num" id="fig" type="text" inputmode="decimal" autocomplete="off"> <span>%</span></p>
+</section>
+
+<section aria-labelledby="h-lat">
+<h2 id="h-lat">Choose the latency measure</h2>
+<fieldset id="lat"><legend id="latLegend"></legend></fieldset>
+<div class="fb" id="fb-lat" role="status" aria-live="polite"></div>
+</section>
+
+<p><button type="button" class="btn" id="check">Check my definition</button></p>
+<div class="fb" id="fb-fig" role="status" aria-live="polite"></div>
+<p class="summary" id="summary" role="status" aria-live="polite"></p>
+
+<section class="pass2" id="pass2" hidden aria-labelledby="h-p2">
+<h2 id="h-p2">Move one assumption</h2>
+<p id="p2Intro"></p>
+<p id="p2Btns"></p>
+<p id="p2Out" role="status" aria-live="polite"></p>
+<h3 style="margin:1rem 0 .3rem;font-size:1rem">The same week, read other ways</h3>
+<table id="others"></table>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy, data and keys live in this block. */
+const COPY={
+ lead:`Two people can get different availability figures from the same week, depending on what they count. Classify each group of records, compute the figure, and choose a latency measure that does not hide the requests that failed.`,
+ terms:[
+  ['Eligible request','A request that counts toward the figure. It forms the denominator.'],
+  ['Good outcome','The result that counts as success in the calculation.'],
+  ['Exclusion','A record the figure leaves out, because it is not the thing being measured.'],
+  ['Error allowance','The number of failed requests the objective permits in the period.']
+ ],
+ fixedLines:[
+  'Collected at: the gateway request log, one record for each call that reaches the gateway.',
+  'Period: one business week, Monday to Friday, 08:00 to 18:00 US Central.',
+  'Objective: availability of at least 99.5% of eligible requests. Latency objective: at least 95% of drafts within 6.0 seconds.'
+ ],
+ classNote:'The gateway holds 668 records for the week. Place each group as excluded, good or bad. A record is eligible if it is good or bad.',
+ groups:[
+  {id:'g1',text:'Scheduled test calls to the health route',n:24,key:'x'},
+  {id:'g2',text:'Requests from a test identity',n:4,key:'x'},
+  {id:'g3',text:'Adjuster requests that returned a non-empty draft',n:628,key:'g'},
+  {id:'g4',text:'Adjuster requests that returned an error',n:5,key:'b'},
+  {id:'g5',text:'Adjuster requests that timed out at the client after 30 seconds, with no server record',n:3,key:'b'},
+  {id:'g6',text:'Adjuster requests that returned a success code with an empty draft',n:4,key:'b'}
+ ],
+ choices:{x:'Excluded',g:'Good',b:'Bad'},
+ why:{
+  g1:{ok:'Holds. A test call comes from a monitoring tool, not a user, and it succeeds every time. Counting it lifts the figure and measures nothing a user felt.',
+      bad:'The deciding question is whether a user was waiting. First move: ask who sent the request, and whether anyone needed the answer.'},
+  g2:{ok:'Holds. A test identity is not an adjuster. Its requests are not user demand, so they are left out.',
+      bad:'The deciding question is whether a user was waiting. First move: ask who sent the request, and whether anyone needed the answer.'},
+  g3:{ok:'Holds. A non-empty draft is what the adjuster must receive, so this is the good outcome.',
+      near:'The request belongs in the count. Its outcome is out of place: ask what the adjuster received.',
+      bad:'The deciding question is whether a user was waiting. First move: ask who sent the request, and whether anyone needed the answer.'},
+  g4:{ok:'Holds. The adjuster received an error, so the request counts, and it counts as bad.',
+      near:'The request belongs in the count. Its outcome is out of place: ask what the adjuster received.',
+      bad:'The deciding question is whether a user was waiting. First move: ask who sent the request, and whether anyone needed the answer.'},
+  g5:{ok:'Holds. The adjuster waited 30 seconds and got nothing. The server never saw the request, but the gateway did, and the request counts as bad.',
+      near:'The request belongs in the count. Its outcome is out of place: ask what the adjuster received.',
+      bad:'The deciding question is whether a user was waiting. A missing server record does not mean nobody waited. First move: ask who sent the request, and whether anyone needed the answer.'},
+  g6:{ok:'Holds. A success code is the service’s own label. The adjuster received nothing usable, so the request counts as bad.',
+      near:'The request belongs in the count. Its outcome is out of place: ask what the adjuster received, not what the service reported.',
+      bad:'The deciding question is whether a user was waiting. First move: ask who sent the request, and whether anyone needed the answer.'}
+ },
+ figLabel:'Availability for the week, as a percentage to one decimal place. Divide good requests by eligible requests.',
+ latLegend:'Which latency measure should the signal use? 606 of the adjuster drafts arrived within 6.0 seconds.',
+ lat:[
+  {id:'l1',text:'The share within 6.0 seconds, over all eligible requests. A failed request counts as slow.',key:true},
+  {id:'l2',text:'The share within 6.0 seconds, over drafts that came back.'},
+  {id:'l3',text:'The average response time. It was 3.4 seconds.'}
+ ],
+ latWhy:{
+  l1:'Holds. Over all eligible requests, 606 of 640 is 94.7%, which misses the objective of at least 95%. A request that failed has no completion time, but an adjuster still waited, so it counts as slow. Dividing by returned drafts alone would give 96.5% and pass.',
+  l2:'Failed requests have no completion time, so this measure drops exactly the requests that failed the user. First move: ask who is missing from the denominator.',
+  l3:'An average can sit well inside the limit while a minority waits far past it. First move: ask what share of adjusters waited longer than the limit.'
+ },
+ figOk:'Holds. Your figure matches the week: 628 good of 640 eligible, 98.1%, against an objective of 99.5%. The allowance is 3.2 failed requests, and 12 failed. That is nearly four times the allowance.',
+ figArith:'Your arithmetic matches your own definition. The definition is what needs another look: read the notes on the groups.',
+ figBad:'The figure does not match the definition you built. First move: divide the good requests by the eligible requests shown above.',
+ figNeed:'Enter a figure to check.',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet'},
+ classNear:'The shape is right. One group is out of place. Read the note on the marked group.',
+ classBad:'Several groups are out of place. Read the notes on the marked groups.',
+ summary:{
+  all:'The definition, the figure and the measure all hold. A second person with the same records would get the same numbers.',
+  some:'Part of the specification needs another look. Read the notes and check again.',
+  idle:'Place every group and choose a latency measure, then check.'
+ },
+ p2Intro:'Same records, same week. The assumption that moves is the definition. Load one of these and watch the figure change.',
+ presets:[
+  {id:'t',label:'Count test calls as requests',map:{g1:'g',g2:'g',g3:'g',g4:'b',g5:'b',g6:'b'}},
+  {id:'e',label:'Count empty drafts as good',map:{g1:'x',g2:'x',g3:'g',g4:'b',g5:'b',g6:'g'}},
+  {id:'s',label:'Drop requests with no server record',map:{g1:'x',g2:'x',g3:'g',g4:'b',g5:'x',g6:'b'}},
+  {id:'k',label:'Back to the definition in the key',map:{g1:'x',g2:'x',g3:'g',g4:'b',g5:'b',g6:'b'}}
+ ],
+ p2Line:function(label,pct){return label+': availability '+pct+'%.';},
+ othersHead:['Reading','Value','What it sees'],
+ others:[
+  ['Test calls to the health route','24 of 24 succeeded, 100%','That the service answers a call that skips sign-in and retrieval.'],
+  ['Platform p95 latency',`${fmt(4.1,1)} seconds`,'Requests that reached the platform, and only those that completed.'],
+  ['Average response time',`${fmt(3.4,1)} seconds`,'The typical request, and not the adjusters who waited longest.'],
+  ['Share within 6.0 seconds, returned drafts only','96.5%','A false pass: it drops the requests that failed the user.']
+ ]
+};
+
+const KEY={elig:640,good:628,bad:12,pct:98.1,tol:0.1};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.fixedLines.forEach(function(t){$('#fixed').appendChild(h('p',{text:t}));});
+$('#classNote').textContent=COPY.classNote;
+$('#figLabel').textContent=COPY.figLabel;
+$('#latLegend').textContent=COPY.latLegend;
+
+COPY.groups.forEach(function(g){
+  const fs=h('fieldset',{class:'grp',id:'grp-'+g.id});
+  fs.appendChild(h('legend',null,[g.text+' ',h('span',{class:'n',text:'('+fmt(g.n)+' records)'})]));
+  const rs=h('div',{class:'radios'});
+  ['x','g','b'].forEach(function(c){
+    const inp=h('input',{type:'radio',name:'cls-'+g.id,value:c});
+    inp.addEventListener('change',function(){afterEdit();});
+    rs.appendChild(h('label',{class:'opt'},[inp,h('span',{text:COPY.choices[c]})]));
+  });
+  fs.appendChild(rs);
+  fs.appendChild(h('div',{class:'fb',id:'fb-'+g.id,role:'status','aria-live':'polite'}));
+  $('#groups').appendChild(fs);
+});
+COPY.lat.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'lat',value:o.id});
+  inp.addEventListener('change',function(){setFb($('#fb-lat'),null);renderRead();});
+  $('#lat').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+});
+$('#fig').addEventListener('input',function(){setFb($('#fb-fig'),null);});
+
+function setFb(box,res){
+  box.className='fb'+(res?' '+res.s:'');
+  box.textContent='';
+  if(res){
+    box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+    box.appendChild(document.createTextNode(res.m));
+  }
+}
+function clearGroupFb(){
+  COPY.groups.forEach(function(g){setFb($('#fb-'+g.id),null);$('#grp-'+g.id).className='grp';});
+  setFb($('#fb-fig'),null);
+  $('#summary').textContent='';
+}
+
+/* The calculation, from the learner's own classification. */
+function tally(cls){
+  let elig=0,good=0,bad=0,placed=0;
+  COPY.groups.forEach(function(g){
+    const c=cls[g.id];
+    if(!c)return;
+    placed++;
+    if(c==='g'){elig+=g.n;good+=g.n;}
+    else if(c==='b'){elig+=g.n;bad+=g.n;}
+  });
+  return {elig:elig,good:good,bad:bad,placed:placed};
+}
+function getCls(){
+  const out={};
+  COPY.groups.forEach(function(g){
+    const r=document.querySelector('input[name=cls-'+g.id+']:checked');
+    out[g.id]=r?r.value:null;
+  });
+  return out;
+}
+function pctOf(a,b){return b>0?Math.round(a/b*1000)/10:null;}
+
+function renderRead(){
+  const t=tally(getCls());
+  const box=$('#read');
+  box.textContent='';
+  function cell(v,l){box.appendChild(h('div',null,[h('span',{class:'v',text:v}),h('span',{class:'l',text:l})]));}
+  cell(fmt(t.elig),'Eligible requests');
+  cell(fmt(t.good),'Good');
+  cell(fmt(t.bad),'Bad');
+  cell(fmt(t.elig*0.005,1),'Error allowance at 99.5%');
+}
+function afterEdit(){clearGroupFb();renderRead();}
+
+function gradeGroups(cls){
+  let wrong=0,out={};
+  COPY.groups.forEach(function(g){
+    const c=cls[g.id];
+    if(c===g.key){out[g.id]={s:'ok',m:COPY.why[g.id].ok};return;}
+    wrong++;
+    const sameSide=(c==='g'||c==='b')&&(g.key==='g'||g.key==='b');
+    if(sameSide)out[g.id]={s:'near',m:COPY.why[g.id].near};
+    else out[g.id]={s:'bad',m:COPY.why[g.id].bad};
+  });
+  return {wrong:wrong,per:out};
+}
+function parseFig(s){
+  const x=parseFloat(String(s).replace('%','').replace(/,/g,'').trim());
+  return isFinite(x)?x:null;
+}
+
+$('#check').addEventListener('click',function(){
+  const cls=getCls();
+  const unplaced=COPY.groups.filter(function(g){return !cls[g.id];}).length;
+  const lat=document.querySelector('input[name=lat]:checked');
+  const g=gradeGroups(cls);
+  COPY.groups.forEach(function(x){
+    if(!cls[x.id]){setFb($('#fb-'+x.id),{s:'idle',m:'Not yet placed.'});return;}
+    setFb($('#fb-'+x.id),g.per[x.id]);
+    $('#grp-'+x.id).className='grp '+g.per[x.id].s;
+  });
+  /* the figure */
+  const t=tally(cls);
+  const mine=pctOf(t.good,t.elig);
+  const typed=parseFig($('#fig').value);
+  let figRes,figOk=false;
+  if(typed===null||unplaced){figRes={s:'idle',m:COPY.figNeed};}
+  else if(g.wrong===0){
+    if(Math.abs(typed-KEY.pct)<=KEY.tol+1e-9){figRes={s:'ok',m:COPY.figOk};figOk=true;}
+    else figRes={s:'bad',m:COPY.figBad};
+  }else{
+    if(mine!==null&&Math.abs(typed-mine)<=KEY.tol+1e-9)figRes={s:'near',m:COPY.figArith};
+    else figRes={s:'bad',m:COPY.figBad};
+  }
+  setFb($('#fb-fig'),figRes);
+  /* the latency measure */
+  let latRes;
+  if(!lat)latRes={s:'idle',m:'Choose one.'};
+  else{
+    const o=COPY.lat.filter(function(x){return x.id===lat.value;})[0];
+    latRes={s:o.key?'ok':'bad',m:COPY.latWhy[o.id]};
+  }
+  setFb($('#fb-lat'),latRes);
+  const groupsOk=(g.wrong===0&&!unplaced);
+  const all=groupsOk&&figOk&&latRes.s==='ok';
+  const idle=unplaced||!lat;
+  $('#summary').textContent=all?COPY.summary.all:(idle?COPY.summary.idle:COPY.summary.some);
+  $('#pass2').hidden=false;
+  renderPass2();
+});
+
+/* Second pass: the same records, a different definition. */
+function applyPreset(p){
+  COPY.groups.forEach(function(g){
+    const r=document.querySelector('input[name=cls-'+g.id+'][value='+p.map[g.id]+']');
+    if(r)r.checked=true;
+  });
+  clearGroupFb();
+  renderRead();
+  const t=tally(getCls());
+  $('#p2Out').textContent=COPY.p2Line(p.label,fmt(pctOf(t.good,t.elig),1))+' Eligible '+fmt(t.elig)+', good '+fmt(t.good)+', bad '+fmt(t.bad)+'.';
+}
+function renderPass2(){
+  $('#p2Intro').textContent=COPY.p2Intro;
+  const host=$('#p2Btns');
+  if(!host.firstChild){
+    COPY.presets.forEach(function(p){
+      const b=h('button',{type:'button',class:'btn small',text:p.label});
+      b.style.marginRight='.5rem';b.style.marginBottom='.4rem';
+      b.addEventListener('click',function(){applyPreset(p);});
+      host.appendChild(b);
+    });
+    const tb=$('#others');
+    const tr=h('tr');
+    COPY.othersHead.forEach(function(x){tr.appendChild(h('th',{text:x}));});
+    tb.appendChild(tr);
+    COPY.others.forEach(function(r){
+      const row=h('tr');
+      r.forEach(function(c){row.appendChild(h('td',{text:c}));});
+      tb.appendChild(row);
+    });
+  }
+}
+renderRead();
+})();
+</script>
+</body>
+</html>

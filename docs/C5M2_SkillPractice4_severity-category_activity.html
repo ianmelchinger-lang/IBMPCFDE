@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate by impact, then label the failure</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b1f27;--muted:#555a61;--gray:#73777D;--tint:#f4f0ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul,ol.plain{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--accent-soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+fieldset{border:1px solid var(--accent-soft);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary,.btn.small{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label.sl{display:block;font-size:.88rem;font-weight:600;color:var(--muted);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;min-height:2.6rem;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff;color:var(--ink)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.id{display:inline-block;font-size:.78rem;font-weight:700;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:.05rem .45rem;margin-right:.45rem}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--accent-soft);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--tint);font-weight:600}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.xtra{margin-top:.5rem;border:1px solid var(--accent-soft);border-radius:8px;padding:.3rem .6rem .5rem}
+.xtra legend{font-size:.88rem;color:var(--muted);font-weight:600}
+.xtra .opt{display:inline-flex;margin-right:.9rem;padding:.2rem .1rem}
+.tblwrap{overflow-x:auto}
+@media (max-width:480px){.cols{grid-template-columns:1fr}.xtra .opt{display:flex}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Rate by impact, then label the failure</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-mx">
+<h2 id="h-mx">The local severity matrix</h2>
+<div class="tblwrap"><table id="matrix"></table></div>
+<p class="hint" id="rule"></p>
+</section>
+
+<section aria-labelledby="h-inc">
+<h2 id="h-inc">Five incidents</h2>
+<fieldset><legend>One assumption in the first incident</legend>
+<label class="opt"><input type="radio" name="when" value="after" checked><span id="whenA"></span></label>
+<label class="opt"><input type="radio" name="when" value="biz"><span id="whenB"></span></label>
+</fieldset>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my ratings</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="cmpBox" hidden aria-labelledby="h-cmp">
+<h2 id="h-cmp">Your rating beside the IT rating</h2>
+<div class="tblwrap"><table id="cmp"></table></div>
+<p id="cmpNote"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Severity says how urgently people must act, judged by the harm users have suffered or could reasonably face. Category says what kind of failure it was, so you can bring in people who can investigate it. They are two separate fields. Rate each incident by the decisions it affected, assign its category, and then see how the IT scheme would have ranked it.`,
+ terms:[
+  ['Severity','How urgently people must act, set by actual or credible impact on users and decisions.'],
+  ['Category','The kind of failure. An incident can carry more than one label.'],
+  ['p95 latency','The time within which 95 of every 100 drafts return.']
+ ],
+ mxHead:['Level','What puts an incident here'],
+ mx:[
+  ['S1','Wrong binding decisions issued, or credibly issued, or a legal trigger.'],
+  ['S2','Decisions at risk in an identified subset, or service lost during business hours for more than 30 minutes.'],
+  ['S3','Degraded, with a workaround, or a quality signal lost.'],
+  ['S4','No decisions or users affected.']
+ ],
+ rule:'Business hours are Monday to Friday, 08:00 to 18:00, US Central. A determination letter must cite the policy provision relied upon.',
+ whenA:'The endpoint fails from 19:10 to 19:55, outside business hours, and the request log shows no requests in that time.',
+ whenB:'The endpoint fails from 10:10 to 10:55, inside business hours, and adjusters sending requests receive no drafts.',
+ sev:[['','Choose'],['S1','S1'],['S2','S2'],['S3','S3'],['S4','S4']],
+ cat:[
+  ['','Choose'],
+  ['avail','Availability'],
+  ['lat','Latency'],
+  ['ret','Retrieval and grounding failure'],
+  ['qual','Output-quality regression'],
+  ['chg','Change regression'],
+  ['dep','Dependency'],
+  ['mon','Monitoring failure'],
+  ['blind','Blind spot']
+ ],
+ inc:[
+  {id:'INX-01',name:'An endpoint outage',it:'P1',
+   what:function(w){return w==='after'
+     ?'On a Wednesday the endpoint is down from 19:10 to 19:55. The request log shows no requests in that time.'
+     :'On a Wednesday the endpoint is down from 10:10 to 10:55. Adjusters sending requests receive no drafts.';}},
+  {id:'INX-02',name:'Citations that no longer hold',it:'Unrated',
+   what:function(){return 'Citation validity stays below 95.0% for three weeks after a coverage-form change. In that time adjusters approve determination letters that cite provisions no longer in force, and the letters are issued. The service stays up throughout.';}},
+  {id:'INX-03',name:'A slow month-end',it:'P3',
+   what:function(){return 'At month-end close, p95 latency reaches '+fmt(11.7,1)+' seconds against an objective of '+fmt(6,1)+'. Drafts still arrive, and adjusters can work a claim without one.';}},
+  {id:'INX-04',name:'Wrong dispositions in the sample',it:'Unrated',
+   what:function(){return 'A review of the weekly sample finds wrong coverage dispositions in several drafts. Nobody knows how many drafts outside the sample are affected, or which claims.';}},
+  {id:'INX-05',name:'A week without sample data',it:'Unrated',
+   what:function(){return 'No sample data reaches the quality monitor for a week, so the quality reading shows no value. Drafts continue as normal.';}}
+ ],
+ key:{
+  'INX-01':{after:{exact:'S4',tol:['S3','S4']},biz:{exact:'S2',tol:['S2','S3']},prim:'avail',extra:[]},
+  'INX-02':{any:{exact:'S1',tol:['S1','S2']},prim:'ret',extra:['chg','qual']},
+  'INX-03':{any:{exact:'S3',tol:['S2','S3','S4']},prim:'lat',extra:['dep']},
+  'INX-04':{any:{exact:'S2',tol:['S1','S2','S3']},prim:'qual',extra:['blind']},
+  'INX-05':{any:{exact:'S3',tol:['S2','S3','S4']},prim:'mon',extra:['blind']}
+ },
+ why:{
+  'INX-01':{
+   after:{high:'Nobody sent a request, and the outage lies outside business hours. The matrix reaches S2 for lost service only during business hours. First move: ask which decisions or users were affected.',low:'',exact:'No requests, no users and no decisions were affected, and it fell outside business hours: S4.'},
+   biz:{high:'No wrong decisions were issued, so S1 does not apply. First move: read the S1 line against what adjusters actually received.',low:'Adjusters in business hours could not get drafts for more than 30 minutes. The matrix names that as S2.',exact:'Service lost during business hours for more than 30 minutes: S2.'}},
+  'INX-02':{high:'',low:'Letters citing lapsed provisions were issued, and a determination letter must cite the provision relied on. Wrong binding decisions, hard to undo, put an incident at the top. First move: ask which decisions were made and whether they can be undone.',exact:'Wrong binding decisions were issued, and the letters fail the citation rule: S1.'},
+  'INX-03':{high:'Drafts still arrive and adjusters have a workaround. No wrong decisions were issued.',low:'Adjusters waited well past the objective for several days each month. Degraded with a workaround is S3, not S4.',exact:'Degraded with a workaround: S3.'},
+  'INX-04':{high:'Wrong dispositions were found, but nobody knows yet that wrong decisions were issued. First move: ask what has been confirmed and what is only at risk.',low:'Wrong dispositions in the sample put decisions at risk in a subset nobody can bound. A workaround does not cover decisions already at risk.',exact:'Decisions at risk, extent unknown: S2.'},
+  'INX-05':{high:'Drafts continued as normal, and no wrong decision is known. A lost quality signal is S3.',low:'A week without a quality reading means the team cannot see whether decisions are at risk. A quality signal lost is S3, not S4.',exact:'A quality signal lost: S3.'}
+ },
+ catMsg:{
+  prim:'The severity holds, but the primary category does not match the failure. Category names the kind of failure so the right people investigate. First move: ask which part of the path failed.',
+  extra:'The severity and primary category hold, but one extra label has no support in the evidence on the card.'
+ },
+ rankMsg:'The citation failure must rank above the outage. Wrong binding decisions outrank a quiet outage, whatever the service metrics show.',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{idle:'Rate every incident and choose its primary category, then check again.',some:'Part of the rating needs another look. Read the notes on each card and check again.',all:'Every rating follows the decisions affected, and every category names the kind of failure. Read your order beside the IT order below.'},
+ cmpHead:['Incident','Your severity','Your primary category','IT rating'],
+ itOrder:{'P1':1,'P3':3,'Unrated':9}
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function sel(id,label,opts){
+  const s=h('select',{id:id});
+  opts.forEach(function(o){s.appendChild(h('option',{value:o[0],text:o[1]}));});
+  return [h('label',{class:'sl','for':id,text:label}),s];
+}
+function when(){return document.querySelector('input[name=when]:checked').value;}
+function catLabel(v){const o=COPY.cat.filter(function(x){return x[0]===v;})[0];return o?o[1]:'';}
+
+$('#lead').textContent=COPY.lead;
+$('#rule').textContent=COPY.rule;
+$('#whenA').textContent=COPY.whenA;
+$('#whenB').textContent=COPY.whenB;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+(function(){
+  const host=$('#matrix');
+  const thead=h('thead');const tr=h('tr');COPY.mxHead.forEach(function(t){tr.appendChild(h('th',{scope:'col',text:t}));});thead.appendChild(tr);host.appendChild(thead);
+  const tb=h('tbody');COPY.mx.forEach(function(r){tb.appendChild(h('tr',null,[h('th',{scope:'row',text:r[0]}),h('td',{text:r[1]})]));});host.appendChild(tb);
+})();
+
+function renderWhat(inc){document.getElementById('what-'+inc.id).textContent=inc.what(when());}
+COPY.inc.forEach(function(inc){
+  const card=h('article',{class:'card',id:'card-'+inc.id});
+  card.appendChild(h('h3',null,[h('span',{class:'id',text:inc.id}),inc.name]));
+  card.appendChild(h('p',{id:'what-'+inc.id}));
+  const l=h('div'),r=h('div');
+  sel('sev-'+inc.id,'Severity',COPY.sev).forEach(function(n){l.appendChild(n);});
+  sel('prim-'+inc.id,'Primary category',COPY.cat).forEach(function(n){r.appendChild(n);});
+  card.appendChild(h('div',{class:'cols'},[l,r]));
+  const fs=h('fieldset',{class:'xtra'},[h('legend',{text:'Extra labels, if the evidence supports them'})]);
+  COPY.cat.slice(1).forEach(function(c){
+    const cb=h('input',{type:'checkbox',name:'x-'+inc.id,value:c[0]});
+    fs.appendChild(h('label',{class:'opt'},[cb,h('span',{text:c[1]})]));
+  });
+  card.appendChild(fs);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+inc.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  renderWhat(inc);
+  card.addEventListener('change',function(){clearCard(inc.id);$('#summary').textContent='';$('#cmpBox').hidden=true;});
+});
+
+function val(id){const e=document.getElementById(id);return e?e.value:'';}
+function state(inc){
+  const xs=Array.prototype.map.call(document.querySelectorAll('input[name="x-'+inc.id+'"]:checked'),function(x){return x.value;});
+  return {sev:val('sev-'+inc.id),prim:val('prim-'+inc.id),extra:xs};
+}
+function clearCard(id){document.getElementById('card-'+id).className='card';const f=document.getElementById('fb-'+id);f.className='fb';f.textContent='';}
+
+function keyFor(inc){const k=COPY.key[inc.id];return {sev:k[when()]||k.any,prim:k.prim,extra:k.extra};}
+function whyFor(inc){const w=COPY.why[inc.id];return w[when()]||w;}
+
+/* The key. Severity within tolerance, primary keyed, extras defensible. */
+function evalInc(inc,v){
+  if(!v.sev||!v.prim)return {s:'idle',m:['Choose a severity and a primary category.']};
+  const k=keyFor(inc),w=whyFor(inc);
+  const n=function(s){return Number(s.charAt(1));};
+  if(k.sev.tol.indexOf(v.sev)===-1){
+    const dir=n(v.sev)<n(k.sev.exact)?'high':'low';
+    return {s:'bad',m:[w[dir]||'Look again at the matrix.']};
+  }
+  const notes=[];
+  let st='ok';
+  if(v.prim!==k.prim){st='near';notes.push(COPY.catMsg.prim);}
+  const bad=v.extra.filter(function(x){return k.extra.indexOf(x)===-1&&x!==k.prim;});
+  if(bad.length&&st==='ok'){st='near';notes.push(COPY.catMsg.extra);}
+  if(st==='ok'){
+    notes.push(v.sev===k.sev.exact?w.exact:('Within tolerance. The matrix reading is '+k.sev.exact+'. '+w.exact));
+  }
+  return {s:st,m:notes};
+}
+
+function paint(inc,res){
+  document.getElementById('card-'+inc.id).className='card '+(res.s==='idle'?'':res.s);
+  const f=document.getElementById('fb-'+inc.id);f.className='fb';f.textContent='';
+  f.appendChild(h('span',{class:'chip '+res.s,text:COPY.chip[res.s]}));
+  f.appendChild(document.createTextNode(res.m.join(' ')));
+}
+
+function renderCompare(){
+  const host=$('#cmp');host.textContent='';
+  const thead=h('thead');const tr=h('tr');COPY.cmpHead.forEach(function(t){tr.appendChild(h('th',{scope:'col',text:t}));});thead.appendChild(tr);host.appendChild(thead);
+  const tb=h('tbody');
+  COPY.inc.forEach(function(inc){
+    const v=state(inc);
+    tb.appendChild(h('tr',null,[h('th',{scope:'row',text:inc.id+' '+inc.name}),h('td',{text:v.sev||'Not chosen'}),h('td',{text:catLabel(v.prim)||'Not chosen'}),h('td',{text:inc.it})]));
+  });
+  host.appendChild(tb);
+  const rated=COPY.inc.filter(function(i){return state(i).sev;});
+  if(rated.length){
+    const best=Math.min.apply(null,rated.map(function(i){return Number(state(i).sev.charAt(1));}));
+    const top=rated.filter(function(i){return Number(state(i).sev.charAt(1))===best;}).map(function(i){return i.id;}).join(' and ');
+    $('#cmpNote').textContent='By your ratings the most urgent is '+top+'. The IT scheme ranks INX-01 first, and it has no rating for the incidents that involve wrong answers while the service is up.';
+  }
+}
+
+$('#check').addEventListener('click',function(){
+  const res={};
+  COPY.inc.forEach(function(inc){res[inc.id]=evalInc(inc,state(inc));});
+  /* Cross rule: the citation failure ranks above the outage */
+  const v1=state(COPY.inc[0]),v2=state(COPY.inc[1]);
+  if(v1.sev&&v2.sev&&res['INX-02'].s!=='idle'&&res['INX-02'].s!=='bad'){
+    if(Number(v2.sev.charAt(1))>=Number(v1.sev.charAt(1))){
+      res['INX-02']={s:'bad',m:[COPY.rankMsg]};
+    }
+  }
+  let allOk=true,anyIdle=false;
+  COPY.inc.forEach(function(inc){
+    const r=res[inc.id];
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')allOk=false;
+    paint(inc,r);
+  });
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+  $('#cmpBox').hidden=false;
+  renderCompare();
+});
+
+document.querySelectorAll('input[name=when]').forEach(function(r){
+  r.addEventListener('change',function(){
+    COPY.inc.forEach(function(inc){renderWhat(inc);clearCard(inc.id);});
+    $('#summary').textContent='';$('#cmpBox').hidden=true;
+  });
+});
+})();
+</script>
+</body>
+</html>

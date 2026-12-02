@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Place each change, or hold it</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b1f27;--muted:#555a61;--gray:#73777D;--tint:#f4f0ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul,ol.plain{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--accent-soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+fieldset{border:1px solid var(--accent-soft);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary,.btn.small{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label.sl{display:block;font-size:.88rem;font-weight:600;color:var(--muted);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;min-height:2.6rem;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff;color:var(--ink)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.id{display:inline-block;font-size:.78rem;font-weight:700;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:.05rem .45rem;margin-right:.45rem}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--accent-soft);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--tint);font-weight:600}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:.5rem 0}
+.wk{border:1px solid var(--accent-soft);border-radius:8px;padding:.5rem .6rem;background:var(--panel);font-size:.92rem}
+.wk strong{display:block}
+.wk.train{background:var(--tint);border-color:var(--accent)}
+.wk.close{background:var(--near-bg);border-color:var(--near)}
+.hours li{margin:.3rem 0}
+.panel{background:var(--tint);border-radius:8px;padding:.5rem .75rem .75rem;margin:.6rem 0}
+.panel h4{margin:.2rem 0 0;font-size:.95rem}
+@media (max-width:480px){.cols{grid-template-columns:1fr}.cal{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Place each change, or hold it</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-month">
+<h2 id="h-month">The month</h2>
+<div class="cal" id="cal"></div>
+<fieldset><legend>The month's shape</legend>
+<label class="opt"><input type="radio" name="shape" value="close" checked><span id="shapeA"></span></label>
+<label class="opt"><input type="radio" name="shape" value="free"><span id="shapeB"></span></label>
+</fieldset>
+</section>
+
+<section aria-labelledby="h-hours">
+<h2 id="h-hours">One Thursday, hour by hour</h2>
+<ol class="plain hours" id="hours"></ol>
+</section>
+
+<section aria-labelledby="h-chg">
+<h2 id="h-chg">Seven proposed changes</h2>
+<p id="how"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my placements</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A change window is the set of conditions under which a team may change a production system and watch what happens afterward. The clock time says when work can begin. To decide whether it can go ahead, you also need an observer, enough real traffic to read a result, and a rule for stopping. Place each proposed change below, or hold it.`,
+ terms:[
+  ['Standard change','A routine that has been tested and repeated, approved in advance.'],
+  ['Normal change','A change that needs review and an agreed window.'],
+  ['Emergency change','A change made to stop an active incident, reviewed afterward.'],
+  ['Prohibited this period','A change that must not land in this period, so the team holds it.'],
+  ['Observer','The person who watches the first real traffic after a change and may stop it.']
+ ],
+ how:`Business hours are Monday to Friday, 08:00 to 18:00, US Central. A stop rule works only if the signal it names can produce a reading from the traffic the observer will see.`,
+ shapeA:'As on the calendar: the fourth Thursday is the second-last business day, inside the month-end close.',
+ shapeB:'Suppose the month ends a week later: the fourth Thursday sits outside the close.',
+ cal:function(close){return [
+  {t:'Week 1',d:'Thursday window'},
+  {t:'Week 2',d:'Thursday window. The monthly mainframe release train also runs.',c:'train'},
+  {t:'Week 3',d:'Thursday window'},
+  {t:'Week 4',d:close?'Thursday window, the second-last business day. Month-end close: API throughput is reduced.':'Thursday window, outside the month-end close.',c:close?'close':''}
+ ];},
+ hours:[
+  '08:00 to 18:00. Platform operations is on call. Adjusters are working.',
+  '18:00 to 20:00. Nobody is on call.',
+  '20:00 to 23:00. The change window. Nobody is on call, and no adjuster sends a request.',
+  '22:00 to 02:00. The mainframe batch window runs, overlapping the change window from 22:00.',
+  'Friday, 08:00. The first adjuster requests arrive, and platform operations comes on call.'
+ ],
+ cls:[
+  ['','Choose'],
+  ['std','Standard: tested routine, approved in advance'],
+  ['nor','Normal: reviewed, in an agreed window'],
+  ['emg','Emergency: act now, review afterward'],
+  ['pro','Prohibited this period: hold'],
+  ['cnt','Not a change: a content or data load']
+ ],
+ slot:[
+  ['','Choose'],
+  ['W1','Thursday, week 1, 20:00 to 23:00'],
+  ['W2','Thursday, week 2, 20:00 to 23:00'],
+  ['W3','Thursday, week 3, 20:00 to 23:00'],
+  ['W4','Thursday, week 4, 20:00 to 23:00'],
+  ['TRAIN','The monthly mainframe release train, week 2'],
+  ['NOW','Immediately, to stop an active incident'],
+  ['PROV','Before the provider\'s date, with a named owner'],
+  ['HOLD','Hold: do not proceed this month']
+ ],
+ owner:[['','Choose'],['R04','AI platform owner (ROLE-04)'],['R23','Procurement and vendor manager (ROLE-23)'],['NONE','No one: it is the provider\'s change']],
+ obs:[
+  ['','Choose'],
+  ['ops','Platform operations on call, during the Thursday window'],
+  ['sup','Claims desk supervisor, on Friday morning'],
+  ['plat','AI platform owner, from the first Friday business-hours request until the stop rule has read'],
+  ['sre','Site reliability engineer, from the first Friday business-hours request, holding authority to stop from the platform owner'],
+  ['none','No one: the usual dashboard will show anything wrong']
+ ],
+ stop:[
+  ['','Choose'],
+  ['feel','Stop if anything looks wrong'],
+  ['cit','Stop if citation validity falls below its threshold on the first 100 Friday requests'],
+  ['avail','Stop if availability falls below its threshold over the business week'],
+  ['cmp','Stop if adjusters complain'],
+  ['lat','Stop if the share within 6.0 seconds falls below its threshold on the first 100 Friday requests']
+ ],
+ pred:[
+  ['','Choose'],
+  ['part','Named: only the previous template'],
+  ['bundle','Named: the production bundle in force before this change, all parts validated together'],
+  ['none','Not named: find the last good one if it is needed']
+ ],
+ changes:[
+  {id:'CHG-01',name:'Template revision',what:'Reword the prompt template that drafts the summary. No code changes.',cls:'nor',slots:['W1','W2','W3','W4'],panel:true},
+  {id:'CHG-02',name:'Forms update with index rebuild',what:'A coverage-form change arrives from the forms owner. The retrieval index is rebuilt over the new forms. Today this loads as a content update.',cls:'nor',slots:['W1','W2','W3','W4'],panel:true},
+  {id:'CHG-03',name:'Provider deprecation notice',what:'The model provider announces it will withdraw the model version now in use, on a date stated in the notice.',cls:'nor',slots:['PROV']},
+  {id:'CHG-04',name:'Credential rotation',what:'Rotate a service credential by a procedure that has run cleanly in test.',cls:'std',slots:['W1','W2','W3','W4']},
+  {id:'CHG-05',name:'claimHeader mapping',what:'Change how the assistant reads a field from the claim-header interface over the mainframe claims master.',cls:'nor',slots:['TRAIN']},
+  {id:'CHG-06',name:'Fix during an incident',what:'A fix for an active incident, ready now.',cls:'emg',slots:['NOW']},
+  {id:'CHG-07',name:'Template change, fourth Thursday',what:'A template change requested for the fourth Thursday.',cls:'nor',slots:['W4'],panel:true,month:true}
+ ],
+ msg:{
+  idle:'Choose a class and a placement.',
+  cnt:'Behavior comes from a bundle. A forms update, an index rebuild or a provider change alters what the system does without any code. That makes it a change, and it takes a class. First move: ask whether the outputs could differ afterward.',
+  w4:'The fourth Thursday is the second-last business day, inside the month-end close. Interface throughput is reduced and the batch window still runs, so a reading would be distorted. First move: check the calendar against the close.',
+  slotWrong:'That placement does not fit the change. First move: ask what the change touches, and when anyone could first see its effect.',
+  train:'Anything that touches the system of record rides the monthly release train. A Thursday window is not the route for it.',
+  trainNot:'The release train is for changes that touch the system of record. This one does not.',
+  incident:'An active incident cannot wait for a Thursday. An emergency change lets the team act now and review the decision afterward.',
+  provPlace:'The provider\'s date is fixed and does not move with our calendar. Holding lets it pass, and a Thursday slot alone gives no one the task. Give it an owner and a date before the provider\'s.',
+  holdNo:'Nothing prohibits this change in this period. Holding it lets the problem it addresses continue.',
+  holdYes:'It was requested for the fourth Thursday, and that Thursday is inside the month-end close. Hold it.',
+  passed:'This change was requested for the fourth Thursday. The question is whether that Thursday may take it.',
+  classWrong:{
+   std:'Standard is for a routine that has been tested and repeated. This change alters outputs, so it needs review and an agreed window.',
+   nor:'A tested routine does not need a full review and an agreed window. Standard fits it.',
+   emg:'Nothing is on fire. Emergency is for an active incident.',
+   pro:'Nothing prohibits this change in this period.',
+   emgNeeded:'This is the change that stops an active incident: an emergency change, reviewed afterward.'
+  },
+  ownerNone:'A provider\'s change still lands on our system. If no one owns the notice, no one migrates before the provider\'s date.',
+  ownerNeed:'Choose who owns the notice.',
+  panelIncomplete:'Choose the observer, the stop rule and the predecessor.',
+  observer:{
+   ops:'Platform operations covers business hours only. Nobody is on call at 20:00, and no adjuster traffic exists until Friday, so nothing can read.',
+   sup:'The supervisor sees what adjusters see, but has no authority to stop a change.',
+   none:'A dashboard is read by someone. Name who watches, from when, and with what authority to stop.'
+  },
+  stop:{
+   feel:'That is not a signal. A stop rule names a measured signal and the evidence it needs.',
+   cmp:'Complaints arrive late and unevenly. A stop rule names a measured signal and the evidence it needs.',
+   avail:'It names a real signal, but its reading arrives at the end of the business week, after the change has run for days.'
+  },
+  pred:{
+   part:'Restoring one part makes a combination nobody tested. Name a complete bundle.',
+   none:'If the stop rule fires, the responder needs a named target already. Name the complete bundle in force before this change.'
+  },
+  okNoteCit:'Note: citation validity needs at least 300 evaluated drafts to read, so a stop rule on 100 requests gives insufficient evidence and never a pass. The observer holds the change open until the minimum is met.',
+  okNoteLat:'Note: the share within 6.0 seconds reads at 100 requests. Citation validity, the signal a forms change threatens most, needs at least 300 evaluated drafts.',
+  okNotePred:'A predecessor named in advance is a starting point. Whether restoring it is right depends on whether the rules changed with the change.',
+  ok:{
+   'CHG-01':'Holds. The change is normal, lands in a Thursday window, and a named observer with authority to stop reads the first business-hours traffic.',
+   'CHG-02':'Holds. A forms update with an index rebuild is a change, not content. It carries an observer from the first business-hours traffic and a stop rule on a measured signal.',
+   'CHG-03':'Holds. The provider\'s date sets the deadline, and a named owner makes someone responsible for migrating before it.',
+   'CHG-04':'Holds. A tested, repeated routine is a standard change in a Thursday window.',
+   'CHG-05':'Holds. It touches the system of record, so it is a normal change and rides the monthly release train.',
+   'CHG-06':'Holds. An emergency change acts now and is reviewed afterward.',
+   'CHG-07':'Holds.',
+   'CHG-07held':'Holds. The change is normal in kind but cannot proceed in this period. The close window prohibits it, so the team holds it.',
+   'CHG-07free':'Holds. With the fourth Thursday outside the close, nothing prohibits it, and it is a normal change like any template change.'
+  }
+ },
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{idle:'Choose a class and a placement for every change, then check again.',some:'Part of the placement needs another look. Read the notes on each card and check again.',all:'Every change has a class, a place that fits it, and, where behavior can change, an observer and a stop rule. Moving the month moved one answer.'}
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function sel(id,label,opts){
+  const s=h('select',{id:id});
+  opts.forEach(function(o){s.appendChild(h('option',{value:o[0],text:o[1]}));});
+  return [h('label',{class:'sl','for':id,text:label}),s];
+}
+function shape(){return document.querySelector('input[name=shape]:checked').value;}
+function closeOn(){return shape()==='close';}
+
+$('#lead').textContent=COPY.lead;
+$('#how').textContent=COPY.how;
+$('#shapeA').textContent=COPY.shapeA;
+$('#shapeB').textContent=COPY.shapeB;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.hours.forEach(function(t){$('#hours').appendChild(h('li',{text:t}));});
+
+function renderCal(){
+  const c=$('#cal');c.textContent='';
+  COPY.cal(closeOn()).forEach(function(w){
+    c.appendChild(h('div',{class:'wk'+(w.c?' '+w.c:'')},[h('strong',{text:w.t}),w.d]));
+  });
+}
+
+COPY.changes.forEach(function(c){
+  const card=h('article',{class:'card',id:'card-'+c.id});
+  card.appendChild(h('h3',null,[h('span',{class:'id',text:c.id}),c.name]));
+  card.appendChild(h('p',{text:c.what}));
+  const left=h('div'),right=h('div');
+  sel('cls-'+c.id,'Class',COPY.cls).forEach(function(n){left.appendChild(n);});
+  sel('slot-'+c.id,'Placement',COPY.slot).forEach(function(n){right.appendChild(n);});
+  card.appendChild(h('div',{class:'cols'},[left,right]));
+  if(c.id==='CHG-03'){
+    const ob=h('div',{id:'ownbox-'+c.id,hidden:'hidden'});
+    sel('own-'+c.id,'Who owns the notice',COPY.owner).forEach(function(n){ob.appendChild(n);});
+    card.appendChild(ob);
+  }
+  if(c.panel){
+    const p=h('div',{class:'panel',id:'panel-'+c.id,hidden:'hidden'});
+    p.appendChild(h('h4',{text:'Who watches, on what traffic, and what stops it'}));
+    sel('obs-'+c.id,'Observer',COPY.obs).forEach(function(n){p.appendChild(n);});
+    sel('stp-'+c.id,'Stop rule',COPY.stop).forEach(function(n){p.appendChild(n);});
+    sel('prd-'+c.id,'Known-good predecessor',COPY.pred).forEach(function(n){p.appendChild(n);});
+    card.appendChild(p);
+  }
+  card.appendChild(h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  card.addEventListener('change',function(){
+    const v=state(c);
+    const isThu=['W1','W2','W3','W4'].indexOf(v.slot)>-1;
+    if(c.panel)$('#panel-'+c.id).hidden=!isThu;
+    if(c.id==='CHG-03')$('#ownbox-'+c.id).hidden=(v.slot!=='PROV');
+    clearCard(c.id);$('#summary').textContent='';
+  });
+});
+
+function val(id){const e=document.getElementById(id);return e?e.value:'';}
+function state(c){return {cls:val('cls-'+c.id),slot:val('slot-'+c.id),own:val('own-'+c.id),obs:val('obs-'+c.id),stp:val('stp-'+c.id),prd:val('prd-'+c.id)};}
+function clearCard(id){
+  document.getElementById('card-'+id).className='card';
+  const f=document.getElementById('fb-'+id);f.className='fb';f.textContent='';
+}
+
+/* The key. Returns {s,m} where m is an array of messages. */
+function evalChange(c,v,close){
+  const M=COPY.msg;
+  if(!v.cls||!v.slot)return {s:'idle',m:[M.idle]};
+  const thu=['W1','W2','W3','W4'];
+  const isThu=thu.indexOf(v.slot)>-1;
+  if(v.cls==='cnt')return {s:'bad',m:[M.cnt]};
+
+  /* CHG-07 depends on the month's shape */
+  if(c.id==='CHG-07'){
+    if(close){
+      if(v.slot==='HOLD'){
+        if(v.cls==='pro')return {s:'ok',m:[M.ok['CHG-07held']]};
+        return {s:'near',m:['Hold is right. The class that holds it is "prohibited this period": the change is normal in kind, but the close window prohibits it.']};
+      }
+      if(v.slot==='W4')return {s:'bad',m:[M.w4]};
+      return {s:'bad',m:[M.passed]};
+    }
+    if(v.slot==='HOLD')return {s:'bad',m:[M.holdNo]};
+    if(v.slot!=='W4')return {s:'bad',m:[M.passed]};
+    if(v.cls==='pro')return {s:'bad',m:[M.classWrong.pro]};
+    if(v.cls!=='nor')return {s:'near',m:[M.classWrong.std]};
+    return panelResult(c,v,M.ok['CHG-07free']);
+  }
+
+  /* slot rules for the others */
+  let slotOk=c.slots.indexOf(v.slot)>-1;
+  if(isThu&&v.slot==='W4'&&close&&slotOk)return {s:'bad',m:[M.w4]};
+  if(!slotOk){
+    if(c.id==='CHG-03'){
+      if(v.slot==='HOLD'||v.slot==='NOW'||v.slot==='TRAIN')return {s:'bad',m:[M.provPlace]};
+      return {s:'near',m:[M.provPlace]};
+    }
+    if(c.id==='CHG-05'&&isThu)return {s:'bad',m:[M.train]};
+    if(c.id==='CHG-06'&&isThu)return {s:'bad',m:[M.incident]};
+    if(v.slot==='TRAIN')return {s:'bad',m:[M.trainNot]};
+    if(v.slot==='HOLD')return {s:'bad',m:[M.holdNo]};
+    return {s:'bad',m:[M.slotWrong]};
+  }
+  /* class */
+  if(v.cls==='pro')return {s:'bad',m:[M.classWrong.pro]};
+  if(v.cls!==c.cls){
+    if(c.cls==='emg')return {s:'near',m:[M.classWrong.emgNeeded]};
+    if(c.cls==='std')return {s:'near',m:[M.classWrong.nor]};
+    if(v.cls==='emg')return {s:'near',m:[M.classWrong.emg]};
+    return {s:'near',m:[M.classWrong.std]};
+  }
+  if(c.id==='CHG-03'){
+    if(!v.own)return {s:'idle',m:[M.ownerNeed]};
+    if(v.own==='NONE')return {s:'bad',m:[M.ownerNone]};
+    return {s:'ok',m:[M.ok[c.id]]};
+  }
+  if(c.panel)return panelResult(c,v,M.ok[c.id]);
+  return {s:'ok',m:[M.ok[c.id]]};
+}
+
+function panelResult(c,v,okText){
+  const M=COPY.msg;
+  if(!v.obs||!v.stp||!v.prd)return {s:'idle',m:[M.panelIncomplete]};
+  const bad=[],near=[];
+  if(v.obs==='ops'||v.obs==='sup'||v.obs==='none')bad.push(M.observer[v.obs]);
+  if(v.stp==='feel'||v.stp==='cmp')bad.push(M.stop[v.stp]);
+  if(v.stp==='avail')near.push(M.stop.avail);
+  if(v.prd==='part'||v.prd==='none')bad.push(M.pred[v.prd]);
+  if(bad.length)return {s:'bad',m:bad.concat(near)};
+  if(near.length)return {s:'near',m:near};
+  const notes=[okText];
+  notes.push(v.stp==='cit'?M.okNoteCit:M.okNoteLat);
+  if(c.id==='CHG-02')notes.push(M.okNotePred);
+  return {s:'ok',m:notes};
+}
+
+function paint(c,res){
+  document.getElementById('card-'+c.id).className='card '+(res.s==='idle'?'':res.s);
+  const f=document.getElementById('fb-'+c.id);
+  f.className='fb';f.textContent='';
+  f.appendChild(h('span',{class:'chip '+res.s,text:COPY.chip[res.s]}));
+  f.appendChild(document.createTextNode(res.m.join(' ')));
+}
+
+$('#check').addEventListener('click',function(){
+  let allOk=true,anyIdle=false;
+  COPY.changes.forEach(function(c){
+    const r=evalChange(c,state(c),closeOn());
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')allOk=false;
+    paint(c,r);
+  });
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+document.querySelectorAll('input[name=shape]').forEach(function(r){
+  r.addEventListener('change',function(){
+    renderCal();
+    COPY.changes.forEach(function(c){clearCard(c.id);});
+    $('#summary').textContent='';
+  });
+});
+renderCal();
+})();
+</script>
+</body>
+</html>

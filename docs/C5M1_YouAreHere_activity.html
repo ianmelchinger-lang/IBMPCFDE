@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every reading is green</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f1a2e;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--tint:#f1ecff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1d8f}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:#fff;color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+.qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.gives,.leaves{margin:.25rem 0}
+.gives strong,.leaves strong{font-weight:600}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+#reveal:focus{outline:none}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--tint)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.qrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker" id="kicker"></p>
+<h1>Every reading is green</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-sit">
+<h2 id="h-sit">What you know</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-read">
+<h2 id="h-read">Commit to a reading</h2>
+<p>Choose the move you would make first. Then say which of the three open questions it will settle. Your answer locks before anything is shown.</p>
+<form id="form" novalidate>
+<fieldset id="moves"><legend>Your first move</legend></fieldset>
+<fieldset id="expect"><legend>The three open questions: which do you expect your move to settle?</legend>
+<p class="hint">Tick any. Leave all unticked if you expect it to settle none.</p></fieldset>
+<button type="submit" class="btn" id="lock" disabled>Lock my reading</button>
+</form>
+</section>
+
+<section id="reveal" hidden aria-labelledby="h-rev" tabindex="-1">
+<h2 id="h-rev">What each move settles</h2>
+<div id="revealBody"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy lives in this block. */
+const COPY={
+ kicker:'A fictional case: the Sample Enterprise',
+ lead:`You are the enterprise AI deployment engineer, embedded with the Sample Enterprise's insurance subsidiary. The coverage-determination assistant has been live on one product line for a quarter. This is what you know today.`,
+ facts:[
+  `The assistant drafts about ${fmt(640)} coverage determinations a week on one North American product line. A determination is the insurer's decision on a claim. An adjuster approves each draft before it binds, and each letter must cite the policy provision it relies on.`,
+  `Platform operations reports the pilot healthy. The availability page has not fired. The p95 latency, the time within which 95 of every 100 drafts return, is ${fmt(4.1,1)} seconds against an objective of ${fmt(6,1)}.`,
+  `The claims desk supervisor reports something else. Adjusters see drafts that fail, come back empty, or slow past six seconds on certain days each month.`,
+  `Four monitors were named at deployment: latency, citation validity, input drift and a sampled quality check. None has a threshold, the level at which a reading means someone must act.`,
+  `After the last coverage-form change, citation validity fell from ${fmt(96.8,1)}% to ${fmt(91.2,1)}%. Citation validity is the share of drafts that cite a provision in force on the loss date. Nobody could say whether the fall was a breach. No level had been called unacceptable, and no baseline from before deployment exists.`,
+  `The claims operations director wants the assistant in every region by year end. The AI platform owner proposes switching on every available monitor at its defaults. Platform operations proposes paging on all four.`
+ ],
+ questions:[
+  {id:'healthy',short:'what a healthy draft is',text:`What is a healthy draft, from the adjuster's side?`},
+  {id:'where',short:'where failures show',text:'Where would each kind of failure first leave a record?'},
+  {id:'act',short:'what reading means act',text:'What reading should mean "act," and what should happen when readings are missing?'}
+ ],
+ moves:[
+  {id:'m1',name:'Switch on every available monitor at its defaults',desc:`Turn them all on and let the platform's own settings decide.`,
+   gives:'More readings, which is what the four monitors were missing.',
+   leaves:'A default is set for a typical system, not this one. It says nothing about what a healthy draft is here, where a failure would show, or what level means act. A monitor that receives no data can look the same as a healthy one.',
+   st:['open','open','open']},
+  {id:'m2',name:'Page the on-call team on all four monitors',desc:'Send an alert whenever any monitor moves.',
+   gives:'An alert whenever a monitor moves.',
+   leaves:'A page needs a boundary that separates ordinary variation from harm. Without one it fires on noise or never fires, and either way people learn to ignore it. It also leaves open what healthy means and where a failure shows.',
+   st:['open','open','open']},
+  {id:'m3',name:'Ask the claims desk supervisor to log every failed, empty or slow draft',desc:'Collect what adjusters see, with dates.',
+   gives:`The adjusters' experience, in their own terms.`,
+   leaves:'It shows what a bad draft feels like, and so settles part of what healthy means. It does not show where each failure first leaves a record, and it sets no count of complaints that means act.',
+   st:['partly','open','open']},
+  {id:'m4',name:'Reset the citation alert to its steady-state level',desc:`Alert whenever citation validity falls below ${fmt(96.8,1)}%, where it used to sit.`,
+   gives:'A boundary, anchored to the data you already hold.',
+   leaves:`Weekly readings before the change ranged from ${fmt(96.3,1)}% to ${fmt(97.2,1)}%, so a boundary at the average sits inside ordinary variation and can fire on normal weeks. It does not say how many wrong drafts a week the client cannot accept, how long to watch, or what to do in a week with no readings.`,
+   st:['open','open','partly']},
+  {id:'m5',name:'Have a senior adjuster review a sample of recent drafts',desc:'Check by hand whether the drafts are right.',
+   gives:'A direct look at whether drafts are right, by someone who knows the work.',
+   leaves:'It settles part of what healthy means for the drafts reviewed. It does not show where an empty or failed draft would leave a record, and it names no number of wrong drafts that means act.',
+   st:['partly','open','open']},
+  {id:'m6',name:'Add more scheduled test calls to the availability page',desc:'Check every minute that the service answers.',
+   gives:'A reading every minute that the service is up.',
+   leaves:'A test call skips sign-in and retrieval. It shows that the service is reachable, not that a real adjuster receives a right draft. All three questions stay open.',
+   st:['open','open','open']}
+ ],
+ stateLabel:{open:'Open',partly:'Settled in part'},
+ close1:'Each of these moves is reasonable work, and each runs into the same three questions. Started before those questions are answered, each produces readings and settles little.',
+ close2:`What has to be in place first is a specification of signals and thresholds: a statement of what a healthy draft is from the adjuster's side, the point where each failure would first leave a record, a reference each quality reading is held against, and a boundary that means act. Specifying them is the capability that makes it possible to scope any monitor, page or owner.`
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+let committed=null;   /* recorded at lock, before anything is revealed */
+
+$('#kicker').textContent=COPY.kicker;
+$('#lead').textContent=COPY.lead;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+
+COPY.moves.forEach(function(m){
+  const inp=h('input',{type:'radio',name:'move',value:m.id});
+  const lab=h('label',{class:'opt'},[inp,h('span',null,[h('strong',{text:m.name}),h('br'),h('span',{class:'d',text:m.desc})])]);
+  $('#moves').appendChild(lab);
+});
+COPY.questions.forEach(function(q){
+  const inp=h('input',{type:'checkbox',name:'expect',value:q.id});
+  $('#expect').appendChild(h('label',{class:'opt'},[inp,h('span',{text:q.text})]));
+});
+
+const form=$('#form');
+const lockBtn=$('#lock');
+form.addEventListener('change',function(){
+  if(committed)return;
+  lockBtn.disabled=!document.querySelector('input[name=move]:checked');
+});
+
+function setLocked(state){
+  document.querySelectorAll('#form input').forEach(function(i){i.disabled=state;});
+  lockBtn.disabled=true;
+}
+
+function expectationText(m,expects){
+  const out=[];
+  const picked=COPY.questions.filter(function(q){return expects.indexOf(q.id)>-1;});
+  if(!picked.length){
+    out.push('You expected it to settle none of the three questions.');
+  }else{
+    picked.forEach(function(q){
+      const i=COPY.questions.indexOf(q);
+      out.push(m.st[i]==='open'
+        ? `You expected it to settle "${q.short}". It leaves that question open.`
+        : `You expected it to settle "${q.short}". It settles that question only in part.`);
+    });
+  }
+  const partlyIdx=m.st.indexOf('partly');
+  if(partlyIdx===-1){out.push('In fact it leaves all three open.');}
+  else{out.push(`In fact it settles "${COPY.questions[partlyIdx].short}" in part and leaves the other two open.`);}
+  return out.join(' ');
+}
+
+function moveCard(m,mine){
+  const card=h('article',{class:'card'+(mine?' mine':'')});
+  if(mine)card.appendChild(h('span',{class:'tag',text:'Your move'}));
+  card.appendChild(h('h3',{text:m.name}));
+  card.appendChild(h('p',{class:'gives'},[h('strong',{text:'What it gives you: '}),m.gives]));
+  card.appendChild(h('p',{class:'leaves'},[h('strong',{text:'What it leaves open: '}),m.leaves]));
+  const row=h('div',{class:'qrow'});
+  COPY.questions.forEach(function(q,i){
+    row.appendChild(h('div',{class:'q'},[
+      h('span',{class:'qname',text:q.text}),
+      h('span',{class:'chip '+m.st[i],text:COPY.stateLabel[m.st[i]]})
+    ]));
+  });
+  card.appendChild(row);
+  return card;
+}
+
+function renderReveal(){
+  const body=$('#revealBody');
+  body.textContent='';
+  const mine=COPY.moves.filter(function(m){return m.id===committed.move;})[0];
+  body.appendChild(h('p',null,[h('strong',{text:'You chose: '}),mine.name+'.']));
+  body.appendChild(h('p',{text:expectationText(mine,committed.expects)}));
+  body.appendChild(moveCard(mine,true));
+  body.appendChild(h('p',{class:'hint',text:'The other five moves, against the same three questions.'}));
+  COPY.moves.forEach(function(m){if(m!==mine)body.appendChild(moveCard(m,false));});
+  body.appendChild(h('div',{class:'close'},[h('p',{text:COPY.close1}),h('p',{text:COPY.close2})]));
+  const again=h('button',{type:'button',class:'btn secondary',id:'again',text:'Start again'});
+  again.addEventListener('click',reset);
+  body.appendChild(h('p',null,[again]));
+}
+
+form.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(committed)return;
+  const mv=document.querySelector('input[name=move]:checked');
+  if(!mv)return;
+  committed={
+    move:mv.value,
+    expects:Array.prototype.map.call(document.querySelectorAll('input[name=expect]:checked'),function(x){return x.value;})
+  };
+  setLocked(true);
+  renderReveal();
+  const box=$('#reveal');
+  box.hidden=false;
+  box.focus();
+});
+
+function reset(){
+  committed=null;
+  document.querySelectorAll('#form input').forEach(function(i){i.checked=false;i.disabled=false;});
+  lockBtn.disabled=true;
+  $('#revealBody').textContent='';
+  $('#reveal').hidden=true;
+  const first=document.querySelector('input[name=move]');
+  if(first)first.focus();
+}
+})();
+</script>
+</body>
+</html>

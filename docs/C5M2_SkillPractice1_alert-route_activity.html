@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give every alert a route</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b1f27;--muted:#555a61;--gray:#73777D;--tint:#f4f0ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul,ol.plain{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--accent-soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+fieldset{border:1px solid var(--accent-soft);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary,.btn.small{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label.sl{display:block;font-size:.88rem;font-weight:600;color:var(--muted);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;min-height:2.6rem;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff;color:var(--ink)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.id{display:inline-block;font-size:.78rem;font-weight:700;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:.05rem .45rem;margin-right:.45rem}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--accent-soft);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--tint);font-weight:600}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.cols{display:grid;grid-template-columns:1fr 1.35fr;gap:0 14px}
+.today{background:var(--tint);border-radius:8px;padding:.45rem .65rem;margin:.4rem 0;font-size:.92rem}
+.flag{margin-top:.55rem}
+.probe li{margin:.5rem 0}
+.probe .who{font-weight:600}
+@media (max-width:480px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Give every alert a route</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-cards">
+<h2 id="h-cards">Eight alerts</h2>
+<p id="how"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my routes</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="probeBox" hidden aria-labelledby="h-probe">
+<h2 id="h-probe">Where your routes land</h2>
+<fieldset><legend>Pick a moment, then read what each of your routes does</legend>
+<label class="opt"><input type="radio" name="when" value="sat" checked><span>Saturday, 03:00</span></label>
+<label class="opt"><input type="radio" name="when" value="wed"><span>Wednesday, 10:00</span></label>
+</fieldset>
+<ul class="probe" id="probe"></ul>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`When a threshold is crossed, a response happens only if someone receives the breach, can act on it, and has a named person to hand it to. Give each of the eight alerts below a route, then read where your routes land at an hour when nobody is watching.`,
+ terms:[
+  ['Route','What happens when a threshold is crossed: a disposition, a receiver, a due time, and where it goes if nobody acts.'],
+  ['Page','An immediate interruption of a person. It needs someone covering that hour.'],
+  ['Ticket','A task with a named receiver and a date by which a decision is owed.'],
+  ['Review','A dated, scheduled meeting where a named reviewer decides.']
+ ],
+ how:`Each alert reads over its own window, so each can be answered only once its reading exists. Business hours are Monday to Friday, 08:00 to 18:00, US Central. The acknowledgement target for the health route is set for this service at ${fmt(15)} minutes. Flag any route that today has no owner, or no cover.`,
+ disp:[
+  ['','Choose'],
+  ['page','Page now'],
+  ['tk1','Ticket, decision due within one business day'],
+  ['tkR','Ticket, decision due at a named, dated review'],
+  ['rv','Scheduled review, dated'],
+  ['tk0','Ticket, no due date']
+ ],
+ recv:[
+  ['','Choose'],
+  ['R08','Site reliability engineer (ROLE-08)'],
+  ['R04','AI platform owner (ROLE-04)'],
+  ['R02','Claims desk supervisor (ROLE-02)'],
+  ['R10','Data steward (ROLE-10)'],
+  ['R07','Model risk and AI governance lead (ROLE-07)'],
+  ['CH','The shared channel'],
+  ['TEAM','Platform operations, as a team']
+ ],
+ esc:[
+  ['','Choose'],
+  ['R04','AI platform owner (ROLE-04)'],
+  ['R07','Model risk and AI governance lead (ROLE-07)'],
+  ['R02','Claims desk supervisor (ROLE-02)'],
+  ['NONE','No one: it waits for the next business day'],
+  ['CH','The shared channel']
+ ],
+ tell:[
+  ['t0','No one else'],
+  ['t02','Claims desk supervisor (ROLE-02)'],
+  ['t10','Data steward (ROLE-10)'],
+  ['t0210','Claims desk supervisor and data steward']
+ ],
+ roleName:{R08:'the site reliability engineer',R04:'the AI platform owner',R02:'the claims desk supervisor',R10:'the data steward',R07:'the model risk and AI governance lead'},
+ alerts:[
+  {id:'ALR-01',name:'Health route',what:'A scheduled test call to the health route fails.',reads:'within minutes',today:'Pages platform operations in business hours. No secondary.',
+   key:{disp:['page'],recv:'R08',esc:'R04',flag:true}},
+  {id:'ALR-02',name:'Speed',what:`Fewer than ${fmt(95)}% of a business day's requests return a draft within ${fmt(6,1)} seconds. Failures count as slow.`,reads:'at the end of each business day, over at least 100 requests',today:'Queued to platform operations, business hours.',
+   key:{disp:['tk1','tkR'],soft:['rv'],recv:'R08',flag:false}},
+  {id:'ALR-03',name:'Availability',what:`Availability falls below ${fmt(99.5,1)}% of eligible requests over a business week.`,reads:'at the end of each business week, over at least 300 requests',today:'Queued to platform operations, business hours.',
+   key:{disp:['tk1','tkR','rv'],recv:'R04',flag:false}},
+  {id:'ALR-04',name:'Citation validity',what:`Fewer than ${fmt(95,1)}% of the week's evaluated drafts cite a provision still in force. Adjusters approve every one of those drafts.`,reads:'once a week, over at least 300 evaluated drafts',today:'Posts to a shared channel. The owner field is blank.',
+   key:{disp:['tk1'],soft:['tkR'],recv:'R04',tell:['t0210'],flag:true}},
+  {id:'ALR-05',name:'Payload gap',what:`Recorded payloads fall below ${fmt(90)}% of the day's gateway requests, so the quality monitors may be reading only part of the traffic.`,reads:'once a day',today:'Queued to platform operations, business hours.',
+   key:{disp:['tk1','tkR'],soft:['rv'],recv:'R08',flag:false}},
+  {id:'ALR-06',name:'Quality sample',what:`Fewer than ${fmt(93,1)}% of sampled drafts are judged acceptable over a rolling four weeks.`,reads:'once a week, on a rolling window of at least 200 sampled drafts',today:'Posts to a shared channel. The owner field is blank.',
+   key:{disp:['tk1','tkR','rv'],recv:'R04',tell:['t02','t0210'],flag:true}},
+  {id:'ALR-07',name:'Input drift',what:'The inputs drift past the boundary in the threshold record, away from the cases the system was tested on.',reads:'once a week, over at least 300 requests',today:'Posts to a shared channel. The owner field is blank.',
+   key:{disp:['tk1','tkR','rv'],recv:'R04',flag:true}},
+  {id:'ALR-08',name:'Insufficient evidence',what:'A window holds fewer observations than its minimum, so no reading exists.',reads:'whenever a window falls short of its minimum',today:'Posts to a shared channel. The owner field is blank.',
+   key:{disp:['tk1','tkR'],recv:'R04',flag:true}}
+ ],
+ hasTell:['ALR-04','ALR-06','ALR-07'],
+ msg:{
+  idle:'Choose a route and a receiver.',
+  pageNo:function(a){return `A page needs a signal that reads quickly. This one reads ${a.reads}, so a page would have nothing to say until then. First move: ask when the first reading can exist.`;},
+  pageNeeded:'A stopped health route is visible within minutes, and the availability objective runs in business hours, so a ticket would wait while users are blocked. First move: ask how soon this signal can tell you something.',
+  noDate:'A ticket with no due date leaves every reader free to assume someone else will decide. First move: name the date by which a decision is owed.',
+  needTicket:'This must be a ticket someone has to close. First move: ask whether the alert asks for a decision or only a discussion.',
+  needTicket08:'Missing evidence is never a pass, and it is not a topic for a meeting. It is a gap someone must close, which makes it a ticket. First move: ask who can restore the evidence.',
+  nearTicket:'Right shape, wrong deadline. Adjusters approve drafts every business day, so the decision is owed within one business day, not at a later review.',
+  slowDaily:'A review is too slow for a signal that reads every day. A ticket gets a decision on the day the reading exists.',
+  chan:'A channel cannot acknowledge or escalate, and every reader may assume a colleague has it. Name a role.',
+  team:'A team name cannot acknowledge. Name the role that receives it.',
+  recvWrong:'The receiver follows authority to act. First move: ask who could change the cause of this signal, or decide what to do about it.',
+  tellMissing:'The route is right, but someone downstream must change what they do. Add who else is told.',
+  escWrong:'If the first receiver does not acknowledge, the page must go to someone with authority over the deployment. Check the escalation.',
+  flagMissing:'Today this route has no owner or no cover. Flag it.',
+  flagExtra:'Today this route has a receiver and cover in business hours. It does not need a flag.',
+  ok:'Holds.'
+ },
+ flagLabel:'Flag: today this route has no owner, or no cover',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{idle:'Choose a route and a receiver for every alert, then check again.',some:'Part of the routing needs another look. Read the notes on each card and check again.',all:'Every route has a disposition, a receiver, a deadline where one is owed, and honest flags. The page is the only interruption.'},
+ probe:{
+  page:{sat:function(r,esc){
+     if(r==='R08')return 'Nobody is on call. Platform operations covers Monday to Friday, 08:00 to 18:00, so the page waits until Monday morning.';
+     if(r==='CH')return 'The page lands in a channel that nobody is assigned to read.';
+     if(r==='TEAM')return 'No individual acknowledges it. Each reader may assume a colleague has it.';
+     return 'Nothing records that this role is on call at this hour, so the page may go unanswered.';},
+   wed:function(r,esc,roles,escL){
+     if(r==='R08')return 'The site reliability engineer receives it inside business hours, acknowledges within '+fmt(15)+' minutes, and if not, it goes to '+escL+'.';
+     if(r==='CH')return 'The page lands in a channel that nobody is assigned to read.';
+     if(r==='TEAM')return 'No individual acknowledges it. Each reader may assume a colleague has it.';
+     return 'It reaches '+roles[r]+', but nothing records an acknowledgement target or an escalation for this role.';}},
+  ticket:{sat:function(r,roles,dueL){
+     if(r==='CH')return 'It posts to a channel with no owner. Nobody is assigned to read it.';
+     if(r==='TEAM')return 'No individual owns it. Each reader may assume a colleague has it.';
+     return 'A ticket wakes no one. It waits in the queue of '+roles[r]+'. Its decision is due '+dueL+'.';},
+   wed:function(r,roles,dueL){
+     if(r==='CH')return 'It posts to a channel with no owner. Nobody is assigned to read it.';
+     if(r==='TEAM')return 'No individual owns it. Each reader may assume a colleague has it.';
+     return 'It is open in the queue of '+roles[r]+'. Its decision is due '+dueL+'.';}}
+ },
+ dueLabel:{tk1:'within one business day of the reading',tkR:'at the named, dated review',rv:'at the dated review',tk0:'whenever someone gets to it'},
+ escLabel:{R04:'the AI platform owner',R07:'the model risk and AI governance lead',R02:'the claims desk supervisor',NONE:'no one, so it waits for the next business day',CH:'a channel with no owner','':'no one named'}
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function sel(id,label,opts){
+  const s=h('select',{id:id});
+  opts.forEach(function(o){s.appendChild(h('option',{value:o[0],text:o[1]}));});
+  return [h('label',{class:'sl','for':id,text:label}),s];
+}
+
+$('#lead').textContent=COPY.lead;
+$('#how').textContent=COPY.how;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+
+/* Build the cards */
+COPY.alerts.forEach(function(a){
+  const card=h('article',{class:'card',id:'card-'+a.id});
+  card.appendChild(h('h3',null,[h('span',{class:'id',text:a.id}),a.name]));
+  card.appendChild(h('p',{text:a.what}));
+  card.appendChild(h('p',{class:'hint',text:'Reads '+a.reads+'.'}));
+  card.appendChild(h('div',{class:'today'},[h('strong',{text:'Today: '}),a.today]));
+  const left=h('div'),right=h('div');
+  sel('disp-'+a.id,'Route and due date',COPY.disp).forEach(function(n){left.appendChild(n);});
+  sel('recv-'+a.id,'Receiver',COPY.recv).forEach(function(n){right.appendChild(n);});
+  const cols=h('div',{class:'cols'},[left,right]);
+  card.appendChild(cols);
+  const escBox=h('div',{id:'escbox-'+a.id,hidden:'hidden'});
+  sel('esc-'+a.id,'If the page is not acknowledged, escalate to',COPY.esc).forEach(function(n){escBox.appendChild(n);});
+  card.appendChild(escBox);
+  if(COPY.hasTell.indexOf(a.id)>-1){
+    const tb=h('div');
+    sel('tell-'+a.id,'Also tell, because they must change what they do',COPY.tell).forEach(function(n){tb.appendChild(n);});
+    card.appendChild(tb);
+  }
+  const cb=h('input',{type:'checkbox',id:'flag-'+a.id});
+  card.appendChild(h('label',{class:'opt flag','for':'flag-'+a.id},[cb,h('span',{text:COPY.flagLabel})]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+a.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  card.addEventListener('change',function(e){
+    if(e.target.id==='disp-'+a.id){$('#escbox-'+a.id).hidden=(e.target.value!=='page');}
+    clearCard(a.id);
+    $('#summary').textContent='';
+    if(!$('#probeBox').hidden)renderProbe();
+  });
+});
+
+function val(id){const e=document.getElementById(id);return e?e.value:'';}
+function state(a){
+  return {disp:val('disp-'+a.id),recv:val('recv-'+a.id),esc:val('esc-'+a.id),tell:val('tell-'+a.id)||'t0',flag:document.getElementById('flag-'+a.id).checked};
+}
+function clearCard(id){
+  const c=document.getElementById('card-'+id);c.className='card';
+  const f=document.getElementById('fb-'+id);f.className='fb';f.textContent='';
+}
+
+/* The key. Returns {s:'ok'|'near'|'bad'|'idle', m:[messages]} */
+function evalAlert(a,v){
+  const k=a.key,M=COPY.msg;
+  if(!v.disp||!v.recv)return {s:'idle',m:[M.idle]};
+  /* disposition */
+  if(a.id==='ALR-01'){
+    if(v.disp!=='page')return {s:'bad',m:[M.pageNeeded]};
+  }else{
+    if(v.disp==='page')return {s:'bad',m:[M.pageNo(a)]};
+    if(v.disp==='tk0')return {s:'bad',m:[M.noDate]};
+    if(a.id==='ALR-04'&&v.disp==='rv')return {s:'bad',m:[M.needTicket]};
+    if(a.id==='ALR-08'&&v.disp==='rv')return {s:'bad',m:[M.needTicket08]};
+  }
+  /* receiver */
+  if(v.recv!==k.recv){
+    if(v.recv==='CH')return {s:'bad',m:[M.chan]};
+    if(v.recv==='TEAM')return {s:'bad',m:[M.team]};
+    return {s:'bad',m:[M.recvWrong]};
+  }
+  /* secondary elements: deadline shape, tell, escalation, flag */
+  const notes=[];
+  if(k.soft&&k.soft.indexOf(v.disp)>-1){
+    notes.push(a.id==='ALR-04'?M.nearTicket:M.slowDaily);
+  }
+  if(k.tell){
+    if(k.tell.indexOf(v.tell)===-1)notes.push(M.tellMissing);
+  }
+  if(a.id==='ALR-01'&&v.esc!==k.esc)notes.push(M.escWrong);
+  if(v.flag!==k.flag)notes.push(k.flag?M.flagMissing:M.flagExtra);
+  if(notes.length)return {s:'near',m:notes};
+  return {s:'ok',m:[M.ok]};
+}
+
+function paint(a,res){
+  const c=document.getElementById('card-'+a.id);
+  c.className='card '+(res.s==='idle'?'':res.s);
+  const f=document.getElementById('fb-'+a.id);
+  f.className='fb';f.textContent='';
+  f.appendChild(h('span',{class:'chip '+res.s,text:COPY.chip[res.s]}));
+  f.appendChild(document.createTextNode(res.m.join(' ')));
+}
+
+function dueText(v){return COPY.dueLabel[v];}
+
+function renderProbe(){
+  const when=document.querySelector('input[name=when]:checked').value;
+  const ul=$('#probe');ul.textContent='';
+  COPY.alerts.forEach(function(a){
+    const v=state(a);
+    let line;
+    if(!v.disp||!v.recv){line='Choose a route and a receiver for this alert to see where it lands.';}
+    else if(v.disp==='page'){line=when==='sat'?COPY.probe.page.sat(v.recv,v.esc):COPY.probe.page.wed(v.recv,v.esc,COPY.roleName,COPY.escLabel[v.esc]);}
+    else{
+      const due=dueText(v.disp);
+      line=when==='sat'?COPY.probe.ticket.sat(v.recv,COPY.roleName,due):COPY.probe.ticket.wed(v.recv,COPY.roleName,due);
+    }
+    ul.appendChild(h('li',null,[h('span',{class:'who',text:a.id+' '+a.name+'. '}),line]));
+  });
+}
+
+$('#check').addEventListener('click',function(){
+  let allOk=true,anyIdle=false;
+  COPY.alerts.forEach(function(a){
+    const r=evalAlert(a,state(a));
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')allOk=false;
+    paint(a,r);
+  });
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+  $('#probeBox').hidden=false;
+  renderProbe();
+});
+document.querySelectorAll('input[name=when]').forEach(function(r){r.addEventListener('change',renderProbe);});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the recovery, and test the target</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b1f27;--muted:#555a61;--gray:#73777D;--tint:#f4f0ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul,ol.plain{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--accent-soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+fieldset{border:1px solid var(--accent-soft);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary,.btn.small{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label.sl{display:block;font-size:.88rem;font-weight:600;color:var(--muted);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;min-height:2.6rem;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff;color:var(--ink)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.id{display:inline-block;font-size:.78rem;font-weight:700;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:.05rem .45rem;margin-right:.45rem}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--accent-soft);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--tint);font-weight:600}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.facts li{margin:.3rem 0}
+.tblwrap{overflow-x:auto}
+@media (max-width:480px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Choose the recovery, and test the target</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-rec">
+<h2 id="h-rec">Who may authorize each recovery</h2>
+<div class="tblwrap"><table id="rcv"></table></div>
+</section>
+
+<section aria-labelledby="h-bun">
+<h2 id="h-bun">Two bundles of versions</h2>
+<div class="tblwrap"><table id="bundle"></table></div>
+<p class="hint" id="bundleNote"></p>
+</section>
+
+<section aria-labelledby="h-sc">
+<h2 id="h-sc">Three failures</h2>
+<fieldset><legend>One assumption in the second failure</legend>
+<label class="opt"><input type="radio" name="iso" value="yes" checked><span id="isoA"></span></label>
+<label class="opt"><input type="radio" name="iso" value="no"><span id="isoB"></span></label>
+</fieldset>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my recoveries</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`When a deployment fails, the instinct is to go back to the version that worked. Going back restores service only if the target is a complete set of versions that was tested together, and is still correct under the rules in force today. Otherwise the safe recoveries are to restrict the work or to suspend it. For each failure, choose the recovery and the authority.`,
+ terms:[
+  ['Known-good state','A complete set of versioned parts, validated together, still correct under the conditions now in force.'],
+  ['Rollback','Redeploying an earlier known-good state.'],
+  ['Restriction','Withholding output for an identified group of requests while the rest continues.'],
+  ['Suspension','Withholding all output and returning the work to the manual process.']
+ ],
+ rcvHead:['Recovery','Who authorizes it','Who acts or is told'],
+ rcv:[
+  ['Rollback','AI platform owner (ROLE-04)','Site reliability engineer, platform operations (ROLE-08), executes'],
+  ['Restriction','AI platform owner (ROLE-04)','Claims desk supervisor (ROLE-02) is informed'],
+  ['Suspension','Claims operations director (ROLE-01), on the platform owner\'s recommendation','The work returns to the manual process']
+ ],
+ bundleHead:['Part','Earlier bundle (REL-02)','Current bundle (REL-01)'],
+ bundle:[
+  ['Foundation model','MODEL-01','MODEL-01'],
+  ['Prompt template','Version 6','Version 7'],
+  ['Retrieval index over the coverage rules','B-14','B-14'],
+  ['Connections','The five deployment connections','The five deployment connections'],
+  ['Runtime specification','S1','S2'],
+  ['Thresholds','The threshold record','The threshold record'],
+  ['Status','Validated together, before the last coverage-form change','Released on a Thursday']
+ ],
+ bundleNote:'Each part is restored by its own procedure. Confirm in the client\'s environment before relying on any single action to bring them all back at once.',
+ isoA:'The claims under the changed forms can be listed, because each draft records the form version it cites.',
+ isoB:'The claims under the changed forms cannot be listed, because drafts do not record the form version they cite.',
+ opts:[
+  ['','Choose'],
+  ['full','Roll back to the whole earlier bundle (REL-02)'],
+  ['tmpl','Roll back the template only, to version 6'],
+  ['idx','Roll back the index only, to B-14'],
+  ['restr','Restrict: withhold drafts for an identified group of claims, and let the rest continue'],
+  ['susp','Suspend: withhold all drafts and return the work to the manual process'],
+  ['keep','Keep running and wait for the next reading']
+ ],
+ auth:[
+  ['','Choose'],
+  ['R04','AI platform owner (ROLE-04)'],
+  ['R08','Site reliability engineer, platform operations (ROLE-08)'],
+  ['R02','Claims desk supervisor (ROLE-02)'],
+  ['R01','Claims operations director (ROLE-01), on the platform owner\'s recommendation'],
+  ['R07','Model risk and AI governance lead (ROLE-07)']
+ ],
+ told:[
+  ['','Choose'],
+  ['t02','Claims desk supervisor (ROLE-02)'],
+  ['tnone','No one: the restriction is internal'],
+  ['t07','Model risk and AI governance lead (ROLE-07) only']
+ ],
+ scn:[
+  {id:'SCN-01',name:'A regression after a release',
+   facts:function(){return [
+    `The current bundle went live on a Thursday. On Friday, ${fmt(88)}% of ${fmt(130)} requests returned within ${fmt(6,1)} seconds against a threshold of ${fmt(95)}% for a business day, and ${fmt(9)} drafts came back empty.`,
+    'Every kind of claim is affected. The earlier bundle is still available, and the coverage rules have not changed since it was validated.'];}},
+  {id:'SCN-02',name:'A decline after the index is rebuilt',
+   facts:function(iso){return [
+    'The coverage forms changed and the index was rebuilt as B-15. Citation validity has fallen below its threshold. Drafts for claims that fall under the changed forms cite provisions no longer in force.',
+    'The earlier index, B-14, lists the superseded forms as if they were in force.',
+    iso?'Claims under the changed forms can be listed, because each draft records the form version it cites.':'Claims under the changed forms cannot be listed, because drafts do not record the form version they cite. Nothing marks which claims are affected.'];}},
+  {id:'SCN-03',name:'A decline after a provider update',
+   facts:function(){return [
+    'The model provider updated the model. Quality has fallen across the weekly sample, in every kind of claim.',
+    'The earlier model version has been withdrawn by the provider and cannot be redeployed. No kind of claim stands apart from the decline.'];}}
+ ],
+ msg:{
+  idle:'Choose a recovery and an authority.',
+  s1:{
+   tmpl:'Restoring one part makes a combination nobody tested. Version 6 of the template was validated with the earlier runtime, not the current one. Roll back a bundle, not a part. First move: list the parts and ask which set was tested together.',
+   idx:'The index did not change in this release, so restoring it cannot reverse the regression, and one part restored alone is untested. First move: ask which parts changed.',
+   restr:'The failure touches every kind of claim, so there is no identified group to restrict. A complete, still-correct earlier bundle exists, which makes rollback the lighter recovery.',
+   susp:'Suspension withholds all work. A complete earlier bundle exists, was validated together, and the rules have not changed since, so rollback restores service with less loss.',
+   keep:'The reading breached its threshold on enough evidence. Waiting leaves a known regression in front of adjusters.'},
+  s2:{
+   full:'The earlier bundle was good when it was validated, but it contains index B-14, which lists the superseded forms as if they were in force. Rollback reverses the team\'s change, not the world\'s. First move: ask whether the target is still correct under today\'s rules.',
+   tmpl:'The template did not cause this, and one part restored alone is untested.',
+   idx:'Index B-14 lists the superseded forms as if they were in force, so restoring it brings back answers that are no longer right.',
+   keepRestr:'A restriction needs a group you can identify. Here nothing marks which claims are affected, so a restriction cannot be applied. First move: ask whether the affected requests can be identified.',
+   keep:'Citation validity is below its threshold, and adjusters are approving binding letters. Waiting leaves them exposed.',
+   suspNear:'Suspension would stop the harm, but it also withholds drafts for claims the changed forms do not touch. Restriction fails only if the affected claims cannot be identified, and here they can. First move: ask what would make restriction fail.'},
+  s3:{
+   full:'The earlier model version has been withdrawn, so no complete earlier bundle exists to restore.',
+   tmpl:'No earlier bundle exists, and one part restored alone is untested.',
+   idx:'No earlier bundle exists, and the index is not what changed.',
+   restr:'A restriction needs an identified group. The decline spans every kind of claim, so no group contains the failure.',
+   keep:'Quality has fallen across the sample and binding letters are still being approved. Waiting is not a recovery.'},
+  authNear:{
+   full:'Rollback is authorized by the AI platform owner and executed by the site reliability engineer.',
+   restr:'A restriction is authorized by the AI platform owner.',
+   susp:'Suspension returns the work to the manual process, so the claims operations director decides, on the platform owner\'s recommendation.'},
+  toldNear:'A restriction changes what the claims desk must do. The claims desk supervisor is informed.',
+  ok:{
+   s1:'Holds. A complete bundle, validated together and still correct under today\'s rules, is the recovery that restores service. The platform owner authorizes it.',
+   s2:'Holds. The affected claims can be identified, so restriction is the smallest authorized recovery. The earlier index is rejected because it lists superseded forms as if in force.',
+   s2no:'Holds. No earlier target is still correct and no group of claims can be identified, so suspension is the only recovery that stops the harm. The sponsor decides on the platform owner\'s recommendation.',
+   s3:'Holds. No target exists and no subset contains the failure, so suspension is the recovery. The sponsor decides on the platform owner\'s recommendation.'}
+ },
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{idle:'Choose a recovery and an authority for every failure, then check again.',some:'Part of the choice needs another look. Read the notes on each card and check again.',all:'Each recovery fits its failure and carries the right authority. A rollback target was rejected where it was incomplete or no longer correct.'}
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function sel(id,label,opts){
+  const s=h('select',{id:id});
+  opts.forEach(function(o){s.appendChild(h('option',{value:o[0],text:o[1]}));});
+  return [h('label',{class:'sl','for':id,text:label}),s];
+}
+function table(host,head,rows){
+  host.textContent='';
+  const thead=h('thead');const tr=h('tr');head.forEach(function(t){tr.appendChild(h('th',{scope:'col',text:t}));});thead.appendChild(tr);host.appendChild(thead);
+  const tb=h('tbody');rows.forEach(function(r){const row=h('tr');r.forEach(function(c,i){row.appendChild(h(i===0?'th':'td',i===0?{scope:'row',text:c}:{text:c}));});tb.appendChild(row);});host.appendChild(tb);
+}
+function iso(){return document.querySelector('input[name=iso]:checked').value==='yes';}
+
+$('#lead').textContent=COPY.lead;
+$('#bundleNote').textContent=COPY.bundleNote;
+$('#isoA').textContent=COPY.isoA;
+$('#isoB').textContent=COPY.isoB;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+table($('#rcv'),COPY.rcvHead,COPY.rcv);
+table($('#bundle'),COPY.bundleHead,COPY.bundle);
+
+function renderFacts(sc){
+  const ul=document.getElementById('facts-'+sc.id);ul.textContent='';
+  sc.facts(iso()).forEach(function(t){ul.appendChild(h('li',{text:t}));});
+}
+COPY.scn.forEach(function(sc){
+  const card=h('article',{class:'card',id:'card-'+sc.id});
+  card.appendChild(h('h3',null,[h('span',{class:'id',text:sc.id}),sc.name]));
+  card.appendChild(h('ul',{class:'facts',id:'facts-'+sc.id}));
+  const l=h('div'),r=h('div');
+  sel('opt-'+sc.id,'Recovery',COPY.opts).forEach(function(n){l.appendChild(n);});
+  sel('auth-'+sc.id,'Who authorizes it',COPY.auth).forEach(function(n){r.appendChild(n);});
+  card.appendChild(h('div',{class:'cols'},[l,r]));
+  const tb=h('div',{id:'tb-'+sc.id,hidden:'hidden'});
+  sel('told-'+sc.id,'Who is told before it takes effect',COPY.told).forEach(function(n){tb.appendChild(n);});
+  card.appendChild(tb);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+sc.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  renderFacts(sc);
+  card.addEventListener('change',function(){
+    $('#tb-'+sc.id).hidden=(val('opt-'+sc.id)!=='restr');
+    clearCard(sc.id);$('#summary').textContent='';
+  });
+});
+
+function val(id){const e=document.getElementById(id);return e?e.value:'';}
+function state(sc){return {opt:val('opt-'+sc.id),auth:val('auth-'+sc.id),told:val('told-'+sc.id)};}
+function clearCard(id){document.getElementById('card-'+id).className='card';const f=document.getElementById('fb-'+id);f.className='fb';f.textContent='';}
+
+/* The key. */
+function evalScn(sc,v,isolable){
+  const M=COPY.msg;
+  if(!v.opt||!v.auth)return {s:'idle',m:[M.idle]};
+  let key,authKey,okText,wrong={};
+  if(sc.id==='SCN-01'){key='full';authKey='R04';okText=M.ok.s1;wrong=M.s1;}
+  else if(sc.id==='SCN-02'){
+    if(isolable){key='restr';authKey='R04';okText=M.ok.s2;}
+    else{key='susp';authKey='R01';okText=M.ok.s2no;}
+    wrong=M.s2;
+  }else{key='susp';authKey='R01';okText=M.ok.s3;wrong=M.s3;}
+
+  if(v.opt!==key){
+    if(sc.id==='SCN-02'){
+      if(isolable&&v.opt==='susp')return {s:'near',m:[M.s2.suspNear]};
+      if(!isolable&&v.opt==='restr')return {s:'bad',m:[M.s2.keepRestr]};
+      if(!isolable&&v.opt==='keep')return {s:'bad',m:[M.s2.keep]};
+      if(!isolable&&v.opt==='susp')return {s:'ok',m:[okText]};
+    }
+    return {s:'bad',m:[wrong[v.opt]||wrong.keep]};
+  }
+  if(v.auth!==authKey){
+    const k=key==='full'?'full':(key==='restr'?'restr':'susp');
+    return {s:'near',m:[M.authNear[k]]};
+  }
+  if(key==='restr'&&v.told!=='t02')return {s:'near',m:[M.toldNear]};
+  return {s:'ok',m:[okText]};
+}
+
+function paint(sc,res){
+  document.getElementById('card-'+sc.id).className='card '+(res.s==='idle'?'':res.s);
+  const f=document.getElementById('fb-'+sc.id);f.className='fb';f.textContent='';
+  f.appendChild(h('span',{class:'chip '+res.s,text:COPY.chip[res.s]}));
+  f.appendChild(document.createTextNode(res.m.join(' ')));
+}
+
+$('#check').addEventListener('click',function(){
+  let allOk=true,anyIdle=false;
+  COPY.scn.forEach(function(sc){
+    const r=evalScn(sc,state(sc),iso());
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')allOk=false;
+    paint(sc,r);
+  });
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+document.querySelectorAll('input[name=iso]').forEach(function(r){
+  r.addEventListener('change',function(){
+    COPY.scn.forEach(function(sc){renderFacts(sc);clearCard(sc.id);});
+    $('#summary').textContent='';
+  });
+});
+})();
+</script>
+</body>
+</html>

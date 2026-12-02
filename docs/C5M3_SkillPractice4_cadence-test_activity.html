@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test a review schedule against exposure and retention</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--edge:#73777D;--soft:#f6f2ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#2b0f7a}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--soft)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem}
+.opt .d{color:var(--muted);font-size:.92rem}
+.card.mine .d,.card.mine .hint{color:var(--ink)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--edge);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--ink);opacity:.7}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;white-space:nowrap}
+.stepact{font-size:1.02rem;font-weight:600}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.scope{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.scrollx{overflow-x:auto;margin:.5rem 0 .8rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}}
+
+.ro{margin:.6rem 0 0;padding:.6rem .8rem;border-left:4px solid var(--accent);background:var(--soft);font-size:.95rem}
+.ro p{margin:.2rem 0}
+.ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.ctl.two{grid-template-columns:1fr 1fr}
+@media (max-width:480px){.ctl,.ctl.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Test a review schedule against exposure and retention</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-given">
+<h2 id="h-given">What the case gives you</h2>
+<ul id="facts"></ul>
+<p class="hint" id="honest"></p>
+</section>
+
+<section aria-labelledby="h-sched">
+<h2 id="h-sched">Set the schedule</h2>
+<div id="reviews"></div>
+<fieldset id="triggers"><legend id="trigLegend"></legend></fieldset>
+<div class="fb" id="fb-trig" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="check">Test my schedule</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<ul id="rationale"></ul>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the pilot volume</button>
+<div id="vwrap" hidden>
+<p id="v1" class="summary"></p>
+<p id="v2"></p>
+<p id="v3"></p>
+</div>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+
+
+/* All copy and keys live in this block. */
+const PILOT=640, ROLLOUT=2400, ERR=120, STREAM=13, BUNDLE=84, BOARD_WEEKS=2;
+let VOL=PILOT;
+
+const COPY={
+ lead:`A review cadence sets how often people review a system by asking how many decisions a problem could touch before someone with authority can act. Exposure is the number of decisions made between two reviews: the weekly volume times the weeks between them. A lookback is how far back into past evidence a review reads. A review can only read evidence that still exists, so its lookback must fit how long its source keeps it. An event trigger calls a review at once, without waiting for the calendar.`,
+ facts:[
+  `The pilot drafts ${fmt(PILOT)} determinations a week.`,
+  `A plausible-but-wrong draft reads as correct and is not. They occur about once in ${fmt(ERR)} drafts.`,
+  `The AI review board meets every two weeks.`,
+  `Monitoring readings are kept for ${fmt(STREAM)} months. Claim records are kept for ${fmt(7)} years.`,
+  `Assume each determination's claim record carries the readings in force when it was made, copied there at decision time. Call this the claim-record bundle. It is kept ${fmt(7)} years.`,
+  `Internal audit samples completed determinations. Because claim records last ${fmt(7)} years, a sample can reach back as far as the record does.`
+ ],
+ honest:'There is no single right interval for trend review or audit. This instrument tests what can be tested: whether each review can read what it needs, whether breach review is at least as frequent as the board, and whether the triggers are present. It shows exposure so you can argue the rest.',
+ intervals:[[1,'Weekly'],[2,'Every two weeks'],[4,'Monthly (four weeks)'],[13,'Quarterly (13 weeks)'],[26,'Every six months (26 weeks)'],[52,'Annually (52 weeks)']],
+ lookbacks:[[3,'3 months'],[6,'6 months'],[12,'12 months'],[24,'24 months']],
+ sources:[[STREAM,'Monitoring stream: kept 13 months'],[BUNDLE,'Claim-record bundle: kept 7 years']],
+ reviews:[
+  {id:'R1',name:'Breach and evidence-gap review',desc:'Reads the readings since the last session, and any gap in them. Its lookback is its own interval.',lb:false},
+  {id:'R2',name:'Trend review',desc:'Reads a run of readings to see drift over time.',lb:true},
+  {id:'R3',name:'Internal audit',desc:'Samples completed determinations. Its reach is the whole claim record, up to seven years.',lb:false}
+ ],
+ trigLegend:'Which events should call a review without waiting for the calendar?',
+ triggers:[
+  ['t1','A coverage form changes',true,false],
+  ['t2','The model version changes',true,false],
+  ['t3','The retrieval index is rebuilt',false,false],
+  ['t4','A second product line is proposed',false,false],
+  ['t5','Draft times rise at month-end',false,true],
+  ['t6','A reviewer catches one wrong draft',false,true]
+ ],
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose an interval and a source.',
+  idleLb:'Choose an interval, a lookback and a source.',
+  trigIdle:'Tick the events that should call a review at once.',
+  trigBad:'A trigger the case needs is missing. The test: which changes put in doubt what the approval evaluated, and cannot wait for the calendar? First move: list the changes that alter what the assistant reads or runs on.',
+  trigNote:' Operational events such as month-end slowness or one caught draft do not reopen an approval condition, so adding them widens the board\'s agenda without a reason.',
+  trigOk:'Both keyed triggers are present: a form change and a model change each put the evaluated configuration in doubt.',
+  r3bad:'An audit can sample any determination in the seven-year claim record. The monitoring stream keeps readings for 13 months, so the readings behind older determinations will be gone. First move: compare the oldest determination the audit can sample with how long its source keeps readings.'
+ },
+ summary:{
+  idle:'Choose every interval, lookback and source and tick the triggers, then test again.',
+  some:'Part of the schedule needs another look. Read the notes on the marked parts and test again.',
+  all:'The schedule holds. Every review can read the evidence it needs, breach review is at least as frequent as the board, and the triggers are present.'
+ },
+ second:{
+  intro:'The schedule above assumed pilot volume. Move one assumption: roll the assistant out to every North American claim.',
+  swap:'Move weekly volume to the full North American rollout',
+  restoreNote:'Restored to pilot volume.'
+ }
+};
+
+function wkLabel(w){return COPY.intervals.filter(function(i){return i[0]===w;})[0][1];}
+function srcLabel(k){return Number(k)===STREAM?'the monitoring stream':'the claim-record bundle';}
+function keepLabel(k){return Number(k)===STREAM?fmt(STREAM)+' months':fmt(7)+' years';}
+function exposure(w,vol){return vol*w;}
+function plausible(exp){return Math.round(exp/ERR);}
+function oldestText(r,w,lb){
+  if(r==='R1')return fmt(w)+(w===1?' week':' weeks');
+  if(r==='R2')return fmt(lb)+' months';
+  return 'up to '+fmt(BUNDLE)+' months (seven years)';
+}
+function oldestMonths(r,w,lb){
+  if(r==='R1')return w*7/30.44;
+  if(r==='R2')return lb;
+  return BUNDLE;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#honest').textContent=COPY.honest;
+$('#trigLegend').textContent=COPY.trigLegend;
+COPY.triggers.forEach(function(t){
+  const inp=h('input',{type:'checkbox',name:'trig',value:t[0]});
+  $('#triggers').appendChild(h('label',{class:'opt'},[inp,h('span',{text:t[1]})]));
+});
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+function selectOf(id,ph,opts){
+  const s=h('select',{id:id});
+  s.appendChild(option('',ph));
+  opts.forEach(function(o){s.appendChild(option(String(o[0]),o[1]));});
+  return s;
+}
+COPY.reviews.forEach(function(r){
+  const card=h('article',{class:'card',id:'card-'+r.id});
+  card.appendChild(h('h3',{text:r.name}));
+  card.appendChild(h('p',{text:r.desc}));
+  const ctl=h('div',{class:'ctl'+(r.lb?'':' two')});
+  ctl.appendChild(h('div',{class:'field'},[h('label',{for:'iv-'+r.id,text:'Interval'}),selectOf('iv-'+r.id,'Choose an interval',COPY.intervals)]));
+  if(r.lb)ctl.appendChild(h('div',{class:'field'},[h('label',{for:'lb-'+r.id,text:'Lookback'}),selectOf('lb-'+r.id,'Choose a lookback',COPY.lookbacks)]));
+  ctl.appendChild(h('div',{class:'field'},[h('label',{for:'src-'+r.id,text:'Evidence source'}),selectOf('src-'+r.id,'Choose a source',COPY.sources)]));
+  card.appendChild(ctl);
+  card.appendChild(h('div',{class:'ro',id:'ro-'+r.id,'aria-live':'polite',hidden:'hidden'}));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+r.id,role:'status','aria-live':'polite'}));
+  card.addEventListener('change',function(){renderReadout(r);});
+  $('#reviews').appendChild(card);
+});
+
+function vals(r){
+  return {w:Number($('#iv-'+r.id).value)||0,lb:r.lb?(Number($('#lb-'+r.id).value)||0):0,src:Number($('#src-'+r.id).value)||0};
+}
+function renderReadout(r){
+  const v=vals(r),box=$('#ro-'+r.id);
+  if(!v.w){box.hidden=true;box.textContent='';return;}
+  const exp=exposure(v.w,VOL);
+  box.textContent='';
+  box.appendChild(h('p',{text:`Between sessions: ${fmt(exp)} determinations, about ${fmt(plausible(exp))} of them plausible-but-wrong drafts.`}));
+  const need=oldestText(r.id,v.w,v.lb);
+  if(v.src&&(!r.lb||v.lb))box.appendChild(h('p',{text:`Oldest evidence it reads: ${need}. Its source keeps ${keepLabel(v.src)}.`}));
+  box.hidden=false;
+}
+function renderAll(){COPY.reviews.forEach(renderReadout);}
+
+/* Keys */
+function reviewState(r){
+  const v=vals(r);
+  if(!v.w||!v.src||(r.lb&&!v.lb))return {s:'idle',m:r.lb?COPY.msg.idleLb:COPY.msg.idle};
+  const exp=exposure(v.w,VOL);
+  const tail=` Between sessions ${fmt(exp)} determinations are exposed, about ${fmt(plausible(exp))} plausible-but-wrong drafts.`;
+  if(r.id==='R1'){
+    if(v.w>BOARD_WEEKS)return {s:'bad',m:`The board meets every ${fmt(BOARD_WEEKS)} weeks. A breach review less often than that leaves the board's meetings unused.`+tail+' First move: compare your interval with the board\'s.'};
+    return {s:'ok',m:`${wkLabel(v.w)}, at least as often as the board.`+tail+` It reads ${fmt(v.w)} ${v.w===1?'week':'weeks'} of ${srcLabel(v.src)}, which keeps ${keepLabel(v.src)}.`};
+  }
+  if(r.id==='R2'){
+    if(v.lb>v.src)return {s:'bad',m:`The review needs readings ${fmt(v.lb)} months old, and ${srcLabel(v.src)} keeps ${fmt(v.src)}. It would read an incomplete record. First move: compare the oldest reading the review needs with how long its source keeps readings.`};
+    return {s:'ok',m:`The lookback of ${fmt(v.lb)} months fits a source that keeps ${keepLabel(v.src)}.`+tail};
+  }
+  if(v.src<BUNDLE)return {s:'bad',m:COPY.msg.r3bad};
+  return {s:'ok',m:`Reading the claim-record bundle, the audit can reach every determination the claim record holds.`+tail};
+}
+function trigState(){
+  const t=Array.prototype.map.call(document.querySelectorAll('input[name=trig]:checked'),function(x){return x.value;});
+  if(!t.length)return {s:'idle',m:COPY.msg.trigIdle};
+  if(t.indexOf('t1')<0||t.indexOf('t2')<0)return {s:'bad',m:COPY.msg.trigBad};
+  const extra=t.indexOf('t5')>-1||t.indexOf('t6')>-1;
+  return {s:'ok',m:COPY.msg.trigOk+(extra?COPY.msg.trigNote:'')};
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  COPY.reviews.forEach(function(r){
+    const st=reviewState(r);
+    setFb($('#fb-'+r.id),st,COPY.chip);
+    $('#card-'+r.id).className='card'+(st.s==='idle'?'':' '+st.s);
+    if(st.s==='idle')anyIdle=true;
+    if(st.s!=='ok')all=false;
+  });
+  const tr=trigState();
+  setFb($('#fb-trig'),tr,COPY.chip);
+  if(tr.s==='idle')anyIdle=true;
+  if(tr.s!=='ok')all=false;
+  const sum=$('#summary');
+  if(all){
+    document.querySelectorAll('#reviews select,#triggers input').forEach(function(e){e.disabled=true;});
+    $('#check').hidden=true;
+    sum.textContent=COPY.summary.all;
+    const ul=$('#rationale');ul.textContent='';
+    COPY.reviews.forEach(function(r){
+      const v=vals(r),exp=exposure(v.w,VOL);
+      ul.appendChild(h('li',{text:`${r.name}: ${wkLabel(v.w).toLowerCase()}. ${fmt(exp)} determinations between sessions, about ${fmt(plausible(exp))} plausible-but-wrong drafts. It reads ${oldestText(r.id,v.w,v.lb)} of ${srcLabel(v.src)}, which keeps ${keepLabel(v.src)}.`}));
+    });
+    $('#second').hidden=false;
+  }else{
+    sum.textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: weekly volume moves to the full North American rollout */
+function rolloutText(){
+  const r1=COPY.reviews[0],v=vals(r1);
+  const pilotExp=exposure(v.w,PILOT), newExp=exposure(v.w,ROLLOUT);
+  const days=pilotExp/ROLLOUT*7;
+  $('#v1').textContent=`At ${fmt(ROLLOUT)} a week, your breach review's ${wkLabel(v.w).toLowerCase()} interval exposes ${fmt(newExp)} determinations, about ${fmt(plausible(newExp))} plausible-but-wrong drafts. At pilot volume it exposed ${fmt(pilotExp)} and ${fmt(plausible(pilotExp))}.`;
+  $('#v2').textContent=`To hold exposure at the pilot level of ${fmt(pilotExp)}, the interval would have to fall to about ${fmt(days,1)} days.`;
+  $('#v3').textContent='Retention did not move, so every lookback still fits and the schedule still passes its tests. Only exposure changed. Whether the larger exposure is acceptable is a decision for the role that accepted the risk.';
+}
+$('#swap').addEventListener('click',function(){
+  VOL=ROLLOUT;
+  renderAll();rolloutText();
+  $('#restoreNote').textContent='';
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  $('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  VOL=PILOT;
+  renderAll();
+  $('#vwrap').hidden=true;
+  $('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

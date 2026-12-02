@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort seven events by what they do to an approval</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--edge:#73777D;--soft:#f6f2ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#2b0f7a}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--soft)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem}
+.opt .d{color:var(--muted);font-size:.92rem}
+.card.mine .d,.card.mine .hint{color:var(--ink)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--edge);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--ink);opacity:.7}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;white-space:nowrap}
+.stepact{font-size:1.02rem;font-weight:600}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.scope{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.scrollx{overflow-x:auto;margin:.5rem 0 .8rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}}
+
+.fields{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .8rem;padding:0;list-style:none}
+.fields li{margin:0;padding:.15rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--soft);font-size:.9rem}
+.evtext{margin:.1rem 0 .7rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Sort seven events by what they do to an approval</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms and the record</h2>
+<dl id="terms"></dl>
+<p class="hint">The eight fields of the governance record</p>
+<ul class="fields" id="fieldList"></ul>
+</section>
+
+<section aria-labelledby="h-bins">
+<h2 id="h-bins">Three bins</h2>
+<dl id="bins"></dl>
+<h3>Who holds what</h3>
+<ul id="roles"></ul>
+</section>
+
+<section aria-labelledby="h-sort">
+<h2 id="h-sort">Sort the events</h2>
+<p class="hint" id="sortNote"></p>
+<div id="events"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my sort</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="scope" id="planFacts"></div>
+<div class="scrollx"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Write the trigger table again</button>
+<p id="secondSummary" class="summary" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`An approval is granted against a recorded operating envelope: the conditions it relied on, such as the evaluation results, the model record, the data sources and the monitoring plan. An operational fix can restore service and leave that record untouched. A reassessment trigger is written before an event happens. It names which field of the governance record the event reopens and which role decides whether the system keeps running.`,
+ terms:[
+  ['Governance record','The register of what the assistant was approved to do and on what evidence.'],
+  ['Residual risk','The risk that remains after controls. The claims operations director accepted it when the approval was granted.'],
+  ['Reassessment','Reopening a field of the governance record because an event puts in doubt a condition the approval relied on.']
+ ],
+ fields:[['purpose','Purpose'],['sources','Data sources'],['model','Model record'],['eval','Evaluation results'],['review','Human-review design'],['plan','Monitoring plan'],['owner','Accountable owner'],['retire','Retirement criteria']],
+ bins:[
+  ['op','Operational only','Service is affected, but nothing the approval relied on is in doubt. Operations handles it.'],
+  ['re','Governance reassessment','A condition the approval relied on is in doubt. A field is reopened, and a named role decides whether operation continues.'],
+  ['gap','Evidence gap','A control\'s expected evidence is missing. An absence is never a pass. Report it to the model risk and AI governance lead.']
+ ],
+ roles:[
+  ['Claims operations director','Sponsors the assistant. Accepted the residual risk when the approval was granted.'],
+  ['Model risk and AI governance lead','Assesses whether the approval still describes the running system.'],
+  ['AI review board','Approves a use before production, and re-reviews a change to the evaluated configuration. Meets every two weeks.'],
+  ['Site reliability engineer, platform operations','Handles alerts in business hours.'],
+  ['AI platform owner','Runs the platform and holds its records.'],
+  ['You, the engineer','Build and hand over, then leave when the engagement ends.']
+ ],
+ deciders:[
+  ['d1',`Claims operations director, on the model risk lead's assessment`],
+  ['d2','AI review board'],
+  ['d3','Claims operations director and the AI review board'],
+  ['d4','Model risk and AI governance lead alone'],
+  ['d5','Site reliability engineer on call'],
+  ['d6','AI platform owner'],
+  ['d7','You, the enterprise AI deployment engineer']
+ ],
+ sortNote:'For each event choose a bin. If you choose governance reassessment, also choose the field it reopens and the role that decides. Nothing is timed.',
+ binCriterion:'The test is what the event does to the approval: does it put a recorded condition in doubt, does it only affect service, or is expected evidence missing?',
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idleBin:'Choose a bin.',
+  idleRe:'Choose the field it reopens and the role that decides.',
+  fieldNear:'The field is out of place: the event does not put that field in doubt. Ask which recorded condition the event contradicts.',
+  nearHead:'The bin is right. ',
+  boardMissing:'The board also re-reviews a change to the evaluated configuration.',
+  boardExtra:'The board re-reviews a change to the evaluated configuration or approves a new use. This event is neither.',
+  dirMissing:'The director, who accepted the residual risk, decides whether operation continues. The lead assesses.',
+  e4Both:'A new use goes to the board. The director does not decide it alone.',
+  failD5:'On-call operations handles the alert but holds no authority over the approval. First move: find the role that accepted the residual risk when the approval was granted.',
+  failD6:'The platform owner runs the platform. The approval is not the platform owner\'s to reopen. First move: find the role that accepted the residual risk when the approval was granted.',
+  failD7:'You leave when the engagement ends and hold no authority over the approval. First move: find the role that accepted the residual risk when the approval was granted.',
+  failE4:'A second product line is a new use, and the board approves uses before production. First move: ask which body approves a use, and whether the director or the lead holds that authority.'
+ },
+ summary:{
+  idle:'Choose a bin for every event, add the field and decider where needed, then check again.',
+  some:'Some events need another look. Read the notes on the marked cards, change your choices and check again.',
+  all:'Every event holds. Four reopen an approval condition, each with one field and one decider. One is an evidence gap, and two are operational.'
+ },
+ second:{
+  intro:'Everything above assumed a trigger table: one written line per event naming the field it reopens and the role that decides. Remove the table and see who decides instead.',
+  plan:['The plan names platform operations as the responder to service alerts, in business hours.','The recipient for a governance alert is blank.','Quality signals post to a channel nobody owns.'],
+  swap:'Remove the trigger table',
+  restoreNote:'The table is written again. Each of the four events has a named field and a named decider.',
+  head:['Event','With the trigger table written','Without it'],
+  sumWith:'With the table, every reassessment event has a named decider.',
+  sumWithout:'Without the table, the same events arrive with no named decider.'
+ }
+};
+
+const FIELD={};COPY.fields.forEach(function(f){FIELD[f[0]]=f[1];});
+
+/* Presentation order. bin is the keyed bin; fields the keyed field set; dec the keyed decider. */
+const EVENTS=[
+ {k:'E5',bin:'op',text:`In a week of about ${fmt(640)} drafts, a reviewer catches one draft that reads well but is wrong, and corrects it before approving. Plausible-but-wrong drafts occur about once in ${fmt(120)}, and the human review exists to catch them.`,
+  ok:'Operational only. Catching a plausible-but-wrong draft is the human review working as designed. Nothing the approval recorded is in doubt.',
+  hint:'First move: ask what the human review was designed to do with a draft like this.'},
+ {k:'E3',bin:'re',fields:['model','eval'],dec:'d3',text:`A platform update changes the version of the foundation model behind the assistant. Draft quality dips. Operations adjusts the prompt, quality recovers, and the ticket closes.`,
+  ok:'Reassessment. The approval describes a model that is no longer running, and a prompt fix does not restore the evidence behind the approval. It reopens the model record and the evaluation results. The director decides on the lead\'s assessment, and the board re-reviews the changed configuration.',
+  hint:'First move: ask whether the approval\'s recorded model still describes what is running.'},
+ {k:'E6',bin:'gap',text:`The weekly quality check, which should score at least ${fmt(50)} sampled drafts, returns no result for two weeks in a row.`,
+  ok:'Evidence gap. With no quality result for two weeks, nobody can say whether quality held. An absence is never a pass. Report it to the model risk and AI governance lead.',
+  hint:'First move: ask what evidence exists for those two weeks.'},
+ {k:'E1',bin:'re',fields:['eval','plan'],dec:'d1',text:`After a coverage form is superseded, citation validity falls from ${fmt(96.8,1)}% to ${fmt(91.2,1)}%, below the ${fmt(95.0,1)}% the plan expects. The signal posts to a channel nobody owns.`,
+  ok:'Reassessment. The recorded evaluation results no longer describe what the assistant produces, and the monitoring plan did not route the signal to anyone with authority. It reopens the evaluation results and the monitoring plan. The director decides whether drafting continues, on the lead\'s assessment.',
+  hint:'First move: ask whether the recorded evaluation results still describe what the system now produces.'},
+ {k:'E7',bin:'re',fields:['eval','plan','sources'],dec:'d3',text:`The retrieval index over the coverage rules is rebuilt to include newly issued forms. Drafts still return on time.`,
+  ok:'Reassessment. The index changes what the drafts draw on, so the evaluation results, the monitoring plan and the recorded data sources no longer describe what runs. The director decides on the lead\'s assessment, and the board re-reviews the changed configuration.',
+  hint:'First move: ask whether the drafts still draw on what the approval recorded.'},
+ {k:'E2',bin:'op',text:`At month-end close, draft time at the 95th percentile rises to ${fmt(11.7,1)} seconds against a ${fmt(6.0,1)}-second objective. The drafts that arrive are as good as before.`,
+  ok:'Operational only. Slow drafts at month-end affect service, but the drafts that arrive are as good as before, so nothing the approval relied on is in doubt. Operations handles it.',
+  hint:'First move: ask whether the drafts that arrive are any different from before.'},
+ {k:'E4',bin:'re',fields:['purpose','review'],dec:'d2',text:`A proposal arrives to extend the assistant to a second product line.`,
+  ok:'Reassessment. A second product line is a new use. It reopens the purpose and the human-review design, and the board that approves uses decides.',
+  hint:'First move: ask whether the approval covered this use.'}
+];
+const LETTERS=['A','B','C','D','E','F','G'];
+const SETS={d1:['dir','lead'],d2:['board'],d3:['dir','lead','board'],d4:['lead']};
+const KEYSET={E1:['dir','lead'],E3:['dir','lead','board'],E7:['dir','lead','board'],E4:['board']};
+const BINNAME={op:'Operational only',re:'Governance reassessment',gap:'Evidence gap'};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.fields.forEach(function(f){$('#fieldList').appendChild(h('li',{text:f[1]}));});
+COPY.bins.forEach(function(b){$('#bins').appendChild(h('dt',{text:b[1]}));$('#bins').appendChild(h('dd',{text:b[2]}));});
+COPY.roles.forEach(function(r){$('#roles').appendChild(h('li',null,[h('strong',{text:r[0]+'. '}),r[1]]));});
+$('#sortNote').textContent=COPY.sortNote;
+$('#secondIntro').textContent=COPY.second.intro;
+COPY.second.plan.forEach(function(t){$('#planFacts').appendChild(h('p',{text:t}));});
+$('#swap').textContent=COPY.second.swap;
+
+/* Cards */
+EVENTS.forEach(function(ev,i){
+  ev.letter=LETTERS[i];
+  const id=ev.letter;
+  const card=h('article',{class:'card',id:'card-'+id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:'Event '+id})]));
+  card.appendChild(h('p',{class:'evtext',text:ev.text}));
+  const bin=h('select',{id:'bin-'+id});
+  bin.appendChild(option('','Choose a bin'));
+  COPY.bins.forEach(function(b){bin.appendChild(option(b[0],b[1]));});
+  const fld=h('select',{id:'fld-'+id});
+  fld.appendChild(option('','Choose a field'));
+  COPY.fields.forEach(function(f){fld.appendChild(option(f[0],f[1]));});
+  const dec=h('select',{id:'dec-'+id});
+  dec.appendChild(option('','Choose a decider'));
+  COPY.deciders.forEach(function(d){dec.appendChild(option(d[0],d[1]));});
+  fld.disabled=true;dec.disabled=true;
+  card.appendChild(h('div',{class:'trio'},[
+    h('div',{class:'field'},[h('label',{for:'bin-'+id,text:'Bin'}),bin]),
+    h('div',{class:'field'},[h('label',{for:'fld-'+id,text:'Field it reopens'}),fld]),
+    h('div',{class:'field'},[h('label',{for:'dec-'+id,text:'Role that decides'}),dec])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+id,role:'status','aria-live':'polite'}));
+  bin.addEventListener('change',function(){
+    const re=(bin.value==='re');
+    fld.disabled=!re;dec.disabled=!re;
+    if(!re){fld.value='';dec.value='';}
+  });
+  $('#events').appendChild(card);
+});
+
+/* Keys */
+function decNear(ev,dec){
+  const R=SETS[dec],K=KEYSET[ev.k],out=[];
+  if(ev.k==='E4'){out.push(COPY.msg.e4Both);return out.join(' ');}
+  if(K.indexOf('board')>-1&&R.indexOf('board')<0)out.push(COPY.msg.boardMissing);
+  if(K.indexOf('board')<0&&R.indexOf('board')>-1)out.push(COPY.msg.boardExtra);
+  if(R.indexOf('dir')<0)out.push(COPY.msg.dirMissing);
+  return out.join(' ');
+}
+function evaluate(ev,b,f,d){
+  if(!b)return {s:'idle',m:COPY.msg.idleBin};
+  if(b!==ev.bin)return {s:'bad',m:'Not this bin. '+COPY.binCriterion+' '+ev.hint};
+  if(ev.bin!=='re')return {s:'ok',m:ev.ok};
+  if(!f||!d)return {s:'idle',m:COPY.msg.idleRe};
+  if(d==='d5')return {s:'bad',m:COPY.msg.failD5};
+  if(d==='d6')return {s:'bad',m:COPY.msg.failD6};
+  if(d==='d7')return {s:'bad',m:COPY.msg.failD7};
+  if(ev.k==='E4'&&(d==='d1'||d==='d4'))return {s:'bad',m:COPY.msg.failE4};
+  const fOk=ev.fields.indexOf(f)>-1, dOk=(d===ev.dec);
+  if(fOk&&dOk)return {s:'ok',m:ev.ok};
+  const parts=[];
+  if(!fOk)parts.push(COPY.msg.fieldNear);
+  if(!dOk)parts.push(decNear(ev,d));
+  return {s:'near',m:COPY.msg.nearHead+parts.join(' ')};
+}
+function lockAll(){
+  EVENTS.forEach(function(ev){
+    ['bin-','fld-','dec-'].forEach(function(p){$('#'+p+ev.letter).disabled=true;});
+  });
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  EVENTS.forEach(function(ev){
+    const id=ev.letter;
+    const r=evaluate(ev,$('#bin-'+id).value,$('#fld-'+id).value,$('#dec-'+id).value);
+    setFb($('#fb-'+id),r,COPY.chip);
+    $('#card-'+id).className='card'+(r.s==='idle'?'':' '+r.s);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  const sum=$('#summary');
+  if(all){
+    lockAll();
+    sum.textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    buildTable();
+    $('#second').hidden=false;
+  }else{
+    sum.textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: the same four reassessments, with and without a written trigger table */
+const ROWS=[
+ {k:'E1',name:'Citation drop after a form change',withT:'Evaluation results and monitoring plan. The director decides, on the lead\'s assessment.',
+  without:'The signal posts to a channel nobody owns. Platform operations handles it as a service event, and no one with authority over the approval decides whether drafting continues.',hasDec:false},
+ {k:'E3',name:'Model version changed by a platform update',withT:'Model record and evaluation results. The director decides, on the lead\'s assessment, and the board re-reviews.',
+  without:'Operations adjusts the prompt and closes the ticket. The approval still describes the old model, and no one with risk authority has accepted the new one.',hasDec:false},
+ {k:'E7',name:'Index rebuilt on new forms',withT:'Evaluation results and monitoring plan, or data sources. The director decides, on the lead\'s assessment, and the board re-reviews.',
+  without:'Nothing names a field or a decider, so whoever handles the change decides by default.',hasDec:false},
+ {k:'E4',name:'Second product line proposed',withT:'Purpose and human-review design. The board decides.',
+  without:'Nothing names a field or a decider, so whoever handles the proposal decides by default.',hasDec:false}
+];
+let removed=false;
+function buildTable(){
+  const thead=$('#tbl thead'),tb=$('#tbl tbody');
+  thead.textContent='';tb.textContent='';
+  const tr=h('tr');
+  COPY.second.head.forEach(function(t,i){const th=h('th',{scope:'col',text:t});if(i===2)th.id='thWithout';tr.appendChild(th);});
+  thead.appendChild(tr);
+  ROWS.forEach(function(r){
+    const row=h('tr');
+    row.appendChild(h('td',{text:r.name}));
+    row.appendChild(h('td',{text:r.withT}));
+    row.appendChild(h('td',{text:r.without,'data-col':'without'}));
+    tb.appendChild(row);
+  });
+  applyRemoval();
+}
+function applyRemoval(){
+  const th=$('#thWithout');
+  if(th)th.hidden=!removed;
+  document.querySelectorAll('[data-col=without]').forEach(function(td){td.hidden=!removed;});
+  const withN=ROWS.length;
+  const withoutN=ROWS.filter(function(r){return r.hasDec;}).length;
+  $('#secondSummary').textContent=removed
+    ? `Events with a named decider: ${fmt(withN)} of ${fmt(ROWS.length)} with the table; ${fmt(withoutN)} of ${fmt(ROWS.length)} without it. ${COPY.second.sumWithout}`
+    : COPY.second.sumWith;
+}
+$('#swap').addEventListener('click',function(){
+  removed=true;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  applyRemoval();
+  $('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  removed=false;
+  $('#restore').hidden=true;$('#swap').hidden=false;
+  applyRemoval();
+  $('#secondSummary').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

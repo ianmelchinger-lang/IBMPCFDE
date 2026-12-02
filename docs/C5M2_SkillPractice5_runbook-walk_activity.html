@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk the draft runbook as someone who did not write it</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b1f27;--muted:#555a61;--gray:#73777D;--tint:#f4f0ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#0a4fc4}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul,ol.plain{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--accent-soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--tint)}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+fieldset{border:1px solid var(--accent-soft);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary,.btn.small{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label.sl{display:block;font-size:.88rem;font-weight:600;color:var(--muted);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;min-height:2.6rem;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff;color:var(--ink)}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.id{display:inline-block;font-size:.78rem;font-weight:700;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:.05rem .45rem;margin-right:.45rem}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--accent-soft);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--tint);font-weight:600}
+td.n,th.n{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.line{display:grid;grid-template-columns:2.2rem 1fr;gap:.4rem .6rem}
+.line .no{font-weight:700;color:var(--muted)}
+.scn{background:var(--tint);border-left:4px solid var(--accent);padding:.7rem .9rem;border-radius:0 8px 8px 0;margin:.6rem 0}
+.count{font-size:1.05rem}
+.count b{font-size:1.4rem}
+.tblwrap{overflow-x:auto}
+ol.fixed li{margin:.4rem 0}
+.fixed .chg{background:var(--accent-soft);border-radius:4px;padding:0 .2rem}
+@media (max-width:480px){.line{grid-template-columns:1.8rem 1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Walk the draft runbook as someone who did not write it</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-scn">
+<h2 id="h-scn">The scenario</h2>
+<div class="scn" id="scn"></div>
+<div class="tblwrap"><table id="own"></table></div>
+<div class="tblwrap" style="margin-top:.6rem"><table id="rcv"></table></div>
+</section>
+
+<section aria-labelledby="h-rb">
+<h2 id="h-rb">The draft</h2>
+<p id="how"></p>
+<div id="lines"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my walk</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="countBox" hidden aria-labelledby="h-cnt">
+<h2 id="h-cnt">Where the walk stands</h2>
+<p class="count" id="count" role="status" aria-live="polite"></p>
+<p class="hint" id="qhead" hidden>Questions your corrections have settled:</p>
+<ul id="qs"></ul>
+<h2 id="h-fixed">The runbook as it now reads</h2>
+<ol class="fixed" id="fixed"></ol>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A runbook works when a responder who did not write it can confirm it applies, take control, act within their authority, verify the result, tell the right people, and hand off, all before any diagnosis. You are the secondary on call, reading a draft for the first time. Mark every line that would force you to guess, or would send you into diagnosis, and choose the correction.`,
+ terms:[
+  ['Runbook','A procedure a non-author can follow to take control of an incident, act within authority, verify, communicate and hand off.'],
+  ['Primary and secondary','The named role who responds first, and the named role who takes over if the primary does not answer.'],
+  ['Restriction','Withholding output for an identified group of claims while the rest continues.']
+ ],
+ scn:'Friday, 07:40. The citation-validity alert fires after Thursday\'s rebuild of the retrieval index. The primary is unreachable. You are the secondary on call, and you did not write this runbook.',
+ ownHead:['Ownership record for this alert','Who'],
+ own:[
+  ['Receives the ticket (primary)','AI platform owner (ROLE-04)'],
+  ['Secondary','Site reliability engineer, platform operations (ROLE-08)'],
+  ['Owns the forms','Data steward, policy and claims data (ROLE-10)'],
+  ['Tells the adjusters','Claims desk supervisor (ROLE-02)']
+ ],
+ rcvHead:['Recovery record','Who authorizes','Who is told or acts'],
+ rcv:[
+  ['Rollback','AI platform owner','Site reliability engineer executes'],
+  ['Restriction','AI platform owner','Claims desk supervisor is informed'],
+  ['Suspension','Claims operations director, on the platform owner\'s recommendation','Work returns to the manual process']
+ ],
+ how:'Each line below is a step or a note in the draft. Tick the lines that force you to guess about scope, permission or success, or that send you into diagnosis. Choose a correction for each line you tick. Leave sound lines alone.',
+ lines:[
+  {id:'L1',defect:'a',text:'Architecture. Adjusters reach the assistant through the workbench and the gateway. The gateway calls the coverage deployment, which retrieves from the coverage-rules index and drafts the summary. The model comes from an outside provider.',
+   q:'Does this runbook apply to the alert in front of me?',
+   fixed:'Applies when the citation-validity alert opens a ticket because the weekly reading fell below its threshold on enough evaluated drafts. Architecture notes sit on a reference page.',
+   opts:[
+    ['a1','Add a second architecture diagram, so the path is clearer.',false],
+    ['a2','Open with an "Applies when" line tied to the citation-validity alert, and move the architecture to a reference page.',true],
+    ['a3','Keep the order, and link the monitoring dashboard at the top.',false],
+    ['a4','Add the model provider\'s contact details to the architecture section.',false]],
+   wrong:{a1:'More architecture is more to read before acting.',a3:'A dashboard link does not tell the reader whether this runbook is the right one.',a4:'That adds a name but does not tell the reader whether the procedure applies.'}},
+  {id:'L2',defect:null,text:'Do not rebuild or reload the index while this runbook is open. Either one changes the evidence.'},
+  {id:'L3',defect:'b',text:'Contact: platform operations.',
+   q:'Who is the primary and who is the secondary, and how do I reach them?',
+   fixed:'Primary: the AI platform owner. Secondary: the site reliability engineer, platform operations. Each is reached by role, by the route in the ownership record.',
+   opts:[
+    ['b1','Add the platform operations channel link.',false],
+    ['b2','Write "whoever is on call".',false],
+    ['b3','Name the primary and the secondary by role, with how to reach each, from the ownership record.',true],
+    ['b4','Add the team\'s shared number and its hours.',false]],
+   wrong:{b1:'A channel cannot acknowledge or escalate, and every reader may assume a colleague has it.',b2:'"Whoever is on call" is a guess about who that is.',b4:'A team number is still a team. It cannot acknowledge, and it has no named secondary.'}},
+  {id:'L4',defect:null,text:'Read the ticket. It states the weekly reading, the number of drafts evaluated, and the threshold.'},
+  {id:'L5',defect:'c',text:'If drafts keep citing lapsed provisions, roll back if needed.',
+   q:'May I roll back, to what, and who allows it?',
+   fixed:'Restriction: withhold drafts for claims under the changed forms. The AI platform owner authorizes it, and the claims desk supervisor is informed.',
+   opts:[
+    ['c1','Name the rollback target: redeploy the previous bundle.',false],
+    ['c2','Replace it with: suspend drafting for all claims.',false],
+    ['c3','Add a restriction row: withhold drafts for claims under the changed forms, the platform owner authorizes, the claims desk supervisor is informed.',true],
+    ['c4','Add "ask someone senior" before acting.',false]],
+   wrong:{c1:'Rollback is not the authorized recovery here. This alert follows a forms change, and the earlier index lists the superseded forms as if they were in force. First move: ask what the recovery record allows for this failure.',c2:'Suspension returns all work to the manual process and is the sponsor\'s decision. The failure here is limited to claims under the changed forms.',c4:'"Someone senior" is a guess about who has authority. The recovery record names the role.'}},
+  {id:'L6',defect:'d',text:'Review the retrieval logs for the last four weeks to find the root cause before taking any other step.',
+   q:'Do I investigate first, or contain first?',
+   fixed:'Hand the alert evidence to the troubleshooting owner for investigation, and carry on with containment.',
+   opts:[
+    ['d1','Time-box the log review to one hour.',false],
+    ['d2','Replace it with a hand-off: pass the alert evidence to the troubleshooting owner, and carry on with containment.',true],
+    ['d3','Specify which log fields to read first.',false],
+    ['d4','Move the log review to the end of the runbook.',false]],
+   wrong:{d1:'A time limit keeps the responder in diagnosis. Investigation has its own owner.',d3:'Better direction for diagnosis is still diagnosis. Investigation has its own owner.',d4:'Moving it keeps the responder responsible for finding the cause. Investigation has its own owner, who needs the alert evidence.'}},
+  {id:'L7',defect:null,text:'Record the time you took control, and each action, in the ticket.'},
+  {id:'L8',defect:'e',text:'Check that the dashboard looks normal.',
+   q:'How will I know it worked?',
+   fixed:'Verify: count the drafts withheld for the affected claims. Read quality again at the next weekly reading.',
+   opts:[
+    ['e1','Check the dashboard twice an hour.',false],
+    ['e2','Check that the endpoint answers a test call.',false],
+    ['e3','Ask an adjuster whether the drafts look right.',false],
+    ['e4','Replace it with: count the drafts withheld for the affected claims, then read quality again at the next weekly reading.',true]],
+   wrong:{e1:'A dashboard that never showed the failure cannot show the recovery.',e2:'A test call checks that the service answers. It says nothing about citations or about the restriction.',e3:'One adjuster\'s impression is not a signal, and it asks an adjuster to do the responder\'s verification.'}},
+  {id:'L9',defect:'f',text:'Close the ticket when finished.',
+   q:'Whom do I tell, and when is the next update?',
+   fixed:'Before closing the ticket, message the claims desk supervisor with the scope, and state when the next update will follow.',
+   opts:[
+    ['f1','Add: post to the shared channel.',false],
+    ['f2','Add: email the sponsor when closed.',false],
+    ['f3','Add: note the closing time in the ticket.',false],
+    ['f4','Add: message the claims desk supervisor with the scope, and state when the next update will follow.',true]],
+   wrong:{f1:'The channel has no owner, so no one is told.',f2:'The sponsor does not change what the desk does, and a message after closing is too late to matter.',f3:'A note in the ticket tells no one who needs to act.'}}
+ ],
+ msg:{
+  generic:'That does not remove the question. A complete step leaves the reader no guess about scope, permission or success.',
+  choose:'Choose a correction for this line.',
+  sound:'This line is sound. It tells the reader what to do, or what not to do, without a guess. Leave it.',
+  okFixed:'Holds. The line now answers the question a reader would have asked.',
+  idleSummary:'Tick the lines that force a guess, choose a correction for each, then check again.'
+ },
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{some:'Part of the walk needs another look. Read the notes on the lines you ticked, and read the lines you have not ticked as someone who has only this page.',all:'No line forces a guess. A reader who did not write this runbook can tell that it applies, who to call, what they may do, how to verify, and whom to tell.'}
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function table(host,head,rows){
+  host.textContent='';
+  const thead=h('thead');const tr=h('tr');head.forEach(function(t){tr.appendChild(h('th',{scope:'col',text:t}));});thead.appendChild(tr);host.appendChild(thead);
+  const tb=h('tbody');rows.forEach(function(r){const row=h('tr');r.forEach(function(c,i){row.appendChild(h(i===0?'th':'td',i===0?{scope:'row',text:c}:{text:c}));});tb.appendChild(row);});host.appendChild(tb);
+}
+
+$('#lead').textContent=COPY.lead;
+$('#scn').textContent=COPY.scn;
+$('#how').textContent=COPY.how;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+table($('#own'),COPY.ownHead,COPY.own);
+table($('#rcv'),COPY.rcvHead,COPY.rcv);
+
+COPY.lines.forEach(function(L,i){
+  const card=h('article',{class:'card',id:'card-'+L.id});
+  const row=h('div',{class:'line'});
+  row.appendChild(h('div',{class:'no',text:fmt(i+1)}));
+  const body=h('div');
+  body.appendChild(h('p',{text:L.text,style:'margin-top:0'}));
+  const cb=h('input',{type:'checkbox',id:'mk-'+L.id,'aria-label':'Line '+fmt(i+1)+' forces a guess or sends me into diagnosis'});
+  body.appendChild(h('label',{class:'opt','for':'mk-'+L.id},[cb,h('span',{text:'This line forces a guess, or sends me into diagnosis'})]));
+  const box=h('div',{id:'cbox-'+L.id,hidden:'hidden'});
+  box.appendChild(h('label',{class:'sl','for':'fx-'+L.id,text:'Correction'}));
+  const s=h('select',{id:'fx-'+L.id});
+  s.appendChild(h('option',{value:'',text:'Choose'}));
+  const opts=L.opts||[['x1','Add more detail.',false],['x2','Remove the line.',false],['x3','Leave it as it is.',false]];
+  opts.forEach(function(o){s.appendChild(h('option',{value:o[0],text:o[1]}));});
+  box.appendChild(s);
+  body.appendChild(box);
+  body.appendChild(h('div',{class:'fb',id:'fb-'+L.id,role:'status','aria-live':'polite'}));
+  row.appendChild(body);card.appendChild(row);
+  $('#lines').appendChild(card);
+  card.addEventListener('change',function(){
+    $('#cbox-'+L.id).hidden=!document.getElementById('mk-'+L.id).checked;
+    clear(L.id);$('#summary').textContent='';
+  });
+});
+
+function clear(id){document.getElementById('card-'+id).className='card';const f=document.getElementById('fb-'+id);f.className='fb';f.textContent='';}
+function state(L){return {marked:document.getElementById('mk-'+L.id).checked,fix:document.getElementById('fx-'+L.id).value};}
+
+/* The key. */
+function evalLine(L,v){
+  const M=COPY.msg;
+  if(!L.defect){
+    return v.marked?{s:'near',m:[M.sound]}:{s:'ok',m:[]};
+  }
+  if(!v.marked)return {s:'open',m:[]};
+  if(!v.fix)return {s:'idle',m:[M.choose]};
+  const o=L.opts.filter(function(x){return x[0]===v.fix;})[0];
+  if(o[2])return {s:'ok',m:[M.okFixed]};
+  return {s:'bad',m:[(L.wrong[v.fix]||'')+' '+M.generic]};
+}
+function isFixed(L,v){
+  if(!L.defect)return true;
+  if(!v.marked||!v.fix)return false;
+  return L.opts.filter(function(x){return x[0]===v.fix;})[0][2];
+}
+
+function paint(L,res){
+  document.getElementById('card-'+L.id).className='card '+(res.s==='idle'||res.s==='open'||(!L.defect&&res.s==='ok')?'':res.s);
+  const f=document.getElementById('fb-'+L.id);f.className='fb';f.textContent='';
+  if(res.m.length){
+    f.appendChild(h('span',{class:'chip '+res.s,text:COPY.chip[res.s]}));
+    f.appendChild(document.createTextNode(res.m.join(' ')));
+  }
+}
+
+function renderCount(){
+  const open=COPY.lines.filter(function(L){return L.defect&&!isFixed(L,state(L));});
+  const done=COPY.lines.filter(function(L){return L.defect&&isFixed(L,state(L));});
+  $('#count').textContent='';
+  $('#count').appendChild(h('b',{text:fmt(open.length)}));
+  $('#count').appendChild(document.createTextNode(open.length===1?' question a non-author would have to ask is still open.':' questions a non-author would have to ask are still open.'));
+  const ul=$('#qs');ul.textContent='';
+  $('#qhead').hidden=!done.length;
+  done.forEach(function(L){ul.appendChild(h('li',{text:L.q}));});
+  const ol=$('#fixed');ol.textContent='';
+  COPY.lines.forEach(function(L){
+    const fx=isFixed(L,state(L))&&L.defect;
+    ol.appendChild(h('li',null,[fx?h('span',{class:'chg',text:L.fixed}):document.createTextNode(L.text)]));
+  });
+}
+
+$('#check').addEventListener('click',function(){
+  let allOk=true;
+  COPY.lines.forEach(function(L){
+    const r=evalLine(L,state(L));
+    if(r.s!=='ok')allOk=false;
+    paint(L,r);
+  });
+  $('#summary').textContent=allOk?COPY.summary.all:COPY.summary.some;
+  $('#countBox').hidden=false;
+  renderCount();
+});
+})();
+</script>
+</body>
+</html>

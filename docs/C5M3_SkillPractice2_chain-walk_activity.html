@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk one determination back to the model that drafted it</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--edge:#73777D;--soft:#f6f2ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#2b0f7a}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--soft)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem}
+.opt .d{color:var(--muted);font-size:.92rem}
+.card.mine .d,.card.mine .hint{color:var(--ink)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--edge);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--ink);opacity:.7}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;white-space:nowrap}
+.stepact{font-size:1.02rem;font-weight:600}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.scope{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.scrollx{overflow-x:auto;margin:.5rem 0 .8rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}}
+
+.ask{margin:.1rem 0 .7rem;color:var(--ink)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Walk one determination back to the model that drafted it</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-status">
+<h2 id="h-status">Three statuses</h2>
+<dl id="statuses"></dl>
+<p id="method"></p>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">What the Sample Enterprise holds for one determination</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-walk">
+<h2 id="h-walk">Walk the chain</h2>
+<p class="hint" id="walkNote"></p>
+<div id="links"></div>
+<div class="card" id="firstCard">
+<h3 id="firstH"></h3>
+<div class="field"><label for="first" id="firstL"></label></div>
+<div class="fb" id="fb-first" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="check">Check the chain</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original plan</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" hidden>
+<div id="vcards"></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check these two marks</button></div>
+<p id="vsummary" class="summary" role="status" aria-live="polite"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A decision evidence chain connects a completed decision to the records that show how people and an AI system reached it. Each link needs a recorded identifier: a value written when the decision is made that finds the exact record again. A name or an approximate time is not an identifier, because two requests can reach the system in the same minute and match the same way.`,
+ statuses:[
+  ['Retained and joined','The record is kept, and a recorded identifier finds it from the previous link.'],
+  ['Retained but unjoined','The record is kept, but only a name, a text match or an approximate time finds it. It can match several records, and it fails without warning.'],
+  ['Not retained','The Sample Enterprise does not keep this record for each decision.']
+ ],
+ method:'Read each link as a question a reviewer asks, starting at the letter and working back. Mark what the Sample Enterprise holds. Then name the first break: the first link, in the order listed, that is not retained and joined.',
+ facts:[
+  `The sample is one completed determination from the pilot. Its letter cites a provision by quoting the provision's text. An adjuster approved it, and it carries an issue time.`,
+  `The determination has an identifier in the table of determinations in the data lakehouse.`,
+  `The Sample Enterprise keeps the letter and the adjuster's action for ${fmt(7)} years, both under that identifier.`,
+  `The assistant's draft is not kept.`,
+  `The coverage rules, a policy snapshot and the inspection documents each live in their own store. Nothing records which of them fed a given draft.`,
+  `The deployment record lists template and model versions with the dates each was in force. Nothing ties a version to a determination.`,
+  `Monitoring readings are kept for ${fmt(13)} months. A reading carries the time it was taken, not a determination identifier.`
+ ],
+ walkNote:'Mark all eight links, then name the first break. Nothing is timed.',
+ options:[
+  ['joined','Retained and joined by a recorded identifier'],
+  ['name','Retained, matched only by a name or text'],
+  ['time','Retained, matched only by an approximate time or date'],
+  ['none','Not retained']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a status.',
+  nearUpJoined:'Close. A name, text or time match is not a recorded identifier. Two records can match the same way, so this link is unjoined.',
+  nearUnjoinedNone:'Close. Something is kept here. What is missing is the identifier that joins it.',
+  nearNoneUnjoined:'Close. Nothing is kept for each decision, so there is no record to match.',
+  nearJoinedUnjoined:'Close. The determination identifier is recorded with both records, so the join is by identifier, not by a name or a time.',
+  far:'Ask two questions in order. Is a record kept for each decision? If so, does a recorded identifier find it from the previous link?',
+  firstIdle:'Choose the link where the chain first breaks.',
+  firstNear:'That link is broken too, but another link nearer the letter breaks first.',
+  firstModel:'The model record is a later link. Starting there skips a break nearer the letter. First move: start at the letter and stop at the first link you marked other than retained and joined.',
+  firstBad:'That is not the first break. First move: start at the letter and stop at the first link you marked other than retained and joined.',
+  firstOk:'The draft. Everything before it is joined, and nothing after it can be tied to a draft no one kept. A decision can be rebuilt only as far as its first unjoined link.'
+ },
+ summary:{
+  idle:'Mark every link and name the first break, then check again.',
+  some:'Part of the chain needs another look. Read the notes on the marked links and check again.',
+  all:'Every link and the first break hold. The letter and the adjuster are joined, the draft is the first break, and the template, the model and the readings are kept but unjoined.'
+ },
+ second:{
+  intro:'Suppose the plan changes: each draft is kept, with the determination identifier recorded alongside it. Whether the platform can carry that identifier is unconfirmed, so this is a design assumption to test before release, not a finding.',
+  swap:'Keep each draft with its determination identifier',
+  restoreNote:'Restored. The draft is not kept again.',
+  summaryIdle:'Choose a status and the first break, then check again.',
+  summarySome:'One or both marks need another look. Read the notes and check again.',
+  all:'Both hold. The draft link is now joined, and the first break moved back to the coverage provisions the draft drew on. One fix moved the break. It did not remove it.'
+ }
+};
+
+const LINKS=[
+ {id:'L1',tag:'Link 1',act:'Letter to adjuster action',ask:'Who approved this letter, and what did they do?',key:'joined',
+  why:'The determination identifier is recorded with both, so a reviewer goes from one to the other without guessing.'},
+ {id:'L2',tag:'Link 2',act:'Adjuster action to the draft the adjuster reviewed',ask:'What did the assistant propose, and did the adjuster change it?',key:'none',
+  why:`No draft is kept. Without it, no one can tell whether the adjuster accepted or changed the assistant's proposal.`},
+ {id:'L3',tag:'Link 3',act:'Draft to the coverage provisions retrieved for it',ask:'Which provisions, in which form version, did the draft draw on?',key:'none',
+  why:'The rules repository keeps every form version, but nothing records which version fed this draft.'},
+ {id:'L4',tag:'Link 4',act:'Draft to the policy snapshot used',ask:'Which snapshot of the policy did the draft read?',key:'none',
+  why:'Snapshots exist, but no record ties one to this draft.'},
+ {id:'L5',tag:'Link 5',act:'Draft to the inspection document used',ask:'Which inspection document did the draft read?',key:'none',
+  why:'The documents exist, but no record ties one to this draft.'},
+ {id:'L6',tag:'Link 6',act:'Draft to the prompt template and model in force',ask:'Which template and model produced the draft?',key:'unjoined',
+  why:'The deployment record lists versions by date. A reviewer can only match by when the draft was made, and a version change near that date makes the match uncertain.'},
+ {id:'L7',tag:'Link 7',act:'Decision to the monitoring readings in force',ask:'What did monitoring show while this determination was made?',key:'unjoined',
+  why:`Readings exist for the week and expire at ${fmt(13)} months, but a reading carries a time, not a determination identifier. Many determinations share a week.`},
+ {id:'L8',tag:'Cross-check',act:`Letter to the provision it cites, and that provision's form version`,ask:'Was the cited provision the version in force?',key:'unjoined',
+  why:`The letter quotes the provision's text. The rules repository holds every version, so a text match can land on a superseded form. Nothing records which version the draft used.`}
+];
+const SCORE={joined:2,unjoined:1,none:0};
+const SEL={joined:2,name:1,time:1,none:0};
+
+function statusSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a status'));
+  COPY.options.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+function firstSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose the first break'));
+  LINKS.forEach(function(l){s.appendChild(option(l.id,l.act));});
+  s.appendChild(option('none','No break: the chain holds from end to end'));
+  return s;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.statuses.forEach(function(s){$('#statuses').appendChild(h('dt',{text:s[0]}));$('#statuses').appendChild(h('dd',{text:s[1]}));});
+$('#method').textContent=COPY.method;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#walkNote').textContent=COPY.walkNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#firstH').textContent='Name the first break';
+$('#firstL').textContent='The first link that is not retained and joined';
+$('#firstCard').querySelector('.field').appendChild(firstSelect('first'));
+
+function buildLink(l,host,prefix){
+  const card=h('article',{class:'card',id:prefix+'card-'+l.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:l.tag}),h('span',{class:'stepact',text:l.act})]));
+  card.appendChild(h('p',{class:'ask',text:l.ask}));
+  card.appendChild(h('div',{class:'field'},[h('label',{for:prefix+'st-'+l.id,text:'Status of this link'}),statusSelect(prefix+'st-'+l.id)]));
+  card.appendChild(h('div',{class:'fb',id:prefix+'fb-'+l.id,role:'status','aria-live':'polite'}));
+  host.appendChild(card);
+}
+LINKS.forEach(function(l){buildLink(l,$('#links'),'');});
+
+/* Keys */
+function linkState(sel,l){
+  if(!sel)return {s:'idle',m:COPY.msg.idle};
+  const a=SEL[sel],b=SCORE[l.key];
+  if(a===b)return {s:'ok',m:l.why};
+  if(Math.abs(a-b)===1){
+    if(b===2)return {s:'near',m:COPY.msg.nearJoinedUnjoined};
+    if(b===1&&a===2)return {s:'near',m:COPY.msg.nearUpJoined};
+    if(b===1&&a===0)return {s:'near',m:COPY.msg.nearUnjoinedNone};
+    return {s:'near',m:COPY.msg.nearNoneUnjoined};
+  }
+  return {s:'bad',m:COPY.msg.far};
+}
+function firstState(sel,keyId){
+  if(!sel)return {s:'idle',m:COPY.msg.firstIdle};
+  if(sel===keyId)return {s:'ok',m:COPY.msg.firstOk};
+  if(sel==='L6')return {s:'bad',m:COPY.msg.firstModel};
+  if(keyId==='L3'&&sel==='L2')return {s:'bad',m:'Under the changed plan the draft is kept and joined, so the break is further back. First move: start at the letter and stop at the first link that is still not retained and joined.'};
+  if(keyId==='L2'&&(sel==='L3'||sel==='L4'||sel==='L5'))return {s:'near',m:COPY.msg.firstNear};
+  if(keyId==='L3'&&(sel==='L4'||sel==='L5'))return {s:'near',m:COPY.msg.firstNear};
+  return {s:'bad',m:COPY.msg.firstBad};
+}
+function lockLink(prefix,id){$('#'+prefix+'st-'+id).disabled=true;}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  LINKS.forEach(function(l){
+    const r=linkState($('#st-'+l.id).value,l);
+    setFb($('#fb-'+l.id),r,COPY.chip);
+    $('#card-'+l.id).className='card'+(r.s==='idle'?'':' '+r.s);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  const f=firstState($('#first').value,'L2');
+  setFb($('#fb-first'),f,COPY.chip);
+  $('#firstCard').className='card'+(f.s==='idle'?'':' '+f.s);
+  if(f.s==='idle')anyIdle=true;
+  if(f.s!=='ok')all=false;
+  const sum=$('#summary');
+  if(all){
+    LINKS.forEach(function(l){lockLink('',l.id);});
+    $('#first').disabled=true;
+    sum.textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+  }else{
+    sum.textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: the draft is kept with the determination identifier */
+const V2=LINKS[1];
+(function buildSecond(){
+  const host=$('#vcards');
+  const card=h('article',{class:'card',id:'v-card'});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:V2.tag}),h('span',{class:'stepact',text:V2.act})]));
+  card.appendChild(h('p',{class:'ask',text:V2.ask}));
+  card.appendChild(h('div',{class:'field'},[h('label',{for:'v-st',text:'Status of this link, under the changed plan'}),statusSelect('v-st')]));
+  card.appendChild(h('div',{class:'fb',id:'v-fb-st',role:'status','aria-live':'polite'}));
+  card.appendChild(h('div',{class:'field'},[h('label',{for:'v-first',text:'The first break, under the changed plan'}),firstSelect('v-first')]));
+  card.appendChild(h('div',{class:'fb',id:'v-fb-first',role:'status','aria-live':'polite'}));
+  host.appendChild(card);
+})();
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#v-st').value='';$('#v-first').value='';
+  $('#v-st').disabled=false;$('#v-first').disabled=false;
+  $('#v-fb-st').className='fb';$('#v-fb-st').textContent='';
+  $('#v-fb-first').className='fb';$('#v-fb-first').textContent='';
+  $('#v-card').className='card';
+  $('#vsummary').textContent='';
+  $('#vcheck').hidden=false;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  $('#v-st').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const a=linkState($('#v-st').value,{key:'joined',why:'The draft is kept and found by the determination identifier, so a reviewer can now see what the assistant proposed.'});
+  const b=firstState($('#v-first').value,'L3');
+  setFb($('#v-fb-st'),a,COPY.chip);
+  setFb($('#v-fb-first'),b.s==='ok'?{s:'ok',m:'The coverage provisions. The draft is joined now, so the next link back, the provisions it drew on, is the first one not kept.'}:b,COPY.chip);
+  const all=(a.s==='ok'&&b.s==='ok');
+  const idle=(a.s==='idle'||b.s==='idle');
+  $('#v-card').className='card'+(all?' ok':'');
+  if(all){
+    $('#v-st').disabled=true;$('#v-first').disabled=true;
+    $('#vcheck').hidden=true;
+    $('#vsummary').textContent=COPY.second.all;
+  }else{
+    $('#vsummary').textContent=idle?COPY.second.summaryIdle:COPY.second.summarySome;
+  }
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

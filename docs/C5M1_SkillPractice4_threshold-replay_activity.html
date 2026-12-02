@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay four thresholds against thirteen weeks</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f1a2e;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#D6CAFE;--tint:#f1ecff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1d8f}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:920px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+p{margin:.4rem 0 .8rem}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.facts{border-left:4px solid var(--accent);background:var(--tint);padding:10px 14px;margin:12px 0}
+.facts p{margin:.2rem 0}
+.chartbox{border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px;margin:12px 0}
+svg{width:100%;height:auto;display:block}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+.vbtn{font:inherit;font-size:.88rem;font-weight:600;padding:.3rem .7rem;border-radius:8px;border:2px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}
+.vbtn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+details{margin:.4rem 0}
+summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;background:#fff}
+th,td{border:1px solid var(--line);padding:.3rem .5rem;text-align:left}
+th{font-weight:600;background:var(--tint)}
+.rule{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+.rule.ok{border-left:5px solid var(--ok)}
+.rule.near{border-left:5px solid var(--near)}
+.rule.bad{border-left:5px solid var(--bad)}
+.rule h3{margin:0 0 .3rem;font-size:1rem}
+.rule .txt{margin:0 0 .6rem}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label.sel{display:block;font-size:.88rem;font-weight:600;margin-bottom:.2rem}
+select,input.num{font:inherit;padding:.45rem .5rem;border:2px solid var(--ctl);border-radius:8px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.4rem .25rem;cursor:pointer}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:#fff;color:var(--muted);border-color:var(--ctl)}
+.summary{font-weight:600;min-height:1.5rem}
+.pass2{border:1px solid var(--accent);background:var(--tint);border-radius:10px;padding:12px 14px;margin:18px 0}
+.pass2 h2{margin-top:0}
+.pfields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:520px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.fields,.pfields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice: consequence-based threshold</p>
+<h1>Replay four thresholds against thirteen weeks</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-data">
+<h2 id="h-data">The recorded weeks</h2>
+<div class="facts" id="facts"></div>
+<div class="views" id="views" role="group" aria-label="Show a boundary on the chart"></div>
+<div class="chartbox"><svg id="chart" role="img" viewBox="0 0 640 250" aria-labelledby="chartTitle"><title id="chartTitle"></title></svg></div>
+<p class="hint" id="chartNote" role="status" aria-live="polite"></p>
+<details><summary>Readings as a table</summary><table id="tbl"></table></details>
+</section>
+
+<section aria-labelledby="h-replay">
+<h2 id="h-replay">Replay each rule</h2>
+<p id="replayNote"></p>
+<div id="rules"></div>
+</section>
+
+<section aria-labelledby="h-choose">
+<h2 id="h-choose">Weigh the consequence, then choose</h2>
+<p><label for="cons" id="consLabel"></label></p>
+<p><input class="num" id="cons" type="text" inputmode="decimal" autocomplete="off" style="max-width:9rem"></p>
+<div class="fb" id="fb-cons" role="status" aria-live="polite"></div>
+<fieldset id="pick"><legend id="pickLegend"></legend></fieldset>
+<fieldset id="why"><legend id="whyLegend"></legend></fieldset>
+<div class="fb" id="fb-pick" role="status" aria-live="polite"></div>
+</section>
+
+<p><button type="button" class="btn" id="check">Check my replay</button></p>
+<p class="summary" id="summary" role="status" aria-live="polite"></p>
+
+<section class="pass2" id="pass2" hidden aria-labelledby="h-p2">
+<h2 id="h-p2">Move one assumption</h2>
+<p id="p2Intro"></p>
+<div class="pfields">
+<div><label class="sel" for="pb">Boundary, in percent</label><input class="num" id="pb" type="number" step="0.1" min="85" max="100" value="95.0"></div>
+<div><label class="sel" for="pm">Minimum drafts evaluated in a week</label><input class="num" id="pm" type="number" step="50" min="0" max="1000" value="300"></div>
+</div>
+<div id="p2Out" role="status" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy, data and keys live in this block. */
+const DATA={
+ weeks:[96.9,96.4,97.2,96.6,97.0,96.3,97.1,96.9,94.1,92.0,91.2,null,91.0],
+ volume:640,          /* about 640 drafts evaluated in each week that has records */
+ usual:96.8,
+ changeWeek:9,
+ normalWeeks:8,
+ dailyBelow:6, dailyDays:40
+};
+const COPY={
+ lead:`A threshold earns its place when it fires on the decline a client will not accept and stays quiet through ordinary variation. Replay each candidate against the recorded weeks, count what happened, and choose one.`,
+ terms:[
+  ['Threshold','The level at which a reading means someone must act.'],
+  ['Window','The period over which readings are pooled into one figure.'],
+  ['Minimum evidence','The fewest drafts a window needs before its reading counts.'],
+  ['Insufficient evidence','A window with too few records to read. It is never a pass.'],
+  ['False alarm','A firing in a week that was normal.'],
+  ['Replay','Running a rule against past readings to count firings, false alarms and delay.']
+ ],
+ facts:[
+  `Weekly citation validity, the share of drafts citing a provision in force, held between ${fmt(96.3,1)}% and ${fmt(97.2,1)}% in weeks 1 to 8, an average of ${fmt(96.8,1)}%.`,
+  `A coverage-form change took effect in week 9. Readings after it: ${fmt(94.1,1)}%, ${fmt(92.0,1)}% and ${fmt(91.2,1)}% in weeks 9 to 11, no records evaluated in week 12, and ${fmt(91.0,1)}% in week 13.`,
+  `About ${fmt(640)} drafts are evaluated in each week that has records. In weeks 1 to 8, ${DATA.dailyBelow} of the ${DATA.dailyDays} business days read below 95.0%.`
+ ],
+ views:[
+  {id:'v1',label:'Rule A: 90.0%',b:90.0},
+  {id:'v2',label:'Rule B: 95.0%',b:95.0},
+  {id:'v3',label:'Rule C: 97.0%',b:97.0},
+  {id:'v4',label:'Rule D: daily',b:null}
+ ],
+ chartTitle:'Weekly citation validity for thirteen weeks. Weeks 1 to 8 sit between 96.3 and 97.2 percent. Weeks 9 to 11 fall to 91.2 percent, week 12 has no records, and week 13 reads 91.0 percent.',
+ chartNoLine:'Rule D reads single days. The chart shows weeks, so the rule has no line here. Use the count of days in the facts above.',
+ replayNote:'For each rule, record the first week it fires on the decline, how many false alarms it raises in the normal weeks, and what it does with week 12. Use the chart buttons to see each boundary.',
+ rules:[
+  {id:'a',name:'Rule A',text:'Weekly reading at or above 90.0%.',faUnit:'in the eight normal weeks',
+   key:{first:'never',fa:0,w12:'silent'},
+   ok:'Holds. A boundary of 90.0% sits below every reading in the series, the decline included, so it never fires. Harm accrues unseen.'},
+  {id:'b',name:'Rule B',text:'Weekly reading at or above 95.0%, with at least 300 drafts evaluated. Otherwise insufficient evidence.',faUnit:'in the eight normal weeks',
+   key:{first:'9',fa:0,w12:'insufficient'},
+   ok:'Holds. It fires in week 9, raises no false alarm in the normal weeks, and its own text reads week 12 as insufficient evidence rather than a pass.'},
+  {id:'c',name:'Rule C',text:'Weekly reading at or above 97.0%.',faUnit:'in the eight normal weeks',
+   key:{first:'9',fa:5,w12:'silent'},
+   ok:'Holds. It fires in week 9, and also in five of the eight normal weeks: 1, 2, 4, 6 and 8. Ordinary variation crosses a boundary set at 97.0%, and a rule that fires that often gets ignored.'},
+  {id:'d',name:'Rule D',text:'Daily reading at or above 95.0%, with no minimum.',faUnit:'in the 40 business days of the normal weeks',
+   key:{first:'9',fa:6,w12:'silent'},
+   ok:'Holds. It fires earliest, within week 9, because a week reading below 95.0% must contain a day below it. But 6 of the 40 normal days also fire it. A single day holds a fraction of the week’s drafts, and the rule states no minimum and no treatment for missing records.'}
+ ],
+ firstOpts:[['','Choose…'],['never','Never'],['9','Week 9'],['10','Week 10'],['11','Week 11'],['12','Week 12'],['13','Week 13']],
+ w12Opts:[['','Choose…'],['fires','It fires'],['within','It reads within'],['insufficient','It reads insufficient evidence'],['silent','The rule states no treatment']],
+ labels:{first:'First week it fires on the decline',fa:'False alarms ',w12:'Week 12, no records'},
+ firstMove:{
+  first:'First move: from the form change on, compare each reading with the boundary. The first reading below it is the first firing.',
+  fa:'First move: count the normal weeks, or days, in which the reading sits below the boundary.',
+  w12:'First move: read the rule’s own text. Does it say what to do when too few records arrive?'
+ },
+ fieldName:{first:'the first week it fires',fa:'the false-alarm count',w12:'its treatment of week 12'},
+ badRow:'More than one field is out of place. Replay the rule one week at a time, from week 1, and note each week it fires.',
+ consLabel:`Citation validity usually sits at 96.8%. At a boundary of 95.0%, how many more drafts a week than usual cite a provision not in force? About 640 drafts are evaluated each week. Give one decimal place.`,
+ consOk:'Holds. A drop of 1.8 points across about 640 drafts is about 11.5 more drafts a week. That is a figure a client can judge.',
+ consBad:'First move: take the gap in percentage points between the usual level and the boundary, and apply it to the weekly volume.',
+ pickLegend:'Which rule would you adopt?',
+ whyLegend:'Which rationale would you give?',
+ pickRules:['a','b','c','d'],
+ whys:[
+  {id:'w1',key:true,text:'Its boundary sits below the 96.3% to 97.2% range of normal weeks, so ordinary variation does not trip it. About 640 drafts a week is enough to read a weekly figure, and it says what to do when too few records arrive.'},
+  {id:'w2',text:'It fires earliest, so it catches harm soonest.'},
+  {id:'w3',text:'It has the tightest boundary, so it is the safest.'},
+  {id:'w4',text:'It never raises a false alarm, so nobody learns to ignore it.'}
+ ],
+ pickKey:'b',
+ pickOk:'Holds. Rule B marks a drop of about 11.5 drafts a week, sits clear of normal weeks, reads enough drafts to tell the two apart, and calls an empty week insufficient evidence instead of a pass.',
+ pickNear:'The rule is right. The rationale needs the range of normal weeks and the weekly volume, because those are what separate a decline from ordinary variation.',
+ pickBad:'A threshold is defensible when it marks harm the client will not accept, over a window that tells that harm from ordinary variation, and says what happens when evidence is missing. First move: test each rule against those three.',
+ pickNeed:'Choose a rule and a rationale.',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet'},
+ summary:{
+  all:'The replay, the consequence and the choice all hold. The rule that passes is the one that marks unacceptable harm, tells it from normal weeks, and names the missing-evidence state.',
+  some:'Part of the replay needs another look. Read the notes and check again.',
+  idle:'Fill in every field and choose a rule, then check.'
+ },
+ p2Intro:'Same weeks, same replay. The assumptions that move are the boundary and the minimum evidence. Change either and read the result.',
+ p2Weekly:'This panel replays a weekly rule, with about 640 drafts in each week that has records.'
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function setFb(box,res){
+  box.className='fb'+(res?' '+res.s:'');
+  box.textContent='';
+  if(res){
+    box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+    box.appendChild(document.createTextNode(res.m));
+  }
+}
+
+/* The replay engine. Weekly rules only; the daily rule is keyed from the facts. */
+function replay(boundary,minimum){
+  const fires=[],insuff=[],noRead=[];
+  DATA.weeks.forEach(function(x,i){
+    const records=(x===null)?0:DATA.volume;
+    if(records<minimum){insuff.push(i+1);return;}
+    if(x===null){noRead.push(i+1);return;}
+    if(x<boundary)fires.push(i+1);
+  });
+  const first=fires.filter(function(w){return w>=DATA.changeWeek;})[0]||null;
+  const fa=fires.filter(function(w){return w<=DATA.normalWeeks;}).length;
+  return {fires:fires,insuff:insuff,noRead:noRead,first:first,falseAlarms:fa};
+}
+function consequence(boundary){return (DATA.usual-boundary)*DATA.volume/100;}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('p',{text:t}));});
+$('#chartTitle').textContent=COPY.chartTitle;
+$('#replayNote').textContent=COPY.replayNote;
+$('#consLabel').textContent=COPY.consLabel;
+$('#pickLegend').textContent=COPY.pickLegend;
+$('#whyLegend').textContent=COPY.whyLegend;
+$('#p2Intro').textContent=COPY.p2Intro+' '+COPY.p2Weekly;
+
+/* Chart */
+let viewB=null;
+function drawChart(){
+  const svg=$('#chart');
+  const Lm=44,R=10,T=16,B=34,W=640,H=250;
+  const lo=88,hi=98;
+  const y=function(v){return T+(hi-v)/(hi-lo)*(H-T-B);};
+  const slot=(W-Lm-R)/13,bw=slot*0.62;
+  const out=['<title id="chartTitle">'+COPY.chartTitle+'</title>'];
+  [88,90,92,94,96,98].forEach(function(t){
+    out.push('<line x1="'+Lm+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#D6CAFE" stroke-width="1"/>');
+    out.push('<text x="'+(Lm-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11" fill="#73777D">'+fmt(t)+'%</text>');
+  });
+  DATA.weeks.forEach(function(v,i){
+    const cx=Lm+slot*i+slot/2;
+    out.push('<text x="'+cx+'" y="'+(H-16)+'" text-anchor="middle" font-size="11" fill="#1f1a2e">'+(i+1)+'</text>');
+    if(v===null){
+      out.push('<text x="'+cx+'" y="'+(H-B-6)+'" text-anchor="middle" font-size="10" fill="#73777D">none</text>');
+      return;
+    }
+    const top=y(v);
+    out.push('<rect x="'+(cx-bw/2)+'" y="'+top+'" width="'+bw+'" height="'+((H-B)-top)+'" fill="'+((i+1>=DATA.changeWeek)?'#8A40FC':'#73777D')+'"/>');
+    out.push('<text x="'+cx+'" y="'+(top-3)+'" text-anchor="middle" font-size="10" fill="#1f1a2e">'+fmt(v,1)+'</text>');
+  });
+  out.push('<text x="'+(W/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="11" fill="#73777D">Week. Gray: before the form change. Purple: after it.</text>');
+  if(viewB!==null){
+    out.push('<line x1="'+Lm+'" x2="'+(W-R)+'" y1="'+y(viewB)+'" y2="'+y(viewB)+'" stroke="#1f1a2e" stroke-width="2" stroke-dasharray="6 4"/>');
+    out.push('<text x="'+(W-R-2)+'" y="'+(y(viewB)-4)+'" text-anchor="end" font-size="11" font-weight="700" fill="#1f1a2e">Boundary '+fmt(viewB,1)+'%</text>');
+  }
+  svg.innerHTML=out.join('');
+}
+function setView(id){
+  const v=COPY.views.filter(function(x){return x.id===id;})[0];
+  viewB=v.b;
+  Array.prototype.forEach.call($('#views').children,function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===id));});
+  $('#chartNote').textContent=(v.b===null)?COPY.chartNoLine:'';
+  drawChart();
+}
+COPY.views.forEach(function(v){
+  const b=h('button',{type:'button',class:'vbtn','aria-pressed':'false','data-v':v.id,text:v.label});
+  b.addEventListener('click',function(){setView(v.id);});
+  $('#views').appendChild(b);
+});
+drawChart();
+
+/* Data table for readers who prefer it */
+(function(){
+  const t=$('#tbl');
+  const hr=h('tr');['Week','Citation validity','Note'].forEach(function(x){hr.appendChild(h('th',{text:x}));});
+  t.appendChild(hr);
+  DATA.weeks.forEach(function(v,i){
+    const note=(i+1===DATA.changeWeek)?'Form change takes effect':((v===null)?'No records evaluated':'');
+    const r=h('tr');
+    r.appendChild(h('td',{text:String(i+1)}));
+    r.appendChild(h('td',{text:v===null?'None':fmt(v,1)+'%'}));
+    r.appendChild(h('td',{text:note}));
+    t.appendChild(r);
+  });
+})();
+
+/* Rule cards */
+function addOpts(sel,opts){opts.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});}
+COPY.rules.forEach(function(r){
+  const card=h('article',{class:'rule',id:'rule-'+r.id});
+  card.appendChild(h('h3',{text:r.name}));
+  card.appendChild(h('p',{class:'txt',text:r.text}));
+  const f=h('div',{class:'fields'});
+  const s1=h('select',{id:'first-'+r.id});addOpts(s1,COPY.firstOpts);
+  const n=h('input',{class:'num',id:'fa-'+r.id,type:'number',min:'0',step:'1',inputmode:'numeric'});
+  const s3=h('select',{id:'w12-'+r.id});addOpts(s3,COPY.w12Opts);
+  f.appendChild(h('div',null,[h('label',{class:'sel',for:'first-'+r.id,text:COPY.labels.first}),s1]));
+  f.appendChild(h('div',null,[h('label',{class:'sel',for:'fa-'+r.id,text:COPY.labels.fa+r.faUnit}),n]));
+  f.appendChild(h('div',null,[h('label',{class:'sel',for:'w12-'+r.id,text:COPY.labels.w12}),s3]));
+  card.appendChild(f);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+r.id,role:'status','aria-live':'polite'}));
+  [s1,n,s3].forEach(function(el){el.addEventListener('change',function(){clearAll();});el.addEventListener('input',function(){clearAll();});});
+  $('#rules').appendChild(card);
+});
+COPY.pickRules.forEach(function(id){
+  const r=COPY.rules.filter(function(x){return x.id===id;})[0];
+  const inp=h('input',{type:'radio',name:'pick',value:id});
+  inp.addEventListener('change',clearAll);
+  $('#pick').appendChild(h('label',{class:'opt'},[inp,h('span',{text:r.name+': '+r.text})]));
+});
+COPY.whys.forEach(function(w){
+  const inp=h('input',{type:'radio',name:'why',value:w.id});
+  inp.addEventListener('change',clearAll);
+  $('#why').appendChild(h('label',{class:'opt'},[inp,h('span',{text:w.text})]));
+});
+$('#cons').addEventListener('input',clearAll);
+
+function clearAll(){
+  COPY.rules.forEach(function(r){setFb($('#fb-'+r.id),null);$('#rule-'+r.id).className='rule';});
+  setFb($('#fb-cons'),null);setFb($('#fb-pick'),null);
+  $('#summary').textContent='';
+}
+
+/* The key, applied. */
+function gradeRule(r){
+  const got={first:$('#first-'+r.id).value,fa:$('#fa-'+r.id).value,w12:$('#w12-'+r.id).value};
+  if(got.first===''||got.fa===''||got.w12==='')return {s:'idle',m:'Fill in all three fields.'};
+  const wrong=[];
+  if(got.first!==r.key.first)wrong.push('first');
+  if(parseInt(got.fa,10)!==r.key.fa)wrong.push('fa');
+  if(got.w12!==r.key.w12)wrong.push('w12');
+  if(!wrong.length)return {s:'ok',m:r.ok};
+  if(wrong.length===1)return {s:'near',m:'The shape is right. One field is out of place: '+COPY.fieldName[wrong[0]]+'. '+COPY.firstMove[wrong[0]]};
+  return {s:'bad',m:COPY.badRow};
+}
+function parseNum(s){const x=parseFloat(String(s).replace(/,/g,'').trim());return isFinite(x)?x:null;}
+
+$('#check').addEventListener('click',function(){
+  let rowsOk=0,idle=false;
+  COPY.rules.forEach(function(r){
+    const g=gradeRule(r);
+    setFb($('#fb-'+r.id),g);
+    $('#rule-'+r.id).className='rule '+(g.s==='idle'?'':g.s);
+    if(g.s==='ok')rowsOk++;
+    if(g.s==='idle')idle=true;
+  });
+  const key=consequence(95.0);
+  const cv=parseNum($('#cons').value);
+  let cons;
+  if(cv===null){cons={s:'idle',m:'Enter a figure.'};idle=true;}
+  else if(Math.abs(cv-key)<=0.1+1e-9)cons={s:'ok',m:COPY.consOk};
+  else cons={s:'bad',m:COPY.consBad};
+  setFb($('#fb-cons'),cons);
+  const pk=document.querySelector('input[name=pick]:checked');
+  const wy=document.querySelector('input[name=why]:checked');
+  let pick;
+  if(!pk||!wy){pick={s:'idle',m:COPY.pickNeed};idle=true;}
+  else if(pk.value!==COPY.pickKey)pick={s:'bad',m:COPY.pickBad};
+  else if(!COPY.whys.filter(function(w){return w.id===wy.value;})[0].key)pick={s:'near',m:COPY.pickNear};
+  else pick={s:'ok',m:COPY.pickOk};
+  setFb($('#fb-pick'),pick);
+  const all=rowsOk===COPY.rules.length&&cons.s==='ok'&&pick.s==='ok';
+  $('#summary').textContent=all?COPY.summary.all:(idle?COPY.summary.idle:COPY.summary.some);
+  $('#pass2').hidden=false;
+  renderPass2();
+});
+
+/* Second pass: the same replay engine, boundary and minimum moved. */
+function renderPass2(){
+  const b=parseNum($('#pb').value),m=parseNum($('#pm').value);
+  const out=$('#p2Out');
+  out.textContent='';
+  if(b===null||m===null){out.appendChild(h('p',{text:'Enter a boundary and a minimum.'}));return;}
+  const r=replay(b,m);
+  setView_quiet(b);
+  const lines=[];
+  lines.push('Fires in weeks: '+(r.fires.length?r.fires.join(', '):'none')+'.');
+  lines.push('First firing on the decline: '+(r.first?('week '+r.first):'never')+'.');
+  lines.push('False alarms in the eight normal weeks: '+r.falseAlarms+'.');
+  if(r.insuff.length)lines.push('Weeks reading insufficient evidence: '+r.insuff.join(', ')+'.');
+  else if(r.noRead.length)lines.push('Week 12 has no records, and with no minimum the rule gives it no reading. It states no treatment.');
+  const c=consequence(b);
+  if(c>0)lines.push('Before it fires, it tolerates about '+fmt(c,1)+' more drafts a week citing a provision not in force than usual.');
+  else lines.push('The boundary sits at or above the usual level, so ordinary weeks can cross it.');
+  const notes=[];
+  if(r.falseAlarms>0)notes.push('It fires on ordinary variation.');
+  if(!r.first&&r.insuff.length<DATA.weeks.length)notes.push('It misses the recorded decline.');
+  if(r.insuff.length===DATA.weeks.length)notes.push('No week holds enough evidence to read.');
+  if(!notes.length&&r.first)notes.push('It fires on the decline and stays quiet in the normal weeks.');
+  lines.forEach(function(t){out.appendChild(h('p',{text:t}));});
+  out.appendChild(h('p',null,[h('strong',{text:notes.join(' ')})]));
+}
+function setView_quiet(b){
+  viewB=b;
+  Array.prototype.forEach.call($('#views').children,function(x){x.setAttribute('aria-pressed','false');});
+  $('#chartNote').textContent='';
+  drawChart();
+}
+$('#pb').addEventListener('input',renderPass2);
+$('#pm').addEventListener('input',renderPass2);
+})();
+</script>
+</body>
+</html>

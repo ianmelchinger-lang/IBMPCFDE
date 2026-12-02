@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match each evidence class to the longest period it must survive</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--edge:#73777D;--soft:#f6f2ff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#2b0f7a}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--soft)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem}
+.opt .d{color:var(--muted);font-size:.92rem}
+.card.mine .d,.card.mine .hint{color:var(--ink)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--edge);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--ink);opacity:.7}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;white-space:nowrap}
+.stepact{font-size:1.02rem;font-weight:600}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--edge)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.scope{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.scrollx{overflow-x:auto;margin:.5rem 0 .8rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}}
+
+.where{margin:.1rem 0 .7rem}
+.costbox{margin-top:.6rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Match each evidence class to the longest period it must survive</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-rem">
+<h2 id="h-rem">Three remedies and one hold</h2>
+<dl id="remedies"></dl>
+</section>
+
+<section aria-labelledby="h-period">
+<h2 id="h-period">Set the governing period</h2>
+<ul id="facts"></ul>
+<div class="card" id="periodCard">
+<div class="field"><label for="period" id="periodL"></label></div>
+<div class="fb" id="fb-period" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<section aria-labelledby="h-classes">
+<h2 id="h-classes">Choose a remedy for each class</h2>
+<p class="hint" id="classNote"></p>
+<div id="classes"></div>
+</section>
+
+<section aria-labelledby="h-conf">
+<h2 id="h-conf">Name the conflicts</h2>
+<fieldset id="conflicts"><legend id="confLegend"></legend></fieldset>
+<div class="fb" id="fb-conf" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my plan</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="field"><label for="rp" id="rpL"></label></div>
+<div class="scrollx"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+<p id="secondSummary" class="summary" role="status" aria-live="polite"></p>
+<p class="hint" id="secondNote"></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+}
+
+
+/* All copy and keys live in this block. */
+const REQ=84;   /* months: seven years */
+const COPY={
+ lead:`Purpose-bound retention means keeping each kind of evidence for as long as its longest purpose needs it. An evidence class is a kind of record that serves one purpose when a decision is rebuilt. A determination can be appealed, examined or litigated for as long as its claim record exists. Evidence the decision relied on therefore has to last as long as that record, whatever its own store's schedule says.`,
+ remedies:[
+  ['Extract','Copy the evidence the decision relied on into the decision\'s own record at decision time, link it there, and keep the copy for that record\'s period. The source store keeps its own schedule.'],
+  ['Extend','Lengthen the source store\'s retention. Everything in that store is kept as long, whether or not a decision relied on it.'],
+  ['Accept and record','Let the evidence lapse and write down that it did.'],
+  ['Legal hold','A suspension of scheduled disposal while a matter is pending. It sits on top of any remedy and changes no period.']
+ ],
+ facts:[
+  `Claim records are kept for ${fmt(7)} years.`,
+  `Monitoring readings are kept for ${fmt(13)} months. Enterprise ticketing keeps incident records for ${fmt(24)} months.`
+ ],
+ periodL:'The longest period a determination can be challenged',
+ periodOpts:[['13','13 months'],['24','24 months'],['36','3 years'],['84','7 years']],
+ periodOk:'Seven years. The challenge window runs as long as the claim record does, so the relied-on evidence takes that period, not its own store\'s.',
+ periodBad:'That is a store\'s own schedule, not the decision\'s. First move: find the retention rule that covers the claim record itself.',
+ classNote:'For each class, choose what it needs. Choose Extend only if you can state its cost. Nothing is timed.',
+ classes:[
+  {id:'C1',name:'Determination letter',where:'Enterprise document store. Kept 7 years.',exp:84,key:'none'},
+  {id:'C2',name:'Adjuster action',where:'Claims master on the mainframe. Kept 7 years.',exp:84,key:'none'},
+  {id:'C3',name:`The assistant's draft`,where:'Not kept.',exp:null,key:'extract'},
+  {id:'C4',name:'Inputs the draft used: provisions, policy snapshot, inspection document',where:'Held in their own stores. Nothing records which ones fed a draft, so no per-decision copy exists.',exp:null,key:'extract'},
+  {id:'C5',name:'Template and model identifiers in force',where:'Listed in the deployment record, by date. Not tied to a determination.',exp:null,key:'extract'},
+  {id:'C6',name:'Governance record version in force',where:'Held in the governance record. Whether every governed asset is tracked is unconfirmed, and no version is tied to a determination.',exp:null,key:'extract'},
+  {id:'C7',name:'Monitoring readings',where:'Monitoring service. Kept 13 months.',exp:13,key:'extract'},
+  {id:'C8',name:'Reassessment dispositions',where:'Enterprise ticketing. Kept 24 months.',exp:24,key:'extract'}
+ ],
+ remedyOpts:[
+  ['none','No change: it already lasts as long as the claim record'],
+  ['extract','Extract into the claim-record bundle at decision time'],
+  ['extend',`Extend the source store's retention`],
+  ['accept','Accept the loss and record it']
+ ],
+ costLabel:'The cost of extending this store',
+ costOpts:[
+  ['k1','Everything in the store is kept as long, including records no decision relied on.'],
+  ['k2','Only the records a decision relied on are kept longer, at no extra cost.'],
+  ['k3','The store gets smaller, because older records are summarized.']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a remedy.',
+  noneShort:'This class falls short of the claim record\'s period. First move: compare its expiry with the governing period you set.',
+  acceptBad:'Every class here is a link the chain needs. A lapse breaks the chain, so recording the loss is not a remedy for any of them.',
+  extractOver:'This class already lasts as long as the claim record, so copying it adds nothing. The structure is right; the class needs no remedy.',
+  extendNone:'This class already lasts as long as the claim record, so extending it adds nothing. It needs no remedy.',
+  extendNotKept:'Nothing is kept per decision here, so lengthening a store would not tie any record to the decision. First move: ask whether any store holds this class for each decision.',
+  costIdle:'State the cost of extending before this choice can pass.',
+  costWrong:'Extending can pass for this class, but only with its cost stated correctly. Ask what else the store holds.',
+  extractOk:'Extracted into the claim-record bundle at decision time, it lasts as long as the claim record. The source store keeps its own schedule.',
+  extractOkStore:'Extracted into the claim-record bundle at decision time, it lasts seven years. The source store keeps its own schedule.',
+  noneOk:'Already seven years. Nothing to fix.'
+ },
+ confLegend:'Which pairs are conflicts? A conflict is a store whose expiry falls short of the period a decision\'s record must last.',
+ conflicts:[
+  ['c1','Seven-year claim records against 13-month monitoring readings',true,''],
+  ['c2','Seven-year claim records against the 24-month ticket period',true,''],
+  ['c3','Seven-year letter against the seven-year adjuster action',false,'Equal periods do not conflict.'],
+  ['c4','13-month readings against the 24-month ticket period',false,'Two short periods do not conflict with each other. A conflict is measured against the decision\'s period.']
+ ],
+ confIdle:'Tick every conflict you find.',
+ confOk:'Two conflicts: the readings against the claim record, and the tickets against the claim record.',
+ summary:{
+  idle:'Set the period, choose a remedy for every class and name the conflicts, then check again.',
+  some:'Part of the plan needs another look. Read the notes on the marked parts and check again.'
+ },
+ second:{
+  intro:'Until the records owner confirms which period applies to extracted AI evidence, the period is provisional. Move it and watch which stores fall short.',
+  rpL:'Suppose the records owner confirms this period for extracted evidence',
+  rpOpts:[['84','7 years, the claim-record period'],['36','3 years (illustrative)'],['24','24 months (illustrative)'],['13','13 months (illustrative)']],
+  head:['Class','Expiry today','Period required','Result'],
+  note:'Only the first period is a case fact. The others are illustrative and are not a finding about any rule. A conflict is a store whose expiry falls short of the period required, so it appears and disappears as the period moves.'
+ }
+};
+
+function months(m){
+  if(m===null)return 'Not kept per decision';
+  if(m%12===0&&m>=36){const y=m/12;return fmt(y)+(y===1?' year':' years');}
+  return fmt(m)+' months';
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.remedies.forEach(function(r){$('#remedies').appendChild(h('dt',{text:r[0]}));$('#remedies').appendChild(h('dd',{text:r[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#periodL').textContent=COPY.periodL;
+(function(){
+  const s=h('select',{id:'period'});
+  s.appendChild(option('','Choose a period'));
+  COPY.periodOpts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  $('#periodCard').querySelector('.field').appendChild(s);
+})();
+$('#classNote').textContent=COPY.classNote;
+$('#confLegend').textContent=COPY.confLegend;
+COPY.conflicts.forEach(function(c){
+  const inp=h('input',{type:'checkbox',name:'conf',value:c[0]});
+  $('#conflicts').appendChild(h('label',{class:'opt'},[inp,h('span',{text:c[1]})]));
+});
+$('#secondIntro').textContent=COPY.second.intro;
+$('#rpL').textContent=COPY.second.rpL;
+$('#secondNote').textContent=COPY.second.note;
+
+/* Class cards */
+COPY.classes.forEach(function(c){
+  const card=h('article',{class:'card',id:'card-'+c.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:c.id.replace('C','Class ')}),h('span',{class:'stepact',text:c.name})]));
+  card.appendChild(h('p',{class:'where',text:c.where}));
+  const sel=h('select',{id:'rem-'+c.id});
+  sel.appendChild(option('','Choose a remedy'));
+  COPY.remedyOpts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});
+  card.appendChild(h('div',{class:'field'},[h('label',{for:'rem-'+c.id,text:'What this class needs'}),sel]));
+  const costWrap=h('div',{class:'field costbox',id:'costw-'+c.id,hidden:'hidden'});
+  const cs=h('select',{id:'cost-'+c.id});
+  cs.appendChild(option('','Choose the cost'));
+  COPY.costOpts.forEach(function(o){cs.appendChild(option(o[0],o[1]));});
+  costWrap.appendChild(h('label',{for:'cost-'+c.id,text:COPY.costLabel}));
+  costWrap.appendChild(cs);
+  card.appendChild(costWrap);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'}));
+  sel.addEventListener('change',function(){
+    const show=(sel.value==='extend'&&c.exp!==null&&c.key!=='none');
+    costWrap.hidden=!show;
+    if(!show)cs.value='';
+  });
+  $('#classes').appendChild(card);
+});
+
+/* Keys */
+function classState(c,rem,cost){
+  if(!rem)return {s:'idle',m:COPY.msg.idle};
+  if(rem==='accept')return {s:'bad',m:COPY.msg.acceptBad};
+  if(c.key==='none'){
+    if(rem==='none')return {s:'ok',m:COPY.msg.noneOk};
+    if(rem==='extract')return {s:'near',m:COPY.msg.extractOver};
+    return {s:'near',m:COPY.msg.extendNone};
+  }
+  if(rem==='none')return {s:'bad',m:COPY.msg.noneShort};
+  if(rem==='extract')return {s:'ok',m:c.exp===null?COPY.msg.extractOk:COPY.msg.extractOkStore};
+  if(c.exp===null)return {s:'bad',m:COPY.msg.extendNotKept};
+  if(!cost)return {s:'idle',m:COPY.msg.costIdle};
+  if(cost!=='k1')return {s:'near',m:COPY.msg.costWrong};
+  const ratio=REQ/c.exp;
+  return {s:'ok',m:`Extending passes with its cost stated. Keeping every record in the store for ${fmt(REQ)} months instead of ${fmt(c.exp)} is ${fmt(ratio,1)} times the history, most of it unrelated to any decision. Extraction keeps only what the decision relied on.`};
+}
+function periodState(v){
+  if(!v)return {s:'idle',m:'Choose a period.'};
+  if(Number(v)===REQ)return {s:'ok',m:COPY.periodOk};
+  return {s:'bad',m:COPY.periodBad};
+}
+function confState(){
+  const ticked=Array.prototype.map.call(document.querySelectorAll('input[name=conf]:checked'),function(x){return x.value;});
+  if(!ticked.length)return {s:'idle',m:COPY.confIdle};
+  const wrong=ticked.filter(function(id){return !COPY.conflicts.filter(function(c){return c[0]===id;})[0][2];});
+  const rightN=ticked.length-wrong.length;
+  if(wrong.length===0&&rightN===2)return {s:'ok',m:COPY.confOk};
+  const notes=wrong.map(function(id){return COPY.conflicts.filter(function(c){return c[0]===id;})[0][3];});
+  if(rightN===0)return {s:'bad',m:notes.join(' ')+' First move: compare each store\'s expiry with the period the claim record must last.'};
+  if(wrong.length>0)return {s:'near',m:'Two real conflicts are in your list, and so is a pair that is not one. '+notes.join(' ')};
+  return {s:'near',m:'One conflict is named. Another store also falls short of the claim record\'s period.'};
+}
+
+let counts={extract:0,extend:0};
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  counts={extract:0,extend:0};
+  const p=periodState($('#period').value);
+  setFb($('#fb-period'),p,COPY.chip);
+  $('#periodCard').className='card'+(p.s==='idle'?'':' '+p.s);
+  if(p.s==='idle')anyIdle=true;
+  if(p.s!=='ok')all=false;
+  COPY.classes.forEach(function(c){
+    const rem=$('#rem-'+c.id).value;
+    const r=classState(c,rem,$('#cost-'+c.id).value);
+    setFb($('#fb-'+c.id),r,COPY.chip);
+    $('#card-'+c.id).className='card'+(r.s==='idle'?'':' '+r.s);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+    if(r.s==='ok'&&c.key!=='none'){if(rem==='extend')counts.extend++;else counts.extract++;}
+  });
+  const cf=confState();
+  setFb($('#fb-conf'),cf,COPY.chip);
+  if(cf.s==='idle')anyIdle=true;
+  if(cf.s!=='ok')all=false;
+  const sum=$('#summary');
+  if(all){
+    $('#period').disabled=true;
+    COPY.classes.forEach(function(c){$('#rem-'+c.id).disabled=true;$('#cost-'+c.id).disabled=true;});
+    document.querySelectorAll('input[name=conf]').forEach(function(i){i.disabled=true;});
+    $('#check').hidden=true;
+    sum.textContent=`The plan holds. Two classes already last seven years. ${fmt(counts.extract)} of the other ${fmt(counts.extract+counts.extend)} are extracted into the claim-record bundle and ${fmt(counts.extend)} are extended with the cost stated. A legal hold, if one is placed, suspends disposal of whatever it covers and changes none of these periods.`;
+    buildTable();
+    $('#second').hidden=false;
+  }else{
+    sum.textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: the period moves */
+(function(){
+  const s=h('select',{id:'rp'});
+  COPY.second.rpOpts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  $('#second .field').appendChild(s);
+  s.addEventListener('change',buildTable);
+})();
+function buildTable(){
+  const req=Number($('#rp').value);
+  const thead=$('#tbl thead'),tb=$('#tbl tbody');
+  thead.textContent='';tb.textContent='';
+  const tr=h('tr');
+  COPY.second.head.forEach(function(t){tr.appendChild(h('th',{scope:'col',text:t}));});
+  thead.appendChild(tr);
+  let shortStores=0,withExpiry=0,notKept=0;
+  COPY.classes.forEach(function(c){
+    let res;
+    if(c.exp===null){notKept++;res='Not kept per decision. Short at any period.';}
+    else{
+      withExpiry++;
+      if(c.exp>=req)res='Meets it.';
+      else{shortStores++;res='Short by '+fmt(req-c.exp)+' months.';}
+    }
+    const row=h('tr');
+    row.appendChild(h('td',{text:c.name}));
+    row.appendChild(h('td',{text:months(c.exp)}));
+    row.appendChild(h('td',{text:months(req)}));
+    row.appendChild(h('td',{text:res}));
+    tb.appendChild(row);
+  });
+  $('#secondSummary').textContent=`At ${months(req)}: ${fmt(shortStores)} of ${fmt(withExpiry)} stores with an expiry fall short, and ${fmt(notKept)} classes are not kept per decision at any period.`;
+}
+})();
+</script>
+</body>
+</html>
