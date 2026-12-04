@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the first break between documents</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d8d4e3;--soft:#f4f1fb;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1580}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px;min-width:0}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;color:var(--ink);background:#fff;border:1px solid #8a8f96;border-radius:8px;padding:.4rem .5rem;max-width:100%}
+label.lbl{display:block;font-weight:600;margin:.4rem 0 .2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.panel p:first-child{margin-top:0}
+.panel p:last-child{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:.4rem 0}
+.tabs .btn{background:#fff;color:var(--accent)}
+.tabs .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.step{display:grid;grid-template-columns:auto 1fr;gap:.2rem .65rem;align-items:start;padding:.55rem .4rem;border-top:1px solid var(--line);cursor:pointer}
+.step:first-of-type{border-top:0}
+.step input{margin-top:.35rem;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.step .snum{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.step .stext{display:block;font-weight:600}
+.step .smeta{display:block;color:var(--muted);font-size:.9rem}
+.entry{padding:.55rem .4rem;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.entry .doc{display:block;font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.entry .etext{display:block}
+.entry.changed .doc::after{content:" \00b7 amended";color:var(--accent)}
+@media (max-width:480px){.tabs .btn{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Find the first break between documents</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-pick">
+<h2 id="h-pick">Choose a scenario</h2>
+<div class="tabs" id="tabs" role="group" aria-label="Scenarios"></div>
+</section>
+
+<section aria-labelledby="h-sc">
+<h2 id="h-sc"><span id="scTitle"></span></h2>
+<p id="scSituation"></p>
+<p class="hint" id="scFacts"></p>
+
+<form id="form" novalidate>
+<fieldset id="steps"><legend>Walk the path. Mark the first step that cannot happen as the documents are written.</legend></fieldset>
+<fieldset id="entries"><legend>Choose the two entries that conflict at that step.</legend></fieldset>
+<button type="submit" class="btn" id="check">Check this scenario</button>
+</form>
+<div class="fb" id="fb" role="status" aria-live="polite"></div>
+</section>
+
+<section id="second" hidden aria-labelledby="h-s">
+<h2 id="h-s">Move one fact</h2>
+<p id="secondLead"></p>
+<label class="opt"><input type="checkbox" id="amend"><span id="amendText"></span></label>
+<p class="hint" id="amendNote" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+
+/* All copy and keys live in this block. */
+const DOC={plan:'Monitoring and governance plan',access:'Access policy set',path:'Delivery path',record:'Deployment record'};
+const COPY={
+ lead:'Two documents can each be correct and still contradict each other, because each was reviewed alone. Follow one failure through the documents, one step at a time. Mark the first step that cannot happen as written, then name the two entries that conflict there.',
+ terms:[
+  ['Seam','A step where one document relies on a fact another document controls.'],
+  ['First break','The earliest step that the documents, read together, do not support.'],
+  ['Responder','The site reliability engineer on platform operations who answers the alert.']
+ ],
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ badMsg:'No contradiction sits at that step. First move: take a step where someone acts and ask which document lets them act. Then set the entry that assigns the action beside the entry that grants it.',
+ partialMsg:'You found the step. One of the two entries is out of place. Look for the entry that assigns the action at that step and the entry that governs whether it can happen.',
+ scenarios:[
+  {id:'s1',tab:'A quality breach on a Tuesday',
+   title:'A quality-sample breach on a Tuesday',
+   situation:'The quality-sample monitor breaches its threshold on a Tuesday. The recovery routine in the plan is meant to contain it by restricting drafting.',
+   facts:'Standing change window: Thursday 20:00 to 23:00, US Central.',
+   steps:[
+    {t:'The quality-sample monitor breaches its threshold.',who:'The monitor',on:DOC.plan},
+    {t:'The alert reaches the responder on platform operations.',who:'The alert route',on:DOC.plan},
+    {t:'The recovery routine tells the responder to restrict drafting. The AI platform owner authorizes it.',who:'The responder',on:DOC.plan},
+    {t:'The responder carries out the restriction in the production space.',who:'The responder',on:DOC.access},
+    {t:'The change is applied. It is Tuesday, and the standing change window is Thursday.',who:'The delivery path',on:DOC.path}
+   ],
+   entries:[
+    {id:'e1',doc:DOC.plan,t:'The responder on platform operations executes the restriction on drafting. The AI platform owner authorizes it.'},
+    {id:'e2',doc:DOC.access,t:'The responder holds viewer access to the production space. Deployment changes are made only by the pipeline’s service identity.'},
+    {id:'e3',doc:DOC.path,t:'Changes apply through the pipeline after approval. No emergency change class is defined.'},
+    {id:'e4',doc:DOC.access,t:'The AI platform owner holds administrator access to the production space.'},
+    {id:'e5',doc:DOC.plan,t:'The quality-sample signal alerts when it breaches its threshold.'}
+   ],
+   first:{step:4,pair:['e1','e2']},
+   later:{steps:[5],pair:['e1','e3']},
+   okMsg:'First break found. The plan has the responder carry out the restriction. The access policy set gives the responder viewer access, and deployment changes go only through the pipeline’s service identity. Step 4 cannot happen as written. A later break is also real: the delivery path defines no emergency class, so a Tuesday change waits for Thursday.',
+   laterMsg:'A real break, but not the first. Walk the path from its start and stop at the earliest step where the document that assigns an action and the document that grants it disagree.'},
+  {id:'s2',tab:'What runs against what the board approved',
+   title:'The board asks whether what runs is what it approved',
+   situation:'The model risk and AI governance lead asks whether the delivery path will deploy the configuration the board approved, or a later one.',
+   facts:'The next production apply is queued.',
+   steps:[
+    {t:'The board’s approval names a recorded configuration.',who:'The review board',on:DOC.record},
+    {t:'The delivery path queues the next production apply.',who:'The delivery path',on:DOC.path},
+    {t:'An approval is recorded before the apply runs, as the pipeline requires.',who:'The release and change manager',on:DOC.path},
+    {t:'The release goes live in production.',who:'The delivery path',on:DOC.path}
+   ],
+   entries:[
+    {id:'f1',doc:DOC.record,t:'The board’s approval covers release REF-06: prompt template v6, retrieval index B-14.'},
+    {id:'f2',doc:DOC.path,t:'A queued plan deploys REL-03: prompt template v8, retrieval index B-16. No re-review record is attached.'},
+    {id:'f3',doc:DOC.path,t:'Each production apply runs only after an approval is recorded for it.'},
+    {id:'f4',doc:DOC.access,t:'Deployment changes are made only by the pipeline’s service identity.'},
+    {id:'f5',doc:DOC.plan,t:'The plan names an accountable owner for each alert.'}
+   ],
+   first:{step:2,pair:['f1','f2']},
+   later:{steps:[4],pair:['f1','f2']},
+   okMsg:'First break found. The approval names template v6 and index B-14. The queued plan deploys template v8 and index B-16, with no re-review attached. Each document is correct alone. Read together, what would run is not what the board approved.',
+   laterMsg:'That step is the consequence of an earlier break. Find the first step where the two entries disagree.'},
+  {id:'s3',tab:'An auditor samples a determination',
+   title:'An auditor samples a determination a year on',
+   situation:'An auditor selects a determination issued a year earlier and asks for the evidence behind it, as the claims retention rule requires.',
+   facts:'The claims retention rule is seven years.',
+   steps:[
+    {t:'The auditor selects a determination issued a year earlier.',who:'The auditor',on:'No document'},
+    {t:'The auditor asks for its decision bundle: the draft, its inputs and the model record in force.',who:'The auditor',on:DOC.plan},
+    {t:'The bundle is looked up in the archive bucket that holds decision bundles.',who:'The delivery path',on:DOC.path},
+    {t:'At month 13 the bucket expires the bundle.',who:'The delivery path',on:DOC.path},
+    {t:'The auditor samples an older determination and cannot reconstruct it.',who:'The auditor',on:DOC.path}
+   ],
+   entries:[
+    {id:'g1',doc:DOC.plan,t:'Decision bundles are retained for seven years.'},
+    {id:'g2',doc:DOC.path,t:'The archive bucket for decision bundles expires objects after 13 months. The setting is inherited from the monitoring module.'},
+    {id:'g3',doc:DOC.path,t:'The monitoring module keeps metrics and logs for 13 months.'},
+    {id:'g4',doc:DOC.plan,t:'The plan names an accountable owner for each alert.'},
+    {id:'g5',doc:DOC.access,t:'Deployment changes are made only by the pipeline’s service identity.'}
+   ],
+   first:{step:3,pair:['g1','g2']},
+   later:{steps:[4,5],pair:['g1','g2']},
+   okMsg:'First break found. The plan promises seven years of retention. The bucket that holds the bundles expires them after 13 months, a value it inherited from the monitoring module. A sample taken a year on still finds the bundle, but the promise cannot hold.',
+   laterMsg:'That step is the consequence of an earlier break. Find the first step where the two entries disagree.'}
+ ],
+ amend:{
+  lead:'The same scenario, with one fact changed. A break belongs to the documents as they stand, so a changed document can move it. Amend the access policy set, then check the first scenario again.',
+  label:'Amend the access policy set so the responder may start the pipeline run for a restriction change.',
+  step4:'The responder starts the restriction change through the pipeline.',
+  e2:'The responder may start a pipeline run for a restriction change. The change itself is still applied only by the pipeline’s service identity.',
+  first:{step:5,pair:['e1','e3']},
+  okMsg:'With the amendment, step 4 holds: the access policy set now grants what the plan assigns. The first break moves to step 5. The plan expects prompt containment of a Tuesday breach, and the delivery path defines no emergency class, so the change waits for Thursday.',
+  moved:'The access policy set now lets the responder start the run. Check the first scenario again.',
+  restored:'The access policy set is back as first shown. Check the first scenario again.'
+ }
+};
+
+/* State */
+let cur=0;
+const sel={};          /* per scenario: {step:number|null, pair:[ids]} */
+COPY.scenarios.forEach(function(s){sel[s.id]={step:null,pair:[]};});
+let amended=false;
+let checkedS1=false;
+
+/* The scenario as the key currently sees it, after any moved fact. */
+function view(sc){
+  if(sc.id==='s1'&&amended){
+    const steps=sc.steps.map(function(x,i){return i===3?{t:COPY.amend.step4,who:x.who,on:x.on}:x;});
+    const entries=sc.entries.map(function(e){return e.id==='e2'?{id:'e2',doc:e.doc,t:COPY.amend.e2,changed:true}:e;});
+    return {steps:steps,entries:entries,first:COPY.amend.first,later:null,okMsg:COPY.amend.okMsg,laterMsg:''};
+  }
+  return {steps:sc.steps,entries:sc.entries,first:sc.first,later:sc.later,okMsg:sc.okMsg,laterMsg:sc.laterMsg};
+}
+
+function samePair(a,b){return a.length===2&&b.length===2&&a.slice().sort().join('|')===b.slice().sort().join('|');}
+function overlap(a,b){return a.filter(function(x){return b.indexOf(x)>-1;}).length;}
+
+/* The key. Three states: ok, near, bad. */
+function evaluate(sc,step,pair){
+  const v=view(sc);
+  if(!step)return {s:'idle',m:'Mark a step first.'};
+  if(pair.length!==2)return {s:'idle',m:'Choose exactly two entries.'};
+  if(step===v.first.step){
+    if(samePair(pair,v.first.pair))return {s:'ok',m:v.okMsg};
+    return {s:'near',m:COPY.partialMsg};
+  }
+  if(v.later&&v.later.steps.indexOf(step)>-1&&samePair(pair,v.later.pair))return {s:'near',m:v.laterMsg};
+  return {s:'bad',m:COPY.badMsg};
+}
+
+/* Static */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#secondLead').textContent=COPY.amend.lead;
+$('#amendText').textContent=COPY.amend.label;
+
+/* Tabs */
+COPY.scenarios.forEach(function(s,i){
+  const b=h('button',{type:'button',class:'btn secondary','aria-pressed':i===0?'true':'false','data-i':String(i),text:s.tab});
+  b.addEventListener('click',function(){cur=i;render();});
+  $('#tabs').appendChild(b);
+});
+
+function readSel(){
+  const sc=COPY.scenarios[cur];
+  const st=document.querySelector('input[name=step]:checked');
+  sel[sc.id].step=st?Number(st.value):null;
+  sel[sc.id].pair=Array.prototype.map.call(document.querySelectorAll('input[name=entry]:checked'),function(x){return x.value;});
+}
+
+function clearFb(){$('#fb').className='fb';$('#fb').textContent='';}
+
+function render(){
+  const sc=COPY.scenarios[cur];
+  const v=view(sc);
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .btn'),function(b,i){b.setAttribute('aria-pressed',i===cur?'true':'false');});
+  $('#scTitle').textContent=sc.title;
+  $('#scSituation').textContent=sc.situation;
+  $('#scFacts').textContent=sc.facts;
+  const sf=$('#steps');sf.textContent='';
+  sf.appendChild(h('legend',{text:'Walk the path. Mark the first step that cannot happen as the documents are written.'}));
+  v.steps.forEach(function(x,i){
+    const n=i+1;
+    const inp=h('input',{type:'radio',name:'step',value:String(n)});
+    if(sel[sc.id].step===n)inp.checked=true;
+    sf.appendChild(h('label',{class:'step'},[inp,h('span',null,[
+      h('span',{class:'snum',text:'Step '+fmt(n)}),
+      h('span',{class:'stext',text:x.t}),
+      h('span',{class:'smeta',text:'Who acts: '+x.who+'. Relies on: '+x.on+'.'})
+    ])]));
+  });
+  const ef=$('#entries');ef.textContent='';
+  ef.appendChild(h('legend',{text:'Choose the two entries that conflict at that step.'}));
+  v.entries.forEach(function(e){
+    const inp=h('input',{type:'checkbox',name:'entry',value:e.id});
+    if(sel[sc.id].pair.indexOf(e.id)>-1)inp.checked=true;
+    ef.appendChild(h('label',{class:'opt entry'+(e.changed?' changed':'')},[inp,h('span',null,[
+      h('span',{class:'doc',text:e.doc}),h('span',{class:'etext',text:e.t})
+    ])]));
+  });
+  clearFb();
+  $('#second').hidden=!(checkedS1&&sc.id==='s1');
+}
+
+$('#form').addEventListener('change',function(){readSel();clearFb();});
+$('#form').addEventListener('submit',function(e){
+  e.preventDefault();
+  readSel();
+  const sc=COPY.scenarios[cur];
+  const r=evaluate(sc,sel[sc.id].step,sel[sc.id].pair);
+  setFb($('#fb'),r,COPY.chip);
+  if(sc.id==='s1'){checkedS1=true;$('#second').hidden=false;}
+});
+
+$('#amend').addEventListener('change',function(){
+  amended=this.checked;
+  $('#amendNote').textContent=amended?COPY.amend.moved:COPY.amend.restored;
+  render();
+  $('#second').hidden=false;
+});
+
+render();
+
+})();
+</script>
+</body>
+</html>

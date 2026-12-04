@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the open items</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d8d4e3;--soft:#f4f1fb;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1580}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px;min-width:0}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;color:var(--ink);background:#fff;border:1px solid #8a8f96;border-radius:8px;padding:.4rem .5rem;max-width:100%}
+label.lbl{display:block;font-weight:600;margin:.4rem 0 .2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.panel p:first-child{margin-top:0}
+.panel p:last-child{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+ol{margin:.4rem 0 .8rem;padding-left:1.4rem}
+.item{padding:12px 14px}
+.item.ok{border-left:5px solid var(--ok)}
+.item.near{border-left:5px solid var(--near)}
+.item.bad{border-left:5px solid var(--bad)}
+.item .itext{font-weight:600;margin:.2rem 0}
+.rec{margin:.3rem 0 .5rem;padding:.5rem .7rem;background:var(--soft);border-radius:8px;font-size:.93rem}
+.rec div{margin:.1rem 0}
+.rec .rl{font-weight:600}
+.accepted{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.selrow{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:flex-end;margin-top:.4rem}
+.selrow label.lbl{margin:0 0 .2rem}
+.tbl{width:100%;border-collapse:collapse;margin:.6rem 0;font-size:.95rem}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left}
+.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.selrow{flex-direction:column;align-items:stretch}.selrow>div{min-width:0;max-width:100%}.selrow select{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Sort the open items</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-crit">
+<h2 id="h-crit">What the board requires, and what the service promises</h2>
+<div class="panel">
+<p><strong>The board’s six criteria, fixed before any item is read.</strong> No acceptance waives any of them.</p>
+<ol id="criteria"></ol>
+<p id="scopeLine"></p>
+<p id="deferralTest"></p>
+</div>
+</section>
+
+<section aria-labelledby="h-items">
+<h2 id="h-items">The eight open items</h2>
+<p class="hint">Place each item. If you call an item blocking, name the criterion that covers it. If you call it deferrable, say whether its record is complete or what is missing.</p>
+<div id="items"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my sort</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" hidden aria-labelledby="h-s">
+<h2 id="h-s">Move one assumption</h2>
+<p id="secondLead"></p>
+<label class="opt"><input type="checkbox" id="accept"><span id="acceptText"></span></label>
+<div id="tally"></div>
+<p id="tallyNote" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:'An open item with an owner and a date is not yet a deferral. First ask whether a board criterion covers it. If none does, test whether the record carries what a deferral needs. If the item falls outside what the service promises, it is not a gap at all.',
+ terms:[
+  ['Mandatory criterion','A condition the client requires before production. No acceptance waives it.'],
+  ['Interim treatment','A measure that limits exposure while a deferred gap stays open.'],
+  ['Residual-risk owner','The role that decides whether the exposure that remains may be carried. Here, the claims operations director who sponsors the work.'],
+  ['Scope note','A fact about what the service promises, recorded so that nobody mistakes it for a gap.']
+ ],
+ criteria:[
+  'The approval covers the release by identifier.',
+  'Every governance record field is evidenced for the release.',
+  'Every alert is routed to an owner reachable in its firing hours, with delivery tested.',
+  'An authorized recovery option can be executed for each failure class.',
+  'Decision evidence is retained from the first production determination.',
+  'A runbook has been walked by someone other than its author for every paging alert.'
+ ],
+ scopeLine:`Service objective: ${fmt(99.5,1)}% availability during business hours. The service promises nothing outside them.`,
+ deferralTest:'A deferral needs five things on its record: the residual risk, an interim treatment, an owner, a date, and acceptance by the residual-risk owner.',
+ buckets:[
+  ['blocking','Blocking: a board criterion covers it'],
+  ['complete','Deferrable: the record is complete'],
+  ['noInterim','Deferrable: the interim treatment is missing'],
+  ['noOwnerDate','Deferrable: the owner or date is missing'],
+  ['noAccept','Deferrable: the sponsor’s acceptance is missing'],
+  ['scope','Not a gap for this scope']
+ ],
+ cls:{blocking:'blocking',complete:'deferrable',noInterim:'deferrable',noOwnerDate:'deferrable',noAccept:'deferrable',scope:'scope'},
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ items:[
+  {n:1,text:'The governance approval covers configuration REF-06, not release REL-03.',key:'blocking',crit:1,
+   ok:'Blocking under criterion 1. The approval names REF-06. The release under review is REL-03, so the approval does not cover it. No owner, date or acceptance changes that.'},
+  {n:2,text:'Delivery of the quality alert to its owner has never been tested.',key:'blocking',crit:3,
+   ok:'Blocking under criterion 3. Every alert needs delivery tested, and this one never was.'},
+  {n:3,text:'Nobody is on call outside business hours.',key:'scope',
+   ok:'Not a gap. The service promises availability during business hours only, so overnight cover is outside scope. Record it as a scope note so that nobody mistakes it for a gap.'},
+  {n:4,text:'The key-value credentials are static.',key:'complete',
+   rec:[['Interim treatment','Rotated by hand, with an expiry alert.'],['Owner','Information security engineer'],['Date','31 Jan 2027'],['Accepted by','Claims operations director (sponsor)']],
+   ok:'Deferrable, with a complete record. No criterion covers it. Hand rotation with an expiry alert limits the exposure, the information security engineer owns the fix to 31 Jan 2027, and the sponsor accepted the exposure.'},
+  {n:5,text:'No decision bundle is produced for any determination. The archive bucket would expire objects at 13 months.',key:'blocking',crit:5,
+   ok:'Blocking under criterion 5, and the exposure cannot be recovered later. A determination issued without its evidence stays unreconstructable, so deferring it means accepting a permanent loss. No date or acceptance defers it.'},
+  {n:6,text:'The runbook for the quality-sample alert has been walked by no one but its author. The alert opens a ticket. It does not page.',key:'noInterim',
+   rec:[['Interim treatment','None'],['Owner','Site reliability engineer, platform operations'],['Date','15 Jan 2027'],['Accepted by','Claims operations director (sponsor)']],
+   ok:'Deferrable, but the record lacks an interim treatment. The alert opens a ticket and does not page, so criterion 6 does not reach it. Until 15 Jan 2027 nothing limits the exposure.',
+   okAll:'Deferrable, and the record is still incomplete. The sponsor’s acceptance was already on it. Acceptance cannot supply an interim treatment, so nothing limits the exposure until 15 Jan 2027.'},
+  {n:7,text:'One resource was made by hand and sits outside the infrastructure code.',key:'noAccept',
+   rec:[['Interim treatment','Listed in the delivery path’s change log and checked at each production apply.'],['Owner','AI platform owner'],['Date','28 Feb 2027'],['Accepted by','None. A ticket records the remediation.']],
+   recAll:[['Interim treatment','Listed in the delivery path’s change log and checked at each production apply.'],['Owner','AI platform owner'],['Date','28 Feb 2027'],['Accepted by','Claims operations director (sponsor)']],
+   ok:'Deferrable, but acceptance is missing. A ticket records who will close the gap and by when. It does not record that the sponsor accepts the exposure in the meantime.',
+   okAll:'Deferrable, with a complete record. With the sponsor’s acceptance on it, the item now carries an interim treatment, an owner, a date and acceptance.'},
+  {n:8,text:'The responder named in the recovery routine cannot execute the restriction.',key:'blocking',crit:4,
+   ok:'Blocking under criterion 4. The named responder cannot execute the restriction, so no authorized recovery option can be executed for that failure.'}
+ ],
+ msg:{
+  critNeeded:'Name the criterion that covers it.',
+  blockBad:'A board criterion covers this item, and no owner, date or acceptance defers a criterion. First move: read the six criteria and ask whether any covers this item.',
+  nonBlockBlocking:'No criterion covers this item, so it cannot block. Before calling an item blocking, name the criterion that covers it. First move: read the six criteria against the item.',
+  deferScope:'The service promises specific hours, and this exposure arises inside them. First move: read the service objective, then ask whether the item falls outside it.',
+  scopeBad:'A gap is a gap only inside what the service promises. First move: read the service objective and ask whether this item falls outside it.',
+  ticket:'A ticket records who will close the gap and by when. It is a remediation plan, not an acceptance. First move: ask who decided that the system may run exposed until then.',
+  nearDefer:'The item is deferrable, but the verdict on its record is out of place. First move: test the record field by field: interim treatment, owner, date, acceptance. Name the one that is missing, or confirm that none is.',
+  nearCrit:'Blocking is right. A different criterion decides it. Read the six criteria and find the one that states what this item breaches.'
+ },
+ secondLead:'The same eight items, with one assumption changed. A sponsor who offers to accept every item changes the record. It does not change what a criterion requires. Record the acceptance, read the totals, and see which items move.',
+ acceptText:'Record the sponsor’s acceptance on every item.',
+ rows:[['blocking','Blocking'],['complete','Deferrable, record complete'],['incomplete','Deferrable, record incomplete'],['scope','Not a gap (scope note)']],
+ summary:{
+  idle:'Place every item, name a criterion for each blocking item, then check again.',
+  some:function(n){return fmt(n)+' of '+fmt(8)+' items hold. Read the notes on the others and check again.';},
+  all:'All eight items hold. Criteria decide what blocks. Records decide what can wait. Scope decides what is not a gap.'
+ }
+};
+
+let acceptAll=false;
+
+/* The key: where each item sits on the record as it currently stands. */
+function keyFor(it,all){
+  if(it.n===7&&all)return {b:'complete'};
+  if(it.key==='blocking')return {b:'blocking',c:it.crit};
+  return {b:it.key};
+}
+
+function evaluate(it,b,c){
+  if(!b)return {s:'idle',m:'Choose where this item belongs.'};
+  const k=keyFor(it,acceptAll);
+  const kc=COPY.cls[k.b], bc=COPY.cls[b];
+  if(kc==='blocking'){
+    if(b==='blocking'){
+      if(!c)return {s:'idle',m:COPY.msg.critNeeded};
+      return Number(c)===k.c?{s:'ok',m:it.ok}:{s:'near',m:COPY.msg.nearCrit};
+    }
+    return {s:'bad',m:COPY.msg.blockBad};
+  }
+  if(kc==='scope'){
+    return b==='scope'?{s:'ok',m:it.ok}:{s:'bad',m:COPY.msg.scopeBad};
+  }
+  /* deferrable */
+  if(b==='blocking')return {s:'bad',m:COPY.msg.nonBlockBlocking};
+  if(b==='scope')return {s:'bad',m:COPY.msg.deferScope};
+  if(b===k.b)return {s:'ok',m:(acceptAll&&it.okAll)?it.okAll:it.ok};
+  if(it.n===7&&b==='complete'&&!acceptAll)return {s:'bad',m:COPY.msg.ticket};
+  return {s:'near',m:COPY.msg.nearDefer};
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.criteria.forEach(function(c){$('#criteria').appendChild(h('li',{text:c}));});
+$('#scopeLine').textContent=COPY.scopeLine;
+$('#deferralTest').textContent=COPY.deferralTest;
+$('#secondLead').textContent=COPY.secondLead;
+$('#acceptText').textContent=COPY.acceptText;
+
+/* Items */
+function recBlock(it){
+  const lines=(acceptAll&&it.recAll)?it.recAll:it.rec;
+  const box=h('div',{class:'rec',id:'rec'+it.n});
+  lines.forEach(function(l){box.appendChild(h('div',null,[h('span',{class:'rl',text:l[0]+': '}),l[1]]));});
+  return box;
+}
+function drawItem(it){
+  const card=$('#item'+it.n);
+  const old=$('#rec'+it.n);
+  if(old){const nu=recBlock(it);old.replaceWith(nu);}
+  const tag=$('#tag'+it.n);
+  tag.textContent='';
+  tag.appendChild(document.createTextNode('Item '+fmt(it.n)));
+  if(acceptAll)tag.appendChild(h('span',{class:'accepted',text:'Sponsor accepted'}));
+}
+COPY.items.forEach(function(it){
+  const card=h('article',{class:'card item',id:'item'+it.n});
+  card.appendChild(h('span',{class:'tag',id:'tag'+it.n,text:'Item '+fmt(it.n)}));
+  card.appendChild(h('p',{class:'itext',text:it.text}));
+  if(it.rec)card.appendChild(recBlock(it));
+  const row=h('div',{class:'selrow'});
+  const selB=h('select',{id:'b'+it.n});
+  selB.appendChild(h('option',{value:'',text:'Choose'}));
+  COPY.buckets.forEach(function(b){selB.appendChild(h('option',{value:b[0],text:b[1]}));});
+  row.appendChild(h('div',null,[h('label',{class:'lbl',for:'b'+it.n,text:'Where does item '+fmt(it.n)+' belong?'}),selB]));
+  const selC=h('select',{id:'c'+it.n});
+  selC.appendChild(h('option',{value:'',text:'Choose'}));
+  COPY.criteria.forEach(function(t,i){selC.appendChild(h('option',{value:String(i+1),text:'Criterion '+fmt(i+1)}));});
+  const cw=h('div',{id:'cw'+it.n,hidden:'hidden'},[h('label',{class:'lbl',for:'c'+it.n,text:'Which criterion covers it?'}),selC]);
+  row.appendChild(cw);
+  card.appendChild(row);
+  card.appendChild(h('div',{class:'fb',id:'fb'+it.n,role:'status','aria-live':'polite'}));
+  $('#items').appendChild(card);
+  selB.addEventListener('change',function(){
+    if(selB.value==='blocking'){cw.hidden=false;}else{cw.hidden=true;selC.value='';}
+    reset(it);
+  });
+  selC.addEventListener('change',function(){reset(it);});
+});
+function reset(it){$('#fb'+it.n).className='fb';$('#fb'+it.n).textContent='';$('#item'+it.n).className='card item';}
+
+$('#check').addEventListener('click',function(){
+  let n=0,idle=false;
+  COPY.items.forEach(function(it){
+    const r=evaluate(it,$('#b'+it.n).value,$('#c'+it.n).value);
+    $('#item'+it.n).className='card item'+(r.s==='idle'?'':' '+r.s);
+    setFb($('#fb'+it.n),r,COPY.chip);
+    if(r.s==='idle')idle=true;
+    if(r.s==='ok')n++;
+  });
+  $('#summary').textContent=idle?COPY.summary.idle:(n===8?COPY.summary.all:COPY.summary.some(n));
+  $('#second').hidden=false;
+  drawTally();
+});
+
+/* Second pass */
+function tallyOf(all){
+  const t={blocking:0,complete:0,incomplete:0,scope:0};
+  COPY.items.forEach(function(it){
+    const b=keyFor(it,all).b;
+    if(b==='blocking')t.blocking++;
+    else if(b==='complete')t.complete++;
+    else if(b==='scope')t.scope++;
+    else t.incomplete++;
+  });
+  return t;
+}
+function drawTally(){
+  const a=tallyOf(false), b=tallyOf(true);
+  const box=$('#tally');box.textContent='';
+  const tbl=h('table',{class:'tbl'});
+  tbl.appendChild(h('caption',{class:'sr',text:'Items by bucket, as recorded and with the sponsor’s acceptance on every item'}));
+  const hd=h('tr',null,[h('th',{scope:'col',text:'Bucket'}),h('th',{scope:'col',class:'n',text:'As recorded'}),h('th',{scope:'col',class:'n',text:'With acceptance on every item'})]);
+  tbl.appendChild(h('thead',null,[hd]));
+  const tb=h('tbody');
+  COPY.rows.forEach(function(r){
+    tb.appendChild(h('tr',null,[h('td',{text:r[1]}),h('td',{class:'n',text:fmt(a[r[0]])}),h('td',{class:'n',text:fmt(b[r[0]])})]));
+  });
+  tbl.appendChild(tb);
+  box.appendChild(tbl);
+}
+$('#accept').addEventListener('change',function(){
+  acceptAll=this.checked;
+  COPY.items.forEach(function(it){drawItem(it);reset(it);});
+  $('#summary').textContent='';
+  const note=$('#tallyNote');
+  if(!acceptAll){note.textContent='The record is back as first shown. Check again.';return;}
+  const a=tallyOf(false), b=tallyOf(true);
+  const moved=COPY.items.filter(function(it){return keyFor(it,false).b!==keyFor(it,true).b;}).map(function(it){return 'item '+fmt(it.n);});
+  const stay=COPY.items.filter(function(it){return keyFor(it,true).b==='blocking';}).map(function(it){return fmt(it.n);});
+  note.textContent='With the sponsor’s acceptance on every item, '+moved.join(' and ')+' moves from incomplete to complete. Items '+stay.join(', ').replace(/, (\d+)$/,', and $1')+' stay blocking, because no acceptance waives a criterion. Item 6 stays incomplete, because acceptance does not supply an interim treatment. Blocking items: '+fmt(a.blocking)+' before, '+fmt(b.blocking)+' after. Check again.';
+});
+
+})();
+</script>
+</body>
+</html>

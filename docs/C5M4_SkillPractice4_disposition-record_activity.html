@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the disposition and write the record</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#d8d4e3;--soft:#f4f1fb;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#3b1580}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px;min-width:0}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;color:var(--ink);background:#fff;border:1px solid #8a8f96;border-radius:8px;padding:.4rem .5rem;max-width:100%}
+label.lbl{display:block;font-weight:600;margin:.4rem 0 .2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--muted)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.panel p:first-child{margin-top:0}
+.panel p:last-child{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+.so{padding:12px 14px}
+.so.ok{border-left:5px solid var(--ok)}
+.so.near{border-left:5px solid var(--near)}
+.so.bad{border-left:5px solid var(--bad)}
+.so .who{font-weight:600;margin:.1rem 0}
+.so .says{margin:.1rem 0 .4rem}
+.cand{padding:.55rem .4rem}
+.cand .cn{font-weight:600}
+.out{margin:.6rem 0;padding:.6rem .8rem;border-left:4px solid var(--accent);background:var(--soft);border-radius:0 8px 8px 0}
+.out p{margin:.2rem 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Choose the disposition and write the record</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-given">
+<h2 id="h-given">What the earlier work established</h2>
+<div class="panel" id="given"></div>
+</section>
+
+<form id="form" novalidate>
+<section aria-labelledby="h-sign">
+<h2 id="h-sign">1. Test each sign-off</h2>
+<p class="hint">A sign-off answers a question about its own object. Say what each one can serve as.</p>
+<div id="signoffs"></div>
+</section>
+
+<section aria-labelledby="h-cand">
+<h2 id="h-cand">2. Choose the disposition the record supports</h2>
+<fieldset id="cands"><legend>Three candidates</legend></fieldset>
+<div class="fb" id="fb-cand" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-rec">
+<h2 id="h-rec">3. Write the record</h2>
+<p>You recommend. The authority decides. Complete the fields of the record you would put in front of it.</p>
+<fieldset id="scopeF"><legend>It covers</legend></fieldset>
+<div class="fb" id="fb-scope" role="status" aria-live="polite"></div>
+<div class="card">
+<label class="lbl" for="decides">Decided by</label>
+<select id="decides"></select>
+<div class="fb" id="fb-decides" role="status" aria-live="polite"></div>
+<label class="lbl" for="accepts">Deferrals accepted by</label>
+<select id="accepts"></select>
+<div class="fb" id="fb-accepts" role="status" aria-live="polite"></div>
+<p class="hint">Recommended by: you, the deployment engineer.</p>
+</div>
+<fieldset id="condF"><legend>Conditions: which items must close before production?</legend></fieldset>
+<div class="fb" id="fb-cond" role="status" aria-live="polite"></div>
+<fieldset id="trigF"><legend>The decision reopens when</legend></fieldset>
+<div class="fb" id="fb-trig" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="submit" class="btn" id="check">Check my record</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</form>
+
+<section id="second" hidden aria-labelledby="h-s">
+<h2 id="h-s">Move one change</h2>
+<p id="secondLead"></p>
+<label class="lbl" for="change">Suppose this happens</label>
+<select id="change"></select>
+<div id="changeOut" role="status" aria-live="polite"></div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function setFb(box,res,chips){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:chips[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:'A readiness decision belongs to the authority the client empowers to make it. Your work is the recommendation. Test each sign-off against that test, choose the disposition the sorted gaps support, and write the record so that it covers exactly what was judged.',
+ terms:[
+  ['Disposition','The decision on a release and scope: authorize, authorize with conditions, require more work, or decline.'],
+  ['Handoff','The point where platform operations takes over running the service.'],
+  ['Revisit trigger','A change that reopens the decision.']
+ ],
+ given:[
+  'The board approved configuration REF-06. The release under review is REL-03.',
+  `Four items are blocking: items 1, 2, 5 and 8. Item 4 is a complete deferral, accepted by the sponsor. Items 6 and 7 are deferrals with incomplete records. Item 3 is a scope note.`,
+  `Citation validity stands at ${fmt(91.2,1)}% against a threshold of ${fmt(95,1)}%.`
+ ],
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ serveOpts:[['','Choose'],['auth','Production authorization'],['handoff','An input to the handoff'],['strike','Neither: strike it']],
+ signoffs:[
+  {id:'so1',who:'AI platform owner',says:'Governance workflow completed for the governance record fs-coverage-summary.',key:'strike',
+   ok:'Struck. A completed workflow records that a configured path finished. It is not the board’s decision, and the record it names may not track REL-03’s assets.',
+   near:'It cannot authorize production, which is right. It is not an input to the handoff either: it records a workflow state, and it may cover a different object from the release.'},
+  {id:'so2',who:'Release and change manager',says:'Change approved for the Thursday change window.',key:'strike',
+   ok:'Struck. A change approval authorizes a deployment action in a window. It does not accept production risk for the release.',
+   near:'It cannot authorize production, which is right. A change approval covers a deployment action, not the handoff of an operating service.'},
+  {id:'so3',who:'Site reliability engineer, platform operations',says:'Operability accepted.',key:'handoff',
+   ok:'Kept as an input to the handoff. Platform operations can say it accepts running the service. That is not an acceptance of production risk, so it informs the record and decides nothing.',
+   near:'It cannot authorize production, which is right. But it is a true statement that the handoff needs, so striking it discards an input.'}
+ ],
+ soBad:'A sign-off authorizes production only if its signer holds the authority to accept production risk for this release and scope. First move: for each sign-off, write the object it names and who signed, then ask which signer the client empowers to decide.',
+ cands:[
+  {id:'dsp1',name:'Candidate A',text:'Authorize REF-06 now.',
+   bad:`Read each candidate against the evidence first. This one authorizes the configuration whose citation validity stands at ${fmt(91.2,1)}% against a ${fmt(95,1)}% threshold.`},
+  {id:'dsp2',name:'Candidate B',text:'Authorize REL-03 with the open items as follow-ups.',
+   bad:'A blocking gap cannot become a follow-up. First move: check each open item against the board’s criteria, then ask what a criterion that is still open allows.'},
+  {id:'dsp3',name:'Candidate C',text:'Require more work. Re-present at the next session with items 1, 2, 5 and 8 closed, item 4 accepted, and items 6 and 7 completed.',
+   ok:'Selected. The disposition follows from the sorted gaps: four items block, so production is not authorized yet, and the record returns to the board with those closed.'}
+ ],
+ candKey:'dsp3',
+ scopeOpts:[
+  {id:'sc1',text:'Release REL-03, the pilot line, pilot volume'},
+  {id:'sc2',text:'The coverage-determination assistant, in all regions'},
+  {id:'sc3',text:'Release REF-06, the pilot line, pilot volume'},
+  {id:'sc4',text:'Release REL-03, the pilot line, rollout volume'}
+ ],
+ scopeKey:'sc1',
+ scopeOk:'The record names the release by identifier, with the line and the volume it covers. A later question about volume has an exact answer.',
+ scopeBad:'A disposition covers what was judged, named by identifier. First move: read the review boundary and ask which release, which line and which volume the evidence covered.',
+ roles:[
+  ['','Choose'],['board','The AI review board'],['sponsor','The claims operations director (sponsor)'],['platform','The AI platform owner'],
+  ['change','The release and change manager'],['risk','The model risk and AI governance lead'],['you','You, the deployment engineer']
+ ],
+ decidesKey:'board',
+ decidesOk:'The review board decides. It is the approval body the client set for production.',
+ decidesBad:'First move: find the role the client’s authority model empowers to approve production. Then ask whether the role you chose holds it.',
+ acceptsKey:'sponsor',
+ acceptsOk:'The sponsor accepts deferrals. The sponsor holds the exposure while a deferred gap stays open, and that acceptance covers deferrals only, never a criterion.',
+ acceptsBad:'First move: ask who bears the exposure while a deferred gap stays open.',
+ conds:[
+  [1,'Item 1: the approval covers REF-06, not REL-03'],
+  [2,'Item 2: quality-alert delivery is untested'],
+  [3,'Item 3: nobody is on call out of hours'],
+  [4,'Item 4: key-value credentials are static'],
+  [5,'Item 5: no decision bundle is produced'],
+  [6,'Item 6: the quality-sample runbook is unwalked'],
+  [7,'Item 7: one resource was made by hand'],
+  [8,'Item 8: the responder cannot execute the restriction']
+ ],
+ condReq:[1,2,5,8],condOpt:[6,7],
+ condOk:'The four items a criterion covers must close before production, and the board verifies them.',
+ condOkOpt:'The four items a criterion covers must close before production, and the board verifies them. Completing the records for items 6 and 7 belongs in the record too.',
+ condNear:function(extra){return 'Every blocking item is on the list. '+extra+' First move: ask of each extra item whether a criterion covers it.';},
+ condExtra:{3:'Item 3 is a scope note, so it is not a condition.',4:'Item 4 is an accepted deferral, so it is not a condition.'},
+ condBad:'A blocking item left off the list would let production begin with it open. First move: return to the sort and list every item a criterion covers.',
+ trigs:[
+  {id:'t1',text:'A change to the model, the prompt template or the retrieval index'},
+  {id:'t2',text:'A change in scope: region, product line or volume'},
+  {id:'t3',text:'A reassessment trigger set in the monitoring and governance plan fires'},
+  {id:'d1',text:'A calendar quarter passes'},
+  {id:'d2',text:'The sponsor’s team changes'},
+  {id:'d3',text:'A new member joins the review board'}
+ ],
+ trigOk:'A change to the model, template or index makes what runs a different release. A change in scope changes what was judged. A trigger set in the plan reopens the decision on its own terms.',
+ trigNearDecoy:'The record has the triggers it needs, and one that is not a change to anything the decision rests on. Time passing or a person changing leaves the release and scope as judged.',
+ trigNearMissing:'Component change and scope change are both present. The plan’s own reassessment triggers should reopen the decision too.',
+ trigBad:'A decision names a release and a scope. First move: ask what change would make either one untrue, and list each such change.',
+ summary:{
+  idle:'Complete every part of the record, then check again.',
+  some:function(n,t){return fmt(n)+' of '+fmt(t)+' parts hold. Read the notes on the others and check again.';},
+  all:'The record holds. It strikes the sign-offs that cannot authorize, chooses the disposition the gaps support, and names what it covers, who decides, and what reopens it.'
+ },
+ secondLead:'The record is written. Now one change happens to the release or its scope. See whether your record reopens, and whether a sound record would.',
+ changes:[
+  {id:'c0',label:'Choose a change'},
+  {id:'c1',label:'The model is replaced by a newer version.',needs:'t1',expl:'A different model makes what runs a different release from REL-03, so the disposition no longer describes it.'},
+  {id:'c2',label:'The prompt template moves from v8 to v9.',needs:'t1',expl:'A different template makes what runs a different release from REL-03, so the disposition no longer describes it.'},
+  {id:'c3',label:'The sponsor adds a second product line.',needs:'t2',expl:'The disposition covers the pilot line. A second line is a scope the board has not judged.'},
+  {id:'c4',label:'Weekly volume doubles.',needs:'t2',expl:'The disposition covers pilot volume. Doubling it goes beyond what the evidence covered.'},
+  {id:'c5',label:'A calendar quarter passes with no other change.',needs:null,decoy:'d1',expl:'Nothing the disposition names has changed. Time alone leaves the release and scope as judged.'}
+ ],
+ mismatchSilent:'Your record would stay silent while the decision no longer holds. Add the trigger that this change belongs to.',
+ mismatchNoise:'Your record would reopen for the passing of time alone. Nothing the decision rests on has changed.'
+};
+
+/* Read the learner's current record. */
+function readRecord(){
+  const val=function(name){const e=document.querySelector('input[name='+name+']:checked');return e?e.value:null;};
+  return {
+    so:COPY.signoffs.map(function(s){return $('#'+s.id).value;}),
+    cand:val('cand'),
+    scope:val('scope'),
+    decides:$('#decides').value,
+    accepts:$('#accepts').value,
+    conds:Array.prototype.map.call(document.querySelectorAll('input[name=cond]:checked'),function(x){return Number(x.value);}),
+    trigs:Array.prototype.map.call(document.querySelectorAll('input[name=trig]:checked'),function(x){return x.value;})
+  };
+}
+
+/* The keys. */
+function evalSignoff(s,v){
+  if(!v)return {s:'idle',m:'Choose what this sign-off can serve as.'};
+  if(v===s.key)return {s:'ok',m:s.ok};
+  if(v==='auth')return {s:'bad',m:COPY.soBad};
+  return {s:'near',m:s.near};
+}
+function evalCand(v){
+  if(!v)return {s:'idle',m:'Choose a candidate.'};
+  const c=COPY.cands.filter(function(x){return x.id===v;})[0];
+  return v===COPY.candKey?{s:'ok',m:c.ok}:{s:'bad',m:c.bad};
+}
+function evalScope(v){
+  if(!v)return {s:'idle',m:'Choose what the record covers.'};
+  return v===COPY.scopeKey?{s:'ok',m:COPY.scopeOk}:{s:'bad',m:COPY.scopeBad};
+}
+function evalRole(v,key,ok,bad){
+  if(!v)return {s:'idle',m:'Choose a role.'};
+  return v===key?{s:'ok',m:ok}:{s:'bad',m:bad};
+}
+function evalConds(arr){
+  const miss=COPY.condReq.filter(function(n){return arr.indexOf(n)<0;});
+  if(miss.length)return {s:'bad',m:COPY.condBad};
+  const extra=arr.filter(function(n){return COPY.condReq.indexOf(n)<0&&COPY.condOpt.indexOf(n)<0;});
+  if(extra.length){
+    const note=extra.map(function(n){return COPY.condExtra[n];}).join(' ');
+    return {s:'near',m:COPY.condNear(note)};
+  }
+  const opt=arr.filter(function(n){return COPY.condOpt.indexOf(n)>-1;});
+  return {s:'ok',m:opt.length?COPY.condOkOpt:COPY.condOk};
+}
+function evalTrigs(arr){
+  if(arr.indexOf('t1')<0||arr.indexOf('t2')<0)return {s:'bad',m:COPY.trigBad};
+  const decoy=arr.filter(function(x){return x.charAt(0)==='d';});
+  if(decoy.length)return {s:'near',m:COPY.trigNearDecoy};
+  if(arr.indexOf('t3')<0)return {s:'near',m:COPY.trigNearMissing};
+  return {s:'ok',m:COPY.trigOk};
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.given.forEach(function(t){$('#given').appendChild(h('p',{text:t}));});
+$('#secondLead').textContent=COPY.secondLead;
+
+function fillSelect(sel,opts){opts.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});}
+
+COPY.signoffs.forEach(function(s,i){
+  const card=h('article',{class:'card so',id:'card-'+s.id});
+  card.appendChild(h('span',{class:'tag',text:'Sign-off '+fmt(i+1)}));
+  card.appendChild(h('p',{class:'who',text:'Signed by: '+s.who}));
+  card.appendChild(h('p',{class:'says',text:'It says: '+s.says}));
+  const sel=h('select',{id:s.id});
+  fillSelect(sel,COPY.serveOpts);
+  card.appendChild(h('label',{class:'lbl',for:s.id,text:'What can this sign-off serve as?'}));
+  card.appendChild(sel);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+s.id,role:'status','aria-live':'polite'}));
+  $('#signoffs').appendChild(card);
+});
+COPY.cands.forEach(function(c){
+  const inp=h('input',{type:'radio',name:'cand',value:c.id});
+  $('#cands').appendChild(h('label',{class:'opt cand'},[inp,h('span',null,[h('span',{class:'cn',text:c.name+': '}),c.text])]));
+});
+COPY.scopeOpts.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'scope',value:o.id});
+  $('#scopeF').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+});
+fillSelect($('#decides'),COPY.roles);
+fillSelect($('#accepts'),COPY.roles);
+COPY.conds.forEach(function(c){
+  const inp=h('input',{type:'checkbox',name:'cond',value:String(c[0])});
+  $('#condF').appendChild(h('label',{class:'opt'},[inp,h('span',{text:c[1]})]));
+});
+COPY.trigs.forEach(function(t){
+  const inp=h('input',{type:'checkbox',name:'trig',value:t.id});
+  $('#trigF').appendChild(h('label',{class:'opt'},[inp,h('span',{text:t.text})]));
+});
+fillSelect($('#change'),COPY.changes.map(function(c){return [c.id,c.label];}));
+
+/* Any edit clears the feedback beside it. */
+function clearBox(id){const b=$('#'+id);b.className='fb';b.textContent='';}
+$('#form').addEventListener('change',function(e){
+  const t=e.target;
+  if(t.id&&t.id.indexOf('so')===0){clearBox('fb-'+t.id);$('#card-'+t.id).className='card so';}
+  if(t.name==='cand')clearBox('fb-cand');
+  if(t.name==='scope')clearBox('fb-scope');
+  if(t.id==='decides')clearBox('fb-decides');
+  if(t.id==='accepts')clearBox('fb-accepts');
+  if(t.name==='cond')clearBox('fb-cond');
+  if(t.name==='trig'){clearBox('fb-trig');if($('#change').value!=='c0')showChange();}
+});
+
+let checked=false;
+$('#form').addEventListener('submit',function(e){
+  e.preventDefault();
+  const r=readRecord();
+  const res=[];
+  COPY.signoffs.forEach(function(s,i){
+    const x=evalSignoff(s,r.so[i]);
+    setFb($('#fb-'+s.id),x,COPY.chip);
+    $('#card-'+s.id).className='card so'+(x.s==='idle'?'':' '+x.s);
+    res.push(x);
+  });
+  const parts=[
+    ['fb-cand',evalCand(r.cand)],
+    ['fb-scope',evalScope(r.scope)],
+    ['fb-decides',evalRole(r.decides,COPY.decidesKey,COPY.decidesOk,COPY.decidesBad)],
+    ['fb-accepts',evalRole(r.accepts,COPY.acceptsKey,COPY.acceptsOk,COPY.acceptsBad)],
+    ['fb-cond',evalConds(r.conds)],
+    ['fb-trig',evalTrigs(r.trigs)]
+  ];
+  parts.forEach(function(p){setFb($('#'+p[0]),p[1],COPY.chip);res.push(p[1]);});
+  const idle=res.some(function(x){return x.s==='idle';});
+  const n=res.filter(function(x){return x.s==='ok';}).length;
+  $('#summary').textContent=idle?COPY.summary.idle:(n===res.length?COPY.summary.all:COPY.summary.some(n,res.length));
+  checked=true;
+  $('#second').hidden=false;
+});
+
+/* Second pass: one change happens. */
+function showChange(){
+  const ch=COPY.changes.filter(function(c){return c.id===$('#change').value;})[0];
+  const box=$('#changeOut');
+  box.textContent='';
+  if(!ch||!ch.expl)return;
+  const trigs=readRecord().trigs;
+  const yours=ch.needs?trigs.indexOf(ch.needs)>-1:trigs.indexOf(ch.decoy)>-1;
+  const sound=!!ch.needs;
+  const out=h('div',{class:'out'});
+  out.appendChild(h('p',null,[h('strong',{text:'Your record: '}),yours?'the decision reopens.':'the decision stays in force.']));
+  out.appendChild(h('p',null,[h('strong',{text:'A sound record: '}),sound?'the decision reopens.':'the decision stays in force.']));
+  out.appendChild(h('p',{text:ch.expl}));
+  if(yours!==sound)out.appendChild(h('p',{text:sound?COPY.mismatchSilent:COPY.mismatchNoise}));
+  box.appendChild(out);
+}
+$('#change').addEventListener('change',showChange);
+
+})();
+</script>
+</body>
+</html>
