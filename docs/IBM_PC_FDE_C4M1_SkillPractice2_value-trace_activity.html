@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace each value to its source before you read a plan</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--gray:#73777D;--line:#cfd2d8;--soft:#efeaff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--deep:#4B1FA0;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#3D14A8}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.88rem}
+.code{background:#faf9ff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.5}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.scope{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.vhead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.35rem}
+.vname{font-size:1.02rem;font-weight:600}
+.vid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.rec dt{margin-top:.6rem}
+.rec dd{margin:0 0 .1rem}
+.q1{margin:.2rem 0 .5rem;font-weight:600}
+@media (max-width:480px){.vhead{flex-wrap:wrap}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}}
+
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Trace each value to its source before you read a plan</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-intent">
+<h2 id="h-intent">The intended target</h2>
+<div class="scope" id="intent"></div>
+<h2 id="h-rule">Which value wins</h2>
+<p id="precedence"></p>
+</section>
+
+<section aria-labelledby="h-rec">
+<h2 id="h-rec">What the run record shows</h2>
+<div class="panel"><dl class="rec" id="rec"></dl></div>
+</section>
+
+<section aria-labelledby="h-trace">
+<h2 id="h-trace">Trace the three values</h2>
+<p class="hint" id="traceNote"></p>
+<div id="cards"></div>
+</section>
+
+<section id="judge" hidden aria-labelledby="h-judge">
+<h2 id="h-judge">Judge the run</h2>
+<p class="hint" id="judgeNote"></p>
+<article class="card" id="card-j1"><p class="q1" id="q-j1"></p><div class="field"><label for="j1" id="l-j1">Your judgment</label><select id="j1"></select></div><div class="fb" id="fb-j1" role="status" aria-live="polite"></div></article>
+<article class="card" id="card-j2"><p class="q1" id="q-j2"></p><div class="field"><label for="j2" id="l-j2">Your judgment</label><select id="j2"></select></div><div class="fb" id="fb-j2" role="status" aria-live="polite"></div></article>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my values</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original override</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same run, one change</span>
+<p class="stmt" id="vfact"></p>
+<div class="field"><label for="vq" id="vql"></label><select id="vq"></select></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this judgment</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`An input variable lets one definition serve several environments. The values that decide where a run acts are assigned in several places, and Terraform picks one value for each variable. Before you read any proposed action, find out which value won and where it came from. Otherwise you may review a plan for the wrong place.`,
+ intent:[
+  'The deployment record places the production claims assistant in use-01, the North American region.',
+  'The run below is meant to change production instances.'
+ ],
+ precedence:'Terraform picks one value by documented precedence. For this exercise, take the order as given, highest first: the command line, then variable files, then environment variables, then the default in the declaration.',
+ rec:[
+  ['Declaration: environment','A string. Default: dev.'],
+  ['Declaration: region','A string. Default: use-01. Rule: the value must be use-01 or eue-01, the two approved regions.'],
+  ['Declaration: instance_name','A string. No default, so a value must be assigned before the run can plan.'],
+  ['Variable file env/prod.tfvars','environment = prod. region = use-01.'],
+  ['Environment variable on the runner','instance_name = claims-assist-prod.'],
+  ['Command line of the run','The run loads env/prod.tfvars, then assigns region = eue-01.']
+ ],
+ traceNote:'For each variable, choose the value the run uses and the source that supplied it. Nothing is timed.',
+ vars:[
+  {id:'environment',label:'environment',
+   values:[['dev','dev'],['test','test'],['prod','prod']],
+   key:{value:'prod',source:'file'},
+   why:'prod, from the variable file. The default says dev, and a file outranks a default.'},
+  {id:'region',label:'region',
+   values:[['use-01','use-01'],['eue-01','eue-01']],
+   key:{value:'eue-01',source:'cli'},
+   why:'eue-01, from the command line. The file says use-01, and the command line outranks a file. The run uses one value, whatever the other sources say.'},
+  {id:'instance_name',label:'instance_name',
+   values:[['claims-assist-prod','claims-assist-prod'],['claims-assist-dev','claims-assist-dev'],['none','No value: the run cannot plan']],
+   key:{value:'claims-assist-prod',source:'env'},
+   why:'claims-assist-prod, from the environment variable on the runner. The variable has no default, and neither the file nor the command line assigns it, so that is the only source.'}
+ ],
+ sources:[
+  ['default','The default in the declaration'],
+  ['env','An environment variable on the runner'],
+  ['file','The variable file, env/prod.tfvars'],
+  ['cli','The command line'],
+  ['none','No source supplies it']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a value and a source.',
+  nearSource:'The value is right. The source is out of place. List every source that assigns this variable, then take the highest in the order given.',
+  nearValue:'The source is right. The value is out of place. Read exactly what that source assigns.',
+  bad:'First move: list every source that assigns this variable, then take the highest in the order given. The value follows from the source.'
+ },
+ judgeNote:'Every value is traced. Now compare them with the intended target.',
+ j1:{
+  q:'Does this run act on the intended place?',
+  opts:[['yes','Yes: the intended environment and region'],['env','No: it acts on the wrong environment'],['reg','No: it acts on the wrong region'],['cant','Cannot tell from the run record']],
+  key:'reg',
+  ok:'The environment reads prod, so the run looks right at a glance. The region is eue-01, set by the command line, and the intended region is use-01. A plan from this run would describe the wrong place.',
+  near:'The run is off target, which is right. The environment is prod, as intended. The region is the value that moved.',
+  bad:'First move: compare each effective value with the intended target, one variable at a time.'
+ },
+ j2:{
+  q:'Would the region rule have stopped this run?',
+  opts:[['yes','Yes: eue-01 is outside the approved regions'],['no','No: eue-01 is inside the approved regions'],['cant','Cannot tell from the run record']],
+  key:'no',
+  ok:'No. The rule rejects values outside the two approved regions, and eue-01 is one of them. Validation catches invalid values. It does not catch a valid value in the wrong place. Tracing the source does.',
+  bad:'First move: read the rule\'s allowed set, then test the effective region against it.'
+ },
+ summary:{
+  idleTrace:'Choose a value and a source for every variable, then check again.',
+  someTrace:'Some values need another look. Read the notes on the marked variables, change your choices and check again.',
+  allTrace:'Every value is traced to its source.',
+  idleJudge:'Choose an answer to both questions, then check again.',
+  someJudge:'Some judgments need another look. Read the notes and check again.',
+  allJudge:'Both judgments hold. The run is off target, and the region rule would not have stopped it.'
+ },
+ second:{
+  intro:'Change only the value the command line assigns to region. Then decide whether the rule stops the run.',
+  swap:'Assign use-1 on the command line instead',
+  fact:'The command line now assigns region = use-1. The file, the environment variable and the declarations are unchanged.',
+  ql:'Would the region rule stop this run?',
+  opts:[['yes','Yes: use-1 is outside the approved regions'],['no','No: use-1 is inside the approved regions'],['cant','Cannot tell from the run record']],
+  key:'yes',
+  ok:'Yes. The command line still wins, so the effective region is use-1. That value is outside the two approved regions, so the rule rejects it and the run stops with an error instead of producing a plan. The rule catches an invalid value. It would not have caught eue-01, which is valid and in the wrong place.',
+  bad:'First move: read the rule\'s allowed set, then test the new value against it.',
+  idle:'Choose an answer.',
+  restoreNote:'Restored. The override is eue-01 again, and the rule allows it.'
+ }
+};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.intent.forEach(function(t){$('#intent').appendChild(h('p',{text:t}));});
+$('#precedence').textContent=COPY.precedence;
+COPY.rec.forEach(function(r){$('#rec').appendChild(h('dt',{text:r[0]}));$('#rec').appendChild(h('dd',{text:r[1]}));});
+$('#traceNote').textContent=COPY.traceNote;
+$('#judgeNote').textContent=COPY.judgeNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+$('#vql').textContent=COPY.second.ql;
+
+function fillSelect(sel,opts,ph){sel.appendChild(option('',ph));opts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});}
+$('#q-j1').textContent=COPY.j1.q;$('#l-j1').textContent=COPY.j1.q;fillSelect($('#j1'),COPY.j1.opts,'Choose an answer');
+$('#q-j2').textContent=COPY.j2.q;$('#l-j2').textContent=COPY.j2.q;fillSelect($('#j2'),COPY.j2.opts,'Choose an answer');
+fillSelect($('#vq'),COPY.second.opts,'Choose an answer');
+
+COPY.vars.forEach(function(v){
+  const card=h('article',{class:'card',id:'card-'+v.id});
+  card.appendChild(h('div',{class:'vhead'},[h('span',{class:'vid',text:'Variable'}),h('span',{class:'vname',text:v.label})]));
+  const valSel=h('select',{id:'val-'+v.id});fillSelect(valSel,v.values,'Choose a value');
+  const origSel=h('select',{id:'src-'+v.id});fillSelect(origSel,COPY.sources,'Choose a source');
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'val-'+v.id,text:'Value the run uses'}),valSel]),
+    h('div',{class:'field'},[h('label',{for:'src-'+v.id,text:'Source that supplied it'}),origSel])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+v.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+
+/* Keys */
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+function varState(value,source,v){
+  if(!value||!source)return {s:'idle',m:COPY.msg.idle};
+  const vOk=value===v.key.value,sOk=source===v.key.source;
+  if(vOk&&sOk)return {s:'ok',m:v.why};
+  if(vOk&&!sOk)return {s:'near',m:COPY.msg.nearSource};
+  if(!vOk&&sOk)return {s:'near',m:COPY.msg.nearValue};
+  return {s:'bad',m:COPY.msg.bad};
+}
+function judgeState(sel,spec,nearKey){
+  if(!sel)return {s:'idle',m:'Choose an answer.'};
+  if(sel===spec.key)return {s:'ok',m:spec.ok};
+  if(nearKey&&sel===nearKey)return {s:'near',m:spec.near};
+  return {s:'bad',m:spec.bad};
+}
+
+let phase='trace';
+$('#check').addEventListener('click',function(){
+  if(phase==='trace'){
+    let all=true,anyIdle=false;
+    COPY.vars.forEach(function(v){
+      const r=varState($('#val-'+v.id).value,$('#src-'+v.id).value,v);
+      showFb($('#fb-'+v.id),$('#card-'+v.id),r);
+      if(r.s==='idle')anyIdle=true;
+      if(r.s!=='ok')all=false;
+    });
+    if(all){
+      COPY.vars.forEach(function(v){$('#val-'+v.id).disabled=true;$('#src-'+v.id).disabled=true;});
+      phase='judge';
+      $('#judge').hidden=false;
+      $('#check').textContent='Check my judgments';
+      $('#summary').textContent=COPY.summary.allTrace;
+    }else{
+      $('#summary').textContent=anyIdle?COPY.summary.idleTrace:COPY.summary.someTrace;
+    }
+  }else if(phase==='judge'){
+    const r1=judgeState($('#j1').value,COPY.j1,'env');
+    const r2=judgeState($('#j2').value,COPY.j2,null);
+    showFb($('#fb-j1'),$('#card-j1'),r1);
+    showFb($('#fb-j2'),$('#card-j2'),r2);
+    if(r1.s==='ok'&&r2.s==='ok'){
+      phase='done';
+      $('#j1').disabled=true;$('#j2').disabled=true;
+      $('#check').hidden=true;
+      $('#second').hidden=false;
+      $('#summary').textContent=COPY.summary.allJudge;
+    }else{
+      $('#summary').textContent=(r1.s==='idle'||r2.s==='idle')?COPY.summary.idleJudge:COPY.summary.someJudge;
+    }
+  }
+});
+
+/* Second pass: the same rule, one value moved */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#vq').value='';$('#vq').disabled=false;
+  $('#vcheck').disabled=false;
+  $('#vfb').className='fb';$('#vfb').textContent='';
+  $('#vcard').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#vq').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const sel=$('#vq').value;
+  let r;
+  if(!sel)r={s:'idle',m:COPY.second.idle};
+  else if(sel===COPY.second.key)r={s:'ok',m:COPY.second.ok};
+  else r={s:'bad',m:COPY.second.bad};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vq').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vcard').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

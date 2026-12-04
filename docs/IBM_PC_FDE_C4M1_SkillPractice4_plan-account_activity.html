@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account for every action in a plan, then make the call</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--gray:#73777D;--line:#cfd2d8;--soft:#efeaff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--deep:#4B1FA0;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#3D14A8}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.88rem}
+.code{background:#faf9ff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.5}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.scope{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.ehead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.35rem}
+.eid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.ecode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.9rem;word-break:break-all}
+.sub{margin-top:.6rem}
+.rec dt{margin-top:.5rem}
+@media (max-width:480px){.ehead{flex-wrap:wrap}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}}
+
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Account for every action in a plan, then make the call</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-req">
+<h2 id="h-req">The request</h2>
+<div class="scope" id="request"></div>
+</section>
+
+<section aria-labelledby="h-rec">
+<h2 id="h-rec">The run record</h2>
+<div class="panel"><dl class="rec" id="rec"></dl></div>
+</section>
+
+<section aria-labelledby="h-plan">
+<h2 id="h-plan">The plan</h2>
+<p class="hint" id="planNote"></p>
+<pre class="code" id="plan" aria-label="The plan as printed"></pre>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Account for each entry</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+
+<div id="totalsBox" hidden>
+<h2 id="h-tot">Reconcile the totals</h2>
+<p class="hint" id="totNote"></p>
+<article class="card" id="card-tot">
+<div class="trio">
+<div class="field"><label for="t-add">To add</label><select id="t-add"></select></div>
+<div class="field"><label for="t-chg">To change</label><select id="t-chg"></select></div>
+<div class="field"><label for="t-del">To destroy</label><select id="t-del"></select></div>
+</div>
+<div class="fb" id="fb-tot" role="status" aria-live="polite"></div>
+</article>
+</div>
+
+<div id="callBox" hidden>
+<h2 id="h-call">Make the call</h2>
+<p class="hint" id="callNote"></p>
+<article class="card" id="card-call">
+<div class="pair">
+<div class="field"><label for="call">Your call</label><select id="call"></select></div>
+<div class="field"><label for="why">What justifies it</label><select id="why"></select></div>
+</div>
+<div class="fb" id="fb-call" role="status" aria-live="polite"></div>
+</article>
+</div>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my accounting</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore refresh on</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same plan, one change to the run record</span>
+<p class="stmt" id="vfact"></p>
+<div class="field"><label for="vcall">Your call</label><select id="vcall"></select></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this call</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+
+/* All copy and keys live in this block. */
+const RT='ibm_resource_instance';
+const COPY={
+ lead:`A plan lists what Terraform would do. It can run cleanly and still do more than anyone asked. Reading it means accounting for every entry, tracing each replacement to the argument behind it, and judging the result against the request. Then you make a call for the person who approves.`,
+ terms:[
+  ['Replacement','Destroying an object and creating a new one, because a changed argument cannot be updated in place.'],
+  ['Saved plan','A plan written to a file, so the actions you reviewed are the actions applied. Without one, Terraform plans again at apply time.'],
+  ['Refresh','Reading the current condition of each managed object before planning.']
+ ],
+ request:[
+  'The AI platform owner asks for one change in Thursday\'s window: update the cost-centre tag on the production instances.',
+  'The request asks for nothing else.'
+ ],
+ planNote:'This is the plan as printed, including its own legend. Nothing here is timed.',
+ workNote:'For each entry, choose the action the mark shows, the changed argument behind it, and whether the action is inside the request.',
+ actions:[
+  ['create','Create'],['update','Update in place'],['replace','Replace: destroy, then create'],['destroy','Destroy'],['none','No change']
+ ],
+ legend:{'+':'create','-':'destroy','~':'update','-/+':'replace'},
+ args:[['tags','tags'],['location','location'],['name','name'],['addr','No argument: the address itself']],
+ scopeOpts:[['in','Inside the request'],['out','Outside the request']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose an action, an argument and a scope for this entry.',
+  nearArg:'The action is right. The argument is out of place. Compare what the same change did at the other entry, then find which changed argument is left.',
+  nearScope:'The action and the argument are right. Whether the action is inside the request is out of place. Set what the entry does beside what the request asked for.',
+  nearAction:'The argument is right. The action is out of place. Read the mark at the start of the entry against the legend the plan prints.',
+  first:'First move: read the mark at the start of the entry against the legend, then list the arguments that changed under it.'
+ },
+ totNote:'The plan ends with totals. Check that your actions add up to them.',
+ tot:{
+  ok:'The totals reconcile. The tag update accounts for the one change. The one replacement accounts for the one addition and the one destruction.',
+  near:'Most of the totals match. One is out of place. Count what a replacement adds and what it destroys, entry by entry.',
+  bad:'First move: take your entries one at a time and add each to the totals. Ask what a replacement contributes to each column.',
+  idle:'Choose a number for each total.'
+ },
+ callNote:'The person who approves the apply is the release and change manager. Choose what you would send them, and what justifies it.',
+ calls:[
+  ['proceed','Proceed: apply as planned'],
+  ['revise','Revise: change the code so the plan covers tags only'],
+  ['escalate','Escalate: send the saved plan and my reading to the release and change manager'],
+  ['self','Approve the apply myself'],
+  ['replan','Re-plan with refresh on, then read again']
+ ],
+ whys:[
+  ['repl','A replacement at wx_runtime goes beyond a tags-only request'],
+  ['clean','The plan ran without errors'],
+  ['tot','The totals add up to three actions'],
+  ['tags','The tag update itself is wrong']
+ ],
+ call:{
+  idle:'Choose a call and what justifies it.',
+  ok:'Both calls hold when this reason backs them. The plan replaces wx_runtime, which no one asked for, so it should not go as it stands. Revising to tags only removes the replacement. Escalating sends the saved plan to the role that approves, with your reading attached. Neither applies anything yourself.',
+  nearWhy:'The call holds. What justifies it is out of place. Name the entry and the argument in the plan that goes beyond the request.',
+  proceed:'Proceeding fails here. A plan that does more than the request is not the change that was asked for, and a clean run does not make it right. First move: find the actions that go beyond the request, then ask who may approve them.',
+  self:'Approval sits with change control, not with the person who reviewed the plan. First move: ask who approves an apply, and whether that is you.',
+  replan:'The run record shows refresh on and a plan produced before the window opens, so nothing here makes the plan stale. The problem lies in the entries. First move: find the action that goes beyond the request.'
+ },
+ summary:{
+  idleEntries:'Finish both entries, then check again.',
+  someEntries:'Some entries need another look. Read the notes on the marked entries, change your choices and check again.',
+  allEntries:'Both entries are accounted for.',
+  someTot:'The totals need another look. Read the note and check again.',
+  allTot:'The totals reconcile.',
+  idleCall:'Choose a call and what justifies it, then check again.',
+  someCall:'The call needs another look. Read the note and check again.',
+  allCall:'The call holds. The plan did more than the request, and the person who approves gets the reading and the saved plan.'
+ },
+ second:{
+  intro:'Leave the plan alone. Change one line of the run record, then decide what to do.',
+  swap:'Switch refresh off in the run record',
+  fact:'The run record now reads: refresh off. The plan, the entries and the totals are the same.',
+  restoreNote:'Restored. Refresh is on again.',
+  idle:'Choose a call.',
+  ok:'Re-plan with refresh on, then read again. A plan that did not refresh may miss changes made outside Terraform, so its actions cannot be trusted yet. A caveat on the target or the freshness stops the review before you read a single entry.',
+  near:'Sending the plan on is the right route once it holds, but this one cannot carry a recommendation yet. It did not read the current condition of the objects. Make it current first.',
+  bad:'First move: read the run record before the entries. Check when the plan was produced, whether it refreshed, and which state it used.'
+ }
+};
+
+/* The plan as data. Everything below is derived from these entries. */
+const REQUEST_ARGS=['tags'];
+const ENTRIES=[
+ {addr:'wx_studio',mark:'~',name:'claims-assist-studio',changed:[{arg:'tags',from:'["cost-centre:CC-3300"]',to:'["cost-centre:CC-4410"]'}]},
+ {addr:'wx_runtime',mark:'-/+',name:'claims-assist-runtime',changed:[{arg:'tags',from:'["cost-centre:CC-3300"]',to:'["cost-centre:CC-4410"]'},{arg:'location',from:'"use-01"',to:'"eue-01"'}]}
+];
+const RECORD={produced:'Thursday 19:10, US Central',window:'Thursday 20:00, US Central',refresh:'on',state:'tfstate-claims-assist, key claims-assist-prod'};
+
+function totals(entries){
+  const t={add:0,chg:0,del:0};
+  entries.forEach(function(e){
+    const a=COPY.legend[e.mark];
+    if(a==='create')t.add++;else if(a==='destroy')t.del++;else if(a==='update')t.chg++;else if(a==='replace'){t.add++;t.del++;}
+  });
+  return t;
+}
+const TOT=totals(ENTRIES);
+/* The argument behind an entry: the only changed argument that updated in place nowhere else. */
+const inPlaceArgs=[];
+ENTRIES.forEach(function(e){if(COPY.legend[e.mark]==='update')e.changed.forEach(function(c){if(inPlaceArgs.indexOf(c.arg)<0)inPlaceArgs.push(c.arg);});});
+function keyFor(e){
+  const act=COPY.legend[e.mark];
+  const cause=(act==='update')?e.changed.map(function(c){return c.arg;})[0]:
+    e.changed.map(function(c){return c.arg;}).filter(function(a){return inPlaceArgs.indexOf(a)<0;})[0];
+  const inside=(act==='update')&&e.changed.every(function(c){return REQUEST_ARGS.indexOf(c.arg)>-1;});
+  return {action:act,arg:cause,scope:inside?'in':'out'};
+}
+const KEYS={};ENTRIES.forEach(function(e){KEYS[e.addr]=keyFor(e);});
+const WHY={
+ wx_studio:'Update in place, caused by tags, inside the request. Only the tag changes, and that is what was asked.',
+ wx_runtime:'Replace, caused by location, outside the request. The same tag change updates wx_studio in place, so tags cannot be what forces replacement here. Location is the other changed argument. In this authored plan, location forces replacement; the provider\'s documentation decides. The replacement goes beyond a tags-only request.'
+};
+
+function planText(){
+  const out=['Resource actions are indicated with the following symbols:','  + create','  - destroy','  ~ update in place','-/+ destroy and then create replacement','','Terraform will perform the following actions:',''];
+  ENTRIES.forEach(function(e){
+    const act=COPY.legend[e.mark];
+    out.push('  # '+RT+'.'+e.addr+(act==='replace'?' must be replaced':' will be updated in place'));
+    out.push((e.mark.length===1?' '+e.mark+' ':e.mark)+' resource "'+RT+'" "'+e.addr+'" {');
+    e.changed.forEach(function(c){out.push('      ~ '+(c.arg+'        ').slice(0,8)+' = '+c.from+' -> '+c.to);});
+    out.push('        '+('name    ')+' = "'+e.name+'"');
+    out.push('    }');
+    out.push('');
+  });
+  out.push('Plan: '+fmt(TOT.add)+' to add, '+fmt(TOT.chg)+' to change, '+fmt(TOT.del)+' to destroy.');
+  return out.join('\n');
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.request.forEach(function(t){$('#request').appendChild(h('p',{text:t}));});
+$('#planNote').textContent=COPY.planNote;
+$('#workNote').textContent=COPY.workNote;
+$('#totNote').textContent=COPY.totNote;
+$('#callNote').textContent=COPY.callNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+$('#plan').textContent=planText();
+
+function renderRecord(refresh){
+  const rec=$('#rec');rec.textContent='';
+  [['Plan produced',RECORD.produced],['Window opens',RECORD.window],['Refresh',refresh],['State used',RECORD.state]].forEach(function(r){
+    rec.appendChild(h('dt',{text:r[0]}));
+    const dd=h('dd');
+    if(r[0]==='Refresh'&&refresh==='off')dd.appendChild(h('mark',{text:r[1]}));else dd.textContent=r[1];
+    rec.appendChild(dd);
+  });
+}
+renderRecord(RECORD.refresh);
+
+function fillSelect(sel,opts,ph){sel.appendChild(option('',ph));opts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});}
+ENTRIES.forEach(function(e){
+  const a=e.addr;
+  const card=h('article',{class:'card',id:'card-'+a});
+  card.appendChild(h('div',{class:'ehead'},[h('span',{class:'eid',text:'Entry'}),h('span',{class:'ecode',text:RT+'.'+a})]));
+  const act=h('select',{id:'act-'+a});fillSelect(act,COPY.actions,'Choose an action');
+  const arg=h('select',{id:'arg-'+a});fillSelect(arg,COPY.args,'Choose an argument');
+  const sc=h('select',{id:'sc-'+a});fillSelect(sc,COPY.scopeOpts,'Choose');
+  card.appendChild(h('div',{class:'trio'},[
+    h('div',{class:'field'},[h('label',{for:'act-'+a,text:'Action'}),act]),
+    h('div',{class:'field'},[h('label',{for:'arg-'+a,text:'Argument behind it'}),arg]),
+    h('div',{class:'field'},[h('label',{for:'sc-'+a,text:'Is the action inside the request?'}),sc])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+a,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+function nums(sel){sel.appendChild(option('','Choose'));[0,1,2,3].forEach(function(n){sel.appendChild(option(String(n),fmt(n)));});}
+nums($('#t-add'));nums($('#t-chg'));nums($('#t-del'));
+fillSelect($('#call'),COPY.calls,'Choose a call');
+fillSelect($('#why'),COPY.whys,'Choose a reason');
+fillSelect($('#vcall'),COPY.calls,'Choose a call');
+
+/* Keys */
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+function entryState(s,key,okMsg){
+  if(!s.action||!s.arg||!s.scope)return {s:'idle',m:COPY.msg.idle};
+  const a=s.action===key.action,g=s.arg===key.arg,c=s.scope===key.scope;
+  if(a&&g&&c)return {s:'ok',m:okMsg};
+  if(a&&!g&&c)return {s:'near',m:COPY.msg.nearArg};
+  if(a&&g&&!c)return {s:'near',m:COPY.msg.nearScope};
+  if(!a&&g)return {s:'near',m:COPY.msg.nearAction};
+  return {s:'bad',m:COPY.msg.first};
+}
+function totState(t){
+  if(t.add===''||t.chg===''||t.del==='')return {s:'idle',m:COPY.tot.idle};
+  const hits=(Number(t.add)===TOT.add)+(Number(t.chg)===TOT.chg)+(Number(t.del)===TOT.del);
+  if(hits===3)return {s:'ok',m:COPY.tot.ok};
+  if(hits===2)return {s:'near',m:COPY.tot.near};
+  return {s:'bad',m:COPY.tot.bad};
+}
+function callState(call,why){
+  if(!call||!why)return {s:'idle',m:COPY.call.idle};
+  if(call==='proceed')return {s:'bad',m:COPY.call.proceed};
+  if(call==='self')return {s:'bad',m:COPY.call.self};
+  if(call==='replan')return {s:'bad',m:COPY.call.replan};
+  if(why==='repl')return {s:'ok',m:COPY.call.ok};
+  return {s:'near',m:COPY.call.nearWhy};
+}
+
+let phase='entries';
+$('#check').addEventListener('click',function(){
+  if(phase==='entries'){
+    let all=true,anyIdle=false;
+    ENTRIES.forEach(function(e){
+      const a=e.addr;
+      const r=entryState({action:$('#act-'+a).value,arg:$('#arg-'+a).value,scope:$('#sc-'+a).value},KEYS[a],WHY[a]);
+      showFb($('#fb-'+a),$('#card-'+a),r);
+      if(r.s==='idle')anyIdle=true;
+      if(r.s!=='ok')all=false;
+    });
+    if(all){
+      ENTRIES.forEach(function(e){$('#act-'+e.addr).disabled=true;$('#arg-'+e.addr).disabled=true;$('#sc-'+e.addr).disabled=true;});
+      phase='totals';$('#totalsBox').hidden=false;$('#check').textContent='Check my totals';
+      $('#summary').textContent=COPY.summary.allEntries;
+    }else{$('#summary').textContent=anyIdle?COPY.summary.idleEntries:COPY.summary.someEntries;}
+  }else if(phase==='totals'){
+    const r=totState({add:$('#t-add').value,chg:$('#t-chg').value,del:$('#t-del').value});
+    showFb($('#fb-tot'),$('#card-tot'),r);
+    if(r.s==='ok'){
+      $('#t-add').disabled=true;$('#t-chg').disabled=true;$('#t-del').disabled=true;
+      phase='call';$('#callBox').hidden=false;$('#check').textContent='Check my call';
+      $('#summary').textContent=COPY.summary.allTot;
+    }else{$('#summary').textContent=COPY.summary.someTot;}
+  }else if(phase==='call'){
+    const r=callState($('#call').value,$('#why').value);
+    showFb($('#fb-call'),$('#card-call'),r);
+    if(r.s==='ok'){
+      $('#call').disabled=true;$('#why').disabled=true;phase='done';
+      $('#check').hidden=true;$('#second').hidden=false;
+      $('#summary').textContent=COPY.summary.allCall;
+    }else{$('#summary').textContent=r.s==='idle'?COPY.summary.idleCall:COPY.summary.someCall;}
+  }
+});
+
+/* Second pass: the same plan, with the run record changed */
+$('#swap').addEventListener('click',function(){
+  renderRecord('off');
+  $('#restoreNote').textContent='';
+  $('#vcall').value='';$('#vcall').disabled=false;$('#vcheck').disabled=false;
+  $('#vfb').className='fb';$('#vfb').textContent='';
+  $('#vcard').hidden=false;$('#swap').hidden=true;$('#restore').hidden=false;
+  $('#vcall').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const v=$('#vcall').value;
+  let r;
+  if(!v)r={s:'idle',m:COPY.second.idle};
+  else if(v==='replan')r={s:'ok',m:COPY.second.ok};
+  else if(v==='escalate')r={s:'near',m:COPY.second.near};
+  else r={s:'bad',m:COPY.second.bad};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vcall').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  renderRecord(RECORD.refresh);
+  $('#vcard').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

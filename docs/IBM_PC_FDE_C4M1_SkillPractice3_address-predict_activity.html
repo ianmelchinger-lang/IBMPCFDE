@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict what each address will do before you open a plan</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--gray:#73777D;--line:#cfd2d8;--soft:#efeaff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--deep:#4B1FA0;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#3D14A8}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.88rem}
+.code{background:#faf9ff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.5}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.scope{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+table{border-collapse:collapse;width:100%;font-size:.9rem;background:var(--panel)}
+caption{text-align:left;font-weight:600;padding:.3rem 0}
+th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+td.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.84rem;word-break:break-all}
+.ahead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.35rem}
+.aid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.acode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.9rem;word-break:break-all}
+.sub{margin-top:.6rem}
+.tbl{overflow-x:auto}
+@media (max-width:480px){.ahead{flex-wrap:wrap}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}}
+
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Predict what each address will do before you open a plan</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Three terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">The record and the edit</h2>
+<div class="tbl"><table id="stateTbl"></table></div>
+<p id="editNote"></p>
+<div class="tbl"><table id="cfgTbl"></table></div>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Mark the four addresses</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my predictions</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<div class="live" id="net" hidden role="status" aria-live="polite"></div>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the label rename</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same state, a different edit</span>
+<p class="stmt" id="vfact"></p>
+<div class="tbl"><table id="vTbl"></table></div>
+<div class="pair sub">
+<div class="field"><label for="vpred">Prediction for the address</label><select id="vpred"></select></div>
+<div class="field"><label for="vcause">Where the address is found</label><select id="vcause"></select></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this prediction</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+
+/* All copy and keys live in this block. */
+const RT='ibm_resource_instance';
+const COPY={
+ lead:`Terraform decides what to create, keep or destroy by comparing your configuration with its state. You can predict that comparison before any plan exists. A one-word tidy-up can turn out to be the destruction of a live production object, and the prediction is how you catch it.`,
+ terms:[
+  ['Resource address','The type and label that name a resource inside Terraform, such as ibm_resource_instance.wx_runtime. The label is Terraform\'s name for it, not the service\'s.'],
+  ['State','Terraform\'s record binding each address to the identifier of the real object it manages. Configuration alone cannot name an existing object.'],
+  ['Display name','What people see in the service. It is an argument, and it does not bind an address to an object.']
+ ],
+ stateCaption:'Production state: each address and the object it binds',
+ cfgCaption:'Edited configuration: each address it defines and that resource\'s display name',
+ editNote:'The edit renames the label wx_studio to studio and deletes the cos_assets block. It leaves every display name alone.',
+ workNote:'For each address, say what Terraform would do, where the address is found, and for a disappearing address, which object it would propose to destroy. Nothing is timed.',
+ preds:[
+  ['stays','Stays: Terraform keeps it'],
+  ['appears','Appears: Terraform would create it'],
+  ['gone','Disappears: Terraform would propose destroying its object']
+ ],
+ causes:[
+  ['both','In state and in the edited configuration'],
+  ['cfg','In the edited configuration, not in state'],
+  ['state','In state, not in the edited configuration']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose a prediction and where the address is found.',
+  idleObj:'Choose the object Terraform would propose to destroy.',
+  nearCause:'The prediction is right. Where the address is found is out of place. Ask which record holds this address, state or the configuration, and whether the other does too.',
+  nearPred:'Where the address is found is right. The prediction is out of place. Ask what Terraform does with an address found in exactly those places.',
+  nearObj:'The prediction is right. The object is out of place. Read the state row for this exact address.',
+  first:'First move: look the address up in state, then in the edited configuration. Where it appears decides the action.'
+ },
+ summary:{
+  idle:'Finish every address, then check again.',
+  some:'Some predictions need another look. Read the notes on the marked addresses, change your choices and check again.',
+  all:'Every prediction holds. One edit meant to tidy a name has produced destruction and creation.'
+ },
+ second:{
+  intro:'Keep the label and change only the display name. Then predict the address again.',
+  swap:'Keep the label wx_studio and change only its display name',
+  fact:'The edit now leaves the label wx_studio alone and changes the display name to claims-assist-design. Nothing is renamed or removed.',
+  cfgCaption:'Edited configuration: the address in question',
+  restoreNote:'Restored. With the label renamed, the old address disappears and the new one appears.',
+  ok:'Stays. The address is in state and in the edited configuration, so Terraform keeps the object. What is left to check is the arguments: the display name changed. Whether the service can take that change in place is for the plan to show, so this prediction stops at the address.',
+  bad:'The label did not change. Ask whether this address is still in state and in the configuration, and what Terraform does with an address found in both.',
+  idle:'Choose a prediction and where the address is found.'
+ }
+};
+
+const OBJ={
+ wx_runtime:{obj:'9e41b7c0-3a52-4d18-8f6b-12c0a7d5e394',name:'claims-assist-runtime'},
+ wx_studio:{obj:'5d2c9e7a-41b8-4f06-9c3e-7a1b20d4e8f1',name:'claims-assist-studio'},
+ cos_assets:{obj:'c07a3f95-6e12-4b8d-a1d4-58e9f20b6c73',name:'claims-assist-assets'}
+};
+/* The record and the edit, as data. The keys below are derived from these two lists. */
+const STATE=['wx_runtime','wx_studio','cos_assets'];
+const AFTER=[{label:'wx_runtime',name:'claims-assist-runtime'},{label:'studio',name:'claims-assist-studio'}];
+const ADDRS=['wx_runtime','wx_studio','studio','cos_assets'];
+
+function afterLabels(after){return after.map(function(a){return a.label;});}
+function derive(addr,state,after){
+  const inS=state.indexOf(addr)>-1, inC=afterLabels(after).indexOf(addr)>-1;
+  if(inS&&inC)return {pred:'stays',cause:'both'};
+  if(inC)return {pred:'appears',cause:'cfg'};
+  return {pred:'gone',cause:'state',obj:OBJ[addr].obj};
+}
+const NOTES={
+ wx_runtime:{ok:'Stays. The address is in state and in the edited configuration, and nothing about it was edited.'},
+ wx_studio:{ok:'Disappears. State still binds this address to object 5d2c9e7a, and the edited configuration has no resource at it. Terraform proposes destroying that object. The display name is unchanged, but state binds addresses, not display names.',
+  trap:{pred:'stays',m:'The display name is unchanged, but state binds the address, not the display name. Ask whether this address is still in the edited configuration.'}},
+ studio:{ok:'Appears. The edited configuration calls for a resource at this address, and state has no object for it. Terraform proposes creating one, even though a service with the same display name already exists under the old address.',
+  trap:{pred:'stays',m:'State has no object at this address yet. Ask what state binds to it.'}},
+ cos_assets:{ok:'Disappears. State binds this address to object c07a3f95, and the block was deleted from the configuration. Terraform proposes destroying that object.'}
+};
+
+function fullAddr(l){return RT+'.'+l;}
+function table(el,caption,head,rows){
+  el.textContent='';
+  el.appendChild(h('caption',{text:caption}));
+  el.appendChild(h('thead',null,[h('tr',null,head.map(function(t){return h('th',{scope:'col',text:t});}))]));
+  el.appendChild(h('tbody',null,rows.map(function(r){return h('tr',null,r.map(function(c){return h('td',{class:'m',text:c});}));})));
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+table($('#stateTbl'),COPY.stateCaption,['Address','Object identifier'],STATE.map(function(l){return [fullAddr(l),OBJ[l].obj];}));
+$('#editNote').textContent=COPY.editNote;
+table($('#cfgTbl'),COPY.cfgCaption,['Address','Display name'],AFTER.map(function(a){return [fullAddr(a.label),a.name];}));
+$('#workNote').textContent=COPY.workNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+
+function fillSelect(sel,opts,ph){sel.appendChild(option('',ph));opts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});}
+const OBJOPTS=STATE.map(function(l){return [OBJ[l].obj,OBJ[l].obj+' ('+fullAddr(l)+')'];});
+function syncObj(a){
+  $('#of-'+a).hidden=($('#pred-'+a).value!=='gone');
+}
+ADDRS.forEach(function(a){
+  const card=h('article',{class:'card',id:'card-'+a});
+  card.appendChild(h('div',{class:'ahead'},[h('span',{class:'aid',text:'Address'}),h('span',{class:'acode',text:fullAddr(a)})]));
+  const pred=h('select',{id:'pred-'+a});fillSelect(pred,COPY.preds,'Choose a prediction');
+  const cause=h('select',{id:'cause-'+a});fillSelect(cause,COPY.causes,'Choose where it is found');
+  const obj=h('select',{id:'obj-'+a});fillSelect(obj,OBJOPTS,'Choose an object');
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'pred-'+a,text:'Prediction'}),pred]),
+    h('div',{class:'field'},[h('label',{for:'cause-'+a,text:'Where the address is found'}),cause])
+  ]));
+  card.appendChild(h('div',{class:'field sub',id:'of-'+a,hidden:''},[h('label',{for:'obj-'+a,text:'Object Terraform would propose to destroy'}),obj]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+a,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  pred.addEventListener('change',function(){syncObj(a);});
+});
+
+/* Keys */
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+function addrState(sel,key,okMsg,trap){
+  if(!sel.pred||!sel.cause)return {s:'idle',m:COPY.msg.idle};
+  if(sel.pred==='gone'&&!sel.obj)return {s:'idle',m:COPY.msg.idleObj};
+  const pOk=sel.pred===key.pred,cOk=sel.cause===key.cause;
+  if(pOk&&cOk){
+    if(key.obj&&sel.obj!==key.obj)return {s:'near',m:COPY.msg.nearObj};
+    return {s:'ok',m:okMsg};
+  }
+  if(trap&&sel.pred===trap.pred)return {s:'bad',m:trap.m};
+  if(pOk&&!cOk)return {s:'near',m:COPY.msg.nearCause};
+  if(!pOk&&cOk)return {s:'near',m:COPY.msg.nearPred};
+  return {s:'bad',m:COPY.msg.first};
+}
+function sel(a){return {pred:$('#pred-'+a).value,cause:$('#cause-'+a).value,obj:$('#obj-'+a).value};}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  ADDRS.forEach(function(a){
+    const key=derive(a,STATE,AFTER);
+    const r=addrState(sel(a),key,NOTES[a].ok,NOTES[a].trap);
+    showFb($('#fb-'+a),$('#card-'+a),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    let c=0,d=0,k=0;
+    ADDRS.forEach(function(a){const p=$('#pred-'+a).value;if(p==='appears')c++;else if(p==='gone')d++;else k++;$('#pred-'+a).disabled=true;$('#cause-'+a).disabled=true;$('#obj-'+a).disabled=true;});
+    $('#summary').textContent=COPY.summary.all;
+    const net=$('#net');net.textContent='';
+    net.appendChild(h('p',null,[h('strong',{text:'What your predictions add up to: '}),`${fmt(c)} to create, ${fmt(d)} to destroy, ${fmt(k)} left alone.`]));
+    net.appendChild(h('p',{class:'hint',text:'A plan reports these as actions on addresses. An edit meant to tidy one name would retire two live objects and create one.'}));
+    net.hidden=false;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: same state, a different edit */
+$('#vpred').appendChild(option('','Choose a prediction'));
+COPY.preds.forEach(function(o){$('#vpred').appendChild(option(o[0],o[1]));});
+$('#vcause').appendChild(option('','Choose where it is found'));
+COPY.causes.forEach(function(o){$('#vcause').appendChild(option(o[0],o[1]));});
+$('#swap').addEventListener('click',function(){
+  table($('#vTbl'),COPY.second.cfgCaption,['Address','Display name'],[[fullAddr('wx_studio'),'claims-assist-design']]);
+  $('#restoreNote').textContent='';
+  $('#vpred').value='';$('#vcause').value='';$('#vpred').disabled=false;$('#vcause').disabled=false;
+  $('#vcheck').disabled=false;
+  $('#vfb').className='fb';$('#vfb').textContent='';
+  $('#vcard').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#vpred').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const v={pred:$('#vpred').value,cause:$('#vcause').value,obj:''};
+  if(v.pred==='gone')v.obj='n/a';
+  const key=derive('wx_studio',STATE,[{label:'wx_runtime'},{label:'wx_studio'},{label:'cos_assets'}]);
+  let r;
+  if(!v.pred||!v.cause)r={s:'idle',m:COPY.second.idle};
+  else{
+    r=addrState(v,key,COPY.second.ok,null);
+    if(r.s==='bad')r={s:'bad',m:COPY.second.bad};
+  }
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vpred').disabled=true;$('#vcause').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vcard').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

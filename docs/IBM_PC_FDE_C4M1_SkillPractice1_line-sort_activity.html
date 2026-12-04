@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort each line of a definition by its job</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--gray:#73777D;--line:#cfd2d8;--soft:#efeaff;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--deep:#4B1FA0;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#3D14A8}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.55rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--deep);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.88rem}
+.code{background:#faf9ff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.5}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.scope{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.lhead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.35rem}
+.lid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.lcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92rem;word-break:break-all}
+.sub{margin-top:.6rem}
+@media (max-width:480px){.lhead{flex-wrap:wrap}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}}
+
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Sort each line of a definition by its job</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-bins">
+<h2 id="h-bins">Four bins</h2>
+<dl id="bins"></dl>
+</section>
+
+<section aria-labelledby="h-def">
+<h2 id="h-def">The definition</h2>
+<p class="hint" id="defNote"></p>
+<pre class="code" id="code" aria-label="The definition, with the lines to sort lettered"></pre>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Sort the ten lines</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my sorting</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the creation date</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vcard" class="card" hidden>
+<span class="lab">The same position, one change</span>
+<pre class="code" id="vcode" aria-label="The changed line in context"></pre>
+<div class="pair">
+<div class="field"><label for="vbin">Bin</label><select id="vbin"></select></div>
+<div class="field" id="vreasonf" hidden><label for="vreason">Reason it does not belong</label><select id="vreason"></select></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this placement</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A resource is one piece of infrastructure you want Terraform to manage, such as a service instance. A provider is the plugin Terraform uses to read and change it. A definition copied from a deployment record can mix the two jobs and carry lines that describe what exists, not what you want. Sort each line by the job it does.`,
+ bins:[
+  ['req','Provider requirement','Names the plugin by its source and the versions you will accept.'],
+  ['conf','Provider configuration','Gives the plugin its settings, such as the region where it acts.'],
+  ['arg','Intended argument','A setting in the resource that states what you want maintained, such as a display name.'],
+  ['no','Does not belong','A line that should not be in the resource definition. Say why.']
+ ],
+ defNote:'This definition was transcribed from a deployment record. Structural lines carry no letter. A bin may end up empty, and that is a finding too.',
+ workNote:'Choose a bin for each line. For a line that does not belong, give the reason. Then check. Nothing is timed.',
+ reasons:[
+  ['identity','It identifies an existing object'],
+  ['history','It records the object\'s history'],
+  ['access','It grants access'],
+  ['default','It leaves the target to an unconfigured default']
+ ],
+ settings:[
+  ['region','Region'],
+  ['source','Provider source'],
+  ['version','Provider version'],
+  ['name','Display name']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idleBin:'Choose a bin for this line.',
+  idleReason:'Choose the reason this line does not belong.',
+  idleSetting:'Choose the setting the target needs.',
+  noReason:'The line does not belong, which is right. The reason is out of place. Ask what the value does: it points at an object that already exists, records something that happened, opens access, or leaves a target unset.',
+  noSetting:'The reason is right. The setting is out of place. Ask which setting tells a plugin where to act.',
+  providerSide:'The line sits on the provider side, which is right. The kind is out of place. A requirement names which plugin to use and which versions to accept. A configuration sets where the plugin acts.',
+  emptyBlock:'The line is a provider block, which is why it looks like configuration. It sets nothing. Ask what it tells the plugin about where to act, and which setting is missing.',
+  argSide:'This line is not a setting for the plugin. It sits in the resource and states what you want the service to be.',
+  firstProvider:'First move: ask whether the line says which plugin to use or where it acts, rather than what the service should be.',
+  firstNo:'First move: ask whether the line states a choice you want kept true, or something that already exists, records a past event, or opens access.',
+  firstArg:'First move: ask whether the line states a choice you want kept true. A choice about what the service should be is an intended argument.'
+ },
+ summary:{
+  idle:'Finish every line, then check again.',
+  some:'Some lines need another look. Read the notes on the marked lines, change your choices and check again.',
+  all:'Every line is in the right bin for the right reason. Four lines do not belong, and the bin for provider configuration is empty: nothing in this definition says where the plugin acts.'
+ },
+ second:{
+  intro:'Keep the creation-date line where it is and change what it says. It becomes a cost-centre tag. Then decide where it belongs.',
+  swap:'Change the creation date into a cost-centre tag',
+  restoreNote:'Restored. With a creation date in that position, the line does not belong.',
+  idle:'Choose a bin for the changed line.',
+  idleReason:'Choose the reason this line does not belong.',
+  ok:'The position and the shape are the same: a quoted value after the plan. The job changed. A cost-centre tag states a choice you want kept true, so it is an intended argument. A line\'s bin follows the job it does, not where it sits.',
+  near:'The line sits on the provider side. A tag is not a setting for the plugin: it sits in the resource and states what you want the service to carry.',
+  bad:'The wording changed, so ask what the value does now. Does it describe something that happened or exists, or something you choose and want kept true?'
+ }
+};
+
+/* The definition. id marks a line to sort; null marks structure. */
+const RESOURCE_TYPE='ibm_resource_instance';
+const DEF=[
+ {t:'terraform {'},
+ {t:'  required_providers {'},
+ {t:'    ibm = {'},
+ {id:'A',t:'      source  = "IBM-Cloud/ibm"'},
+ {id:'B',t:'      version = "<pinned in versions.tf>"'},
+ {t:'    }'},
+ {t:'  }'},
+ {t:'}'},
+ {t:''},
+ {id:'C',t:'provider "ibm" {}'},
+ {t:''},
+ {t:'resource "'+RESOURCE_TYPE+'" "wx_studio" {'},
+ {id:'D',t:'  id         = "5d2c9e7a-41b8-4f06-9c3e-7a1b20d4e8f1"'},
+ {id:'E',t:'  name       = "claims-assist-studio"'},
+ {id:'F',t:'  service    = "studio"'},
+ {id:'G',t:'  plan       = "standard"'},
+ {id:'H',t:'  location   = var.region'},
+ {id:'I',t:'  created_at = "2026-03-04T09:12:00Z"'},
+ {id:'J',t:'  api_key    = "k7Qm-4Vx9-pL2z"'},
+ {t:'}'}
+];
+/* key: bin, plus reason and setting where the bin is "no". */
+const KEY={
+ A:{bin:'req',why:'Provider requirement. It names which plugin to install, by its source. It does not say where the plugin acts.',cls:'provider'},
+ B:{bin:'req',why:'Provider requirement. It limits which versions you will accept. A version is not a target.',cls:'provider'},
+ C:{bin:'no',reason:'default',setting:'region',why:'Does not belong as written. The block sets nothing, so every resource that uses it acts wherever the plugin\'s default says. The target setting it needs is the region.',cls:'empty'},
+ D:{bin:'no',reason:'identity',why:'Does not belong. The service generated this identifier for an object that already exists. It describes what exists, not what you want.',cls:'no'},
+ E:{bin:'arg',why:'Intended argument. It is the display name you want people to see. It could also come from a variable, and either reading holds here.',cls:'arg'},
+ F:{bin:'arg',why:'Intended argument. It states what kind of service to maintain.',cls:'arg'},
+ G:{bin:'arg',why:'Intended argument. It states the plan tier you want.',cls:'arg'},
+ H:{bin:'arg',why:'Intended argument. It tells the resource where to be, from a variable that each run supplies. The provider configuration sets where the plugin acts. This line sets where the resource is placed.',cls:'arg'},
+ I:{bin:'no',reason:'history',why:'Does not belong. A creation date records history. You cannot choose it, and Terraform would try to keep it true.',cls:'no'},
+ J:{bin:'no',reason:'access',why:'Does not belong. A credential grants access. Left in the definition, it travels wherever the definition is copied.',cls:'no'}
+};
+const VARIANT={id:'I',t:'  tags       = ["cost-centre:CC-4410"]',mark:'["cost-centre:CC-4410"]',bin:'arg'};
+
+function label(id){return id;}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.bins.forEach(function(b){$('#bins').appendChild(h('dt',{text:b[1]}));$('#bins').appendChild(h('dd',{text:b[2]}));});
+$('#defNote').textContent=COPY.defNote;
+$('#workNote').textContent=COPY.workNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+function codeText(lines){
+  return lines.map(function(l){return (l.id?l.id+'  ':'   ')+l.t;}).join('\n');
+}
+$('#code').textContent=codeText(DEF);
+
+/* Selects */
+function binSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a bin'));
+  COPY.bins.forEach(function(b){s.appendChild(option(b[0],b[1]));});
+  return s;
+}
+function reasonSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a reason'));
+  COPY.reasons.forEach(function(r){s.appendChild(option(r[0],r[1]));});
+  return s;
+}
+function settingSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose a setting'));
+  COPY.settings.forEach(function(r){s.appendChild(option(r[0],r[1]));});
+  return s;
+}
+function syncRows(id){
+  const bin=$('#bin-'+id).value, rs=$('#reason-'+id).value;
+  $('#rf-'+id).hidden=(bin!=='no');
+  $('#sf-'+id).hidden=!(bin==='no'&&rs==='default');
+}
+
+const ids=DEF.filter(function(l){return l.id;}).map(function(l){return l.id;});
+ids.forEach(function(id){
+  const line=DEF.filter(function(l){return l.id===id;})[0];
+  const card=h('article',{class:'card',id:'card-'+id});
+  card.appendChild(h('div',{class:'lhead'},[h('span',{class:'lid',text:'Line '+id}),h('span',{class:'lcode',text:line.t.trim()})]));
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'bin-'+id,text:'Bin'}),binSelect('bin-'+id)]),
+    h('div',{class:'field',id:'rf-'+id,hidden:''},[h('label',{for:'reason-'+id,text:'Reason it does not belong'}),reasonSelect('reason-'+id)])
+  ]));
+  const sf=h('div',{class:'field sub',id:'sf-'+id,hidden:''},[h('label',{for:'setting-'+id,text:'The setting the target needs'}),settingSelect('setting-'+id)]);
+  card.appendChild(sf);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+  $('#bin-'+id).addEventListener('change',function(){syncRows(id);});
+  $('#reason-'+id).addEventListener('change',function(){syncRows(id);});
+});
+
+/* Keys */
+function side(b){return (b==='req'||b==='conf')?'provider':(b==='arg'?'resource':'out');}
+function lineState(sel,key){
+  if(!sel.bin)return {s:'idle',m:COPY.msg.idleBin};
+  if(sel.bin==='no'&&!sel.reason)return {s:'idle',m:COPY.msg.idleReason};
+  if(sel.bin==='no'&&sel.reason==='default'&&!sel.setting)return {s:'idle',m:COPY.msg.idleSetting};
+  if(sel.bin===key.bin){
+    if(key.bin!=='no')return {s:'ok',m:key.why};
+    if(sel.reason!==key.reason)return {s:'near',m:COPY.msg.noReason};
+    if(key.setting&&sel.setting!==key.setting)return {s:'near',m:COPY.msg.noSetting};
+    return {s:'ok',m:key.why};
+  }
+  if(key.cls==='empty'&&sel.bin==='conf')return {s:'near',m:COPY.msg.emptyBlock};
+  if(key.cls==='provider'&&side(sel.bin)==='provider')return {s:'near',m:COPY.msg.providerSide};
+  if(key.cls==='arg'&&side(sel.bin)==='provider')return {s:'near',m:COPY.msg.argSide};
+  if(key.cls==='provider')return {s:'bad',m:COPY.msg.firstProvider};
+  if(key.cls==='arg')return {s:'bad',m:COPY.msg.firstArg};
+  return {s:'bad',m:COPY.msg.firstNo};
+}
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  ids.forEach(function(id){
+    const sel={bin:$('#bin-'+id).value,reason:$('#reason-'+id).value,setting:$('#setting-'+id).value};
+    const r=lineState(sel,KEY[id]);
+    showFb($('#fb-'+id),$('#card-'+id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    ids.forEach(function(id){$('#bin-'+id).disabled=true;$('#reason-'+id).disabled=true;$('#setting-'+id).disabled=true;});
+    $('#summary').textContent=COPY.summary.all;
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: the same instrument, one assumption moved */
+$('#vbin').appendChild(option('','Choose a bin'));
+COPY.bins.forEach(function(b){$('#vbin').appendChild(option(b[0],b[1]));});
+$('#vreason').appendChild(option('','Choose a reason'));
+COPY.reasons.forEach(function(r){if(r[0]!=='default')$('#vreason').appendChild(option(r[0],r[1]));});
+$('#vbin').addEventListener('change',function(){$('#vreasonf').hidden=($('#vbin').value!=='no');});
+
+function setVariantCode(){
+  const lines=[
+    {t:'resource "'+RESOURCE_TYPE+'" "wx_studio" {'},
+    {t:'  plan       = "standard"'},
+    {t:'  location   = var.region'},
+    {id:'I',t:VARIANT.t},
+    {t:'  api_key    = "k7Qm-4Vx9-pL2z"'},
+    {t:'}'}
+  ];
+  $('#vcode').textContent=codeText(lines);
+}
+$('#swap').addEventListener('click',function(){
+  setVariantCode();
+  $('#restoreNote').textContent='';
+  $('#vbin').value='';$('#vbin').disabled=false;
+  $('#vreason').value='';$('#vreason').disabled=false;
+  $('#vreasonf').hidden=true;
+  $('#vcheck').disabled=false;
+  $('#vfb').className='fb';$('#vfb').textContent='';
+  $('#vcard').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#vbin').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const bin=$('#vbin').value,reason=$('#vreason').value;
+  let r;
+  if(!bin)r={s:'idle',m:COPY.second.idle};
+  else if(bin==='no'&&!reason)r={s:'idle',m:COPY.second.idleReason};
+  else if(bin===VARIANT.bin)r={s:'ok',m:COPY.second.ok};
+  else if(side(bin)==='provider')r={s:'near',m:COPY.second.near};
+  else r={s:'bad',m:COPY.second.bad};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){$('#vbin').disabled=true;$('#vreason').disabled=true;$('#vcheck').disabled=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vcard').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>
