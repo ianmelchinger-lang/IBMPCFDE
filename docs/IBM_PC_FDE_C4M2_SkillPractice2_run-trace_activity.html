@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace each run to the environment it acts on</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Trace each run to the environment it acts on</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Four terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">What the case says</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Trace and rule on four runs</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my rulings</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="closing" hidden aria-labelledby="h-close">
+<h2 id="h-close">One more question</h2>
+<fieldset id="qset"><legend id="qlegend"></legend></fieldset>
+<div class="fb" id="fb-q" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="checkq">Check my answer</button></div>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="pair">
+<div class="field"><label for="ws">Workspace selected</label><select id="ws"></select></div>
+<div class="field"><label for="vf">Variable file supplied</label><select id="vf"></select></div>
+</div>
+<table aria-label="Every pairing of workspace and variable file">
+<thead id="gridHead"></thead>
+<tbody id="gridBody"></tbody>
+</table>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Fixtures for the three environments. */
+const ENVS=['dev','test','prod'];
+const WS={dev:'claims-assist-dev',test:'claims-assist-test',prod:'claims-assist-prod'};
+const VF={dev:'env/dev.tfvars',test:'env/test.tfvars',prod:'env/prod.tfvars'};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A run changes whichever state it selects, using whichever values it is given. Nothing checks that the two belong together. Before any plan, trace the run to the environment it will act on, then rule on whether it should go ahead.`,
+ terms:[
+  ['Workspace','A named, separate state kept for the same configuration. The selected workspace decides which state a run reads and writes.'],
+  ['State','The record of which real object belongs to each address. The backend stores it, under one key for each workspace.'],
+  ['Variable file','The file of values a run uses for its settings. It is chosen separately from the workspace.'],
+  ['State lock','A hold that makes a second run wait or stop while one run is writing the same state.']
+ ],
+ facts:[
+  `The three environments are dev, test and prod. Each has a workspace, a state key in the one backend bucket, and a variable file. Locking is enabled on that backend.`,
+  `Changes to production are applied by one identity, svc-tf-apply.`,
+  `Each record below shows what one run was given. Judge the record, not the intent behind it.`
+ ],
+ workNote:'For each run, choose the state it acts on, the values it uses, and your ruling. Then check. Nothing is timed.',
+ stateLabel:'State it acts on',
+ valuesLabel:'Values it uses',
+ rulingLabel:'Your ruling',
+ envOpts:[['dev','Dev'],['test','Test'],['prod','Prod']],
+ rulings:[['proceed','Proceed'],['reject','Reject the run'],['nofault','No fault: the control did its job']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose the state, the values and a ruling.',
+  traceFirst:'First move: read the workspace and follow it to its state key. Then read the variable file on its own. Rule only when you know both.',
+  nearRuling:'The trace is right. The ruling is out of place. ',
+  nearTrace:'The ruling is right. The trace is out of place: read the workspace and the variable file again, one at a time.'
+ },
+ summary:{
+  idle:'Choose all three selections for every run, then check again.',
+  some:'Some runs need another look. Read the notes on the marked runs, change your choices and check again.',
+  all:'All four runs are ruled correctly.'
+ },
+ qlegend:'Do the three workspaces, by themselves, stop an unauthorised apply to production?',
+ qopts:[
+  {id:'qa',text:'Yes. A run in one workspace cannot touch the objects of another, so a dev run cannot change production.',
+   whyNot:'That is true of what a run touches. A run aimed at production still touches production. The question is who may start it.'},
+  {id:'qb',text:'Yes. The variable file names the environment, so a wrong run is easy to spot.',
+   whyNot:'Spotting a mismatch is a check someone makes. It does not stop anyone.'},
+  {id:'qc',ok:true,text:'No. Workspaces separate state. Who may apply to production comes from elsewhere: the apply identity, svc-tf-apply, and the permissions on the backend.',
+   okMsg:'Correct. A workspace name is not an access control. The apply identity and the backend permissions decide who can change production.'},
+  {id:'qd',text:'No. The state lock stops it, because a second run must wait.',
+   whyNot:'A lock stops two runs from writing at once. It does not ask who is running.'}
+ ],
+ qFirst:'First move: ask what each control checks. Does it check who is running, or only what the run is aimed at?',
+ second:{
+  intro:'Hold the four rulings fixed and pair any workspace with any variable file. The tool takes the workspace and the values you give it, so each pairing is a different run.',
+  headCorner:'Workspace, by variable file',
+  match:'Match',
+  mismatch:'Mismatch',
+  line:function(ws,vf,ok,n,total){
+    return 'State acted on: '+WS[ws]+'. Values used: '+VF[vf]+'. '+(ok?'These belong together.':'These do not belong together.')+' '+fmt(n)+' of the '+fmt(total)+' pairings are consistent.';
+  },
+  close:'Nothing in the pairing is refused for you. The check is yours, before the plan.'
+ }
+};
+
+/* The four runs. Keys: state, values, ruling. */
+const R=[
+ {id:'R1',title:'Run 1',ws:'dev',vf:'dev',lock:'Locking on. This run holds the lock.',note:'One run.',
+  key:{state:'dev',values:'dev',ruling:'proceed'},
+  rulingHint:'Check whether anything on this record disagrees with anything else.',
+  why:'Proceed. The workspace, its state and the variable file all name dev, and the lock is on.'},
+ {id:'R2',title:'Run 2',ws:'prod',vf:'test',lock:'Locking on. This run holds the lock.',note:'One run.',
+  key:{state:'prod',values:'test',ruling:'reject'},
+  rulingHint:'Compare the environment the state belongs to with the environment the file names.',
+  why:'Reject. The run reads and writes production state with test values. If test specifies a smaller service, the plan can propose shrinking production.'},
+ {id:'R3',title:'Run 3',ws:'prod',vf:'prod',lock:'Locking on. Another production run started first and holds the lock. This run is refused.',note:'Two production runs started together. This record is the second.',
+  key:{state:'prod',values:'prod',ruling:'nofault'},
+  rulingHint:'Ask what the lock is there to stop, and whether it stopped it.',
+  why:'No fault. The first run holds the state lock, so the second must wait or stop. That is the lock working, not a fault in the state or the backend.'},
+ {id:'R4',title:'Run 4',ws:'prod',vf:'prod',lock:'Locking disabled by a flag on this run.',note:'One run.',
+  key:{state:'prod',values:'prod',ruling:'reject'},
+  rulingHint:'Read the lock line of the record.',
+  why:'Reject. The run is aimed correctly, but locking is switched off, so a second writer could write the same state at the same time.'}
+];
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+let phase='runs';
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#workNote').textContent=COPY.workNote;
+$('#qlegend').textContent=COPY.qlegend;
+$('#secondIntro').textContent=COPY.second.intro;
+
+function fact(k,v){return h('div',null,[h('span',{class:'k',text:k}),v]);}
+function envSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose'));
+  COPY.envOpts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+R.forEach(function(r){
+  const card=h('article',{class:'card',id:'card-'+r.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'sid',text:r.id}),h('span',{class:'stitle',text:r.title})]));
+  card.appendChild(h('div',{class:'rows'},[
+    fact('Workspace selected',WS[r.ws]),
+    fact('Variable file supplied',VF[r.vf]),
+    fact('Lock',r.lock),
+    fact('Note',r.note)
+  ]));
+  const rs=h('select',{id:'ru-'+r.id});
+  rs.appendChild(option('','Choose'));
+  COPY.rulings.forEach(function(o){rs.appendChild(option(o[0],o[1]));});
+  card.appendChild(h('div',{class:'trio'},[
+    h('div',{class:'field'},[h('label',{for:'st-'+r.id,text:COPY.stateLabel}),envSelect('st-'+r.id)]),
+    h('div',{class:'field'},[h('label',{for:'va-'+r.id,text:COPY.valuesLabel}),envSelect('va-'+r.id)]),
+    h('div',{class:'field'},[h('label',{for:'ru-'+r.id,text:COPY.rulingLabel}),rs])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+r.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+/* Key: trace and ruling */
+function runState(selState,selValues,selRuling,run){
+  if(!selState||!selValues||!selRuling)return {s:'idle',m:COPY.msg.idle};
+  const traceOk=(selState===run.key.state&&selValues===run.key.values);
+  const ruleOk=(selRuling===run.key.ruling);
+  if(traceOk&&ruleOk)return {s:'ok',m:run.why};
+  if(traceOk&&!ruleOk)return {s:'near',m:COPY.msg.nearRuling+run.rulingHint};
+  if(!traceOk&&ruleOk)return {s:'near',m:COPY.msg.nearTrace};
+  return {s:'bad',m:COPY.msg.traceFirst};
+}
+function checkRuns(){
+  let all=true,anyIdle=false;
+  R.forEach(function(r){
+    const res=runState($('#st-'+r.id).value,$('#va-'+r.id).value,$('#ru-'+r.id).value,r);
+    showFb($('#fb-'+r.id),$('#card-'+r.id),res);
+    if(res.s==='idle')anyIdle=true;
+    if(res.s!=='ok')all=false;
+  });
+  if(all){
+    phase='closing';
+    R.forEach(function(r){['st-','va-','ru-'].forEach(function(p){$(('#'+p)+r.id).disabled=true;});});
+    $('#check').hidden=true;
+    $('#summary').textContent=COPY.summary.all;
+    $('#closing').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+}
+$('#check').addEventListener('click',checkRuns);
+
+/* Closing question */
+COPY.qopts.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'q',value:o.id});
+  inp.addEventListener('change',function(){$('#fb-q').className='fb';$('#fb-q').textContent='';});
+  $('#qset').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+});
+$('#checkq').addEventListener('click',function(){
+  const sel=document.querySelector('input[name=q]:checked');
+  let res;
+  if(!sel)res={s:'idle',m:'Choose one.'};
+  else{
+    const o=COPY.qopts.filter(function(x){return x.id===sel.value;})[0];
+    res=o.ok?{s:'ok',m:o.okMsg}:{s:'bad',m:o.whyNot+' '+COPY.qFirst};
+  }
+  showFb($('#fb-q'),null,res);
+  if(res.s==='ok'){
+    document.querySelectorAll('input[name=q]').forEach(function(i){i.disabled=true;});
+    $('#checkq').hidden=true;
+    $('#second').hidden=false;
+    renderLive();
+  }
+});
+
+/* Second pass: every pairing of workspace and variable file */
+$('#ws').appendChild(option('','Choose'));
+$('#vf').appendChild(option('','Choose'));
+ENVS.forEach(function(e){$('#ws').appendChild(option(e,WS[e]));$('#vf').appendChild(option(e,VF[e]));});
+$('#ws').value='prod';$('#vf').value='test';
+(function(){
+  const head=h('tr',null,[h('th',{scope:'col',text:COPY.second.headCorner})]);
+  ENVS.forEach(function(e){head.appendChild(h('th',{scope:'col',text:VF[e]}));});
+  $('#gridHead').appendChild(head);
+  ENVS.forEach(function(w){
+    const tr=h('tr',null,[h('th',{scope:'row',text:WS[w]})]);
+    ENVS.forEach(function(v){tr.appendChild(h('td',{id:'cell-'+w+'-'+v,text:w===v?COPY.second.match:COPY.second.mismatch}));});
+    $('#gridBody').appendChild(tr);
+  });
+})();
+function consistentCount(){
+  let n=0;ENVS.forEach(function(w){ENVS.forEach(function(v){if(w===v)n++;});});return n;
+}
+function renderLive(){
+  const w=$('#ws').value,v=$('#vf').value;
+  ENVS.forEach(function(a){ENVS.forEach(function(b){$('#cell-'+a+'-'+b).className=(a===w&&b===v)?'hit':'';});});
+  const box=$('#liveBox');
+  box.textContent='';
+  if(!w||!v){box.appendChild(h('p',{text:'Choose a workspace and a variable file.'}));return;}
+  box.appendChild(h('p',null,[h('strong',{text:COPY.second.line(w,v,w===v,consistentCount(),ENVS.length*ENVS.length)})]));
+  box.appendChild(h('p',{text:COPY.second.close}));
+}
+$('#ws').addEventListener('change',renderLive);
+$('#vf').addEventListener('change',renderLive);
+})();
+</script>
+</body>
+</html>

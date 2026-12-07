@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assemble the path from a hand-built deployment to a proven rebuild</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Process assembly</p>
+<h1>Assemble the path from a hand-built deployment to a proven rebuild</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-problem">
+<h2 id="h-problem">The problem</h2>
+<fieldset id="problem"><legend id="problemLegend"></legend></fieldset>
+<div class="fb" id="fb-problem" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-path">
+<h2 id="h-path">The path</h2>
+<p id="pathNote"></p>
+<ol class="path" id="path"></ol>
+<div class="fb" id="fb-path" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-signal">
+<h2 id="h-signal">The signal</h2>
+<fieldset id="signal"><legend id="signalLegend"></legend></fieldset>
+<div class="fb" id="fb-signal" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my assembly</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A deployment is reproducible when the same repository, run against each environment's own state and values, produces only changes that someone can explain. Assemble the path that gets there: choose the sentence that states the problem, put the moves in the order they depend on one another, and choose the signal that shows the work succeeded.`,
+ terms:[
+  ['Handoff','The point where the rebuild work ends and the work that depends on it begins.'],
+  ['Residual difference','A difference between environments that remains after every move. It is kept as a written record with an owner.'],
+  ['Register','The list of objects that stay outside code, each with a named owner and a scheduled check.']
+ ],
+ problemLegend:'Which sentence states the problem in operational terms?',
+ problem:[
+  {id:'pa',text:'The assistant should grow beyond its pilot line, so all three environments must be in code by the end of the quarter.',
+   whyNot:'That is the platform owner\'s goal. It names no obstacle.'},
+  {id:'pb',ok:true,text:'One component is in code and the rest was built by hand. Until each environment has its own state, every value and version is fixed, a reorganisation is shown not to replace what runs, and every hand-built object is accounted for, nobody can say that test matches production or rebuild either from scratch.',
+   okMsg:'The problem is a gap between what was recorded, what the code declares and what exists, stated as what cannot yet be said. The path closes it.'},
+  {id:'pc',text:'The deployment was built by hand over several months, and nobody wrote down what was done.',
+   whyNot:'That is how the gap arose, not what the gap blocks.'},
+  {id:'pd',text:'The working definition should be copied into one folder per environment, with blocks written for everything else in the record.',
+   whyNot:'That is one possible repair. The problem is what that repair cannot show.'}
+ ],
+ problemFirst:'First move: look for the sentence that says what cannot yet be shown, rather than a goal, a cause or a repair.',
+ pathNote:'Ten cards, one list. The seven above the line are the rebuild work, in the order it must run. The three below the line follow the handoff. Use the buttons to move a card up or down.',
+ handoff:'Handoff to delivery work',
+ signalLegend:'Which signal shows the rebuild work succeeded?',
+ signal:[
+  {id:'sa',text:'A plan against production proposes no changes.',
+   whyNot:'Production alone says nothing about dev or test, and nothing about an object that has no address.'},
+  {id:'sb',ok:true,text:'In every environment, each action in the first plan was explained, and a second plan after the apply proposes no changes. Each remaining difference is recorded with an owner.',
+   okMsg:'The signal can be checked in every environment on the day the work ends, and it counts what is left over as recorded drift, not as silence.'},
+  {id:'sc',text:'All three environments run from the same code.',
+   whyNot:'That says the files match. It is silent on state, values, versions and objects outside code.'},
+  {id:'sd',text:'Every object in the deployment record now has a resource block in the repository.',
+   whyNot:'A block describes an object. It does not show that Terraform manages the one that exists.'}
+ ],
+ signalFirst:'First move: ask what you could check in every environment on the day this work ends. A signal shows each environment, not one.',
+ chip:{ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ moves:[
+  {id:'m1',title:'Inventory and reconcile',desc:'Set the deployment record beside each environment\'s state and the code. List every object once and mark which have an address.',
+   why:'Holds. You cannot lay out what you have not counted.'},
+  {id:'m2',title:'Draw module boundaries',desc:'Group resources by owner and reason to change, pass environment values in as inputs, and record every changed address.',
+   why:'Holds. Variable files supply the module inputs and version fixes cover the module sources, so the boundaries come first.'},
+  {id:'m3',title:'Lay out workspaces and state',desc:'Give each environment its own locked state, paired with its own variable file and its apply identity.',
+   why:'Holds. Each variable file supplies the inputs the boundaries defined. This move and the version move may swap places.'},
+  {id:'m4',title:'Pin versions',desc:'Commit the lock file, and fix Terraform, every provider and every module source exactly.',
+   why:'Holds. The fixes cover the module sources the boundaries set. This move and the workspace move may swap places.'},
+  {id:'m5',title:'Dispose of unmanaged resources',desc:'Import, retire or record outside code every object that has no address.',
+   why:'Holds. It needs the final addresses, the right state and a fixed provider before anything is imported.'},
+  {id:'m6',title:'Prove reproducibility',desc:'Plan in every environment, explain every action, apply, and plan again.',
+   why:'Holds. The proof checks every earlier move.'},
+  {id:'m7',title:'Package the repository record',desc:'Hand on the layout, the state map, the version fixes and the register of what stays outside code.',
+   why:'Holds. Only what the proof supports travels on.'}
+ ],
+ distractors:[
+  {id:'d1',title:'Wire plan and apply into a pipeline',desc:'Plan on each pull request and apply on merge, with approval.'},
+  {id:'d2',title:'Write the secrets and access policy',desc:'Set the mounts, the authentication and the lifetimes for the platform\'s credentials.'},
+  {id:'d3',title:'Write policy checks that block risky plans',desc:'Encode rules that stop a plan from being applied.'}
+ ],
+ distractorOk:'Holds. This is delivery work. It follows the handoff because it needs a repository that is already proven.',
+ premature:'Out of place. This is delivery work, and it needs a proven repository. Placed inside the path, it builds on a layout nobody has checked.',
+ belongsAbove:'Out of place. This move belongs inside the rebuild work, above the handoff.',
+ deps:[
+  {before:'m1',after:'m2',why:'You cannot draw boundaries around what you have not counted, so inventory first.'},
+  {before:'m2',after:'m3',why:'Each variable file supplies the inputs the boundaries define, so draw the boundaries first.'},
+  {before:'m2',after:'m4',why:'The fixes cover the module sources the boundaries set, so draw the boundaries first.'},
+  {before:'m2',after:'m5',why:'An import needs the final addresses, so settle the boundaries first.'},
+  {before:'m3',after:'m5',why:'An import goes into one environment\'s state, so lay out the state first.'},
+  {before:'m4',after:'m5',why:'An import is read against a fixed provider, so fix the versions first.'},
+  {before:'m5',after:'m6',why:'The proof checks every earlier move, so dispose of the unmanaged objects first.'},
+  {before:'m6',after:'m7',why:'Only what the proof supports travels on, so prove it first.'}
+ ],
+ pathSet:'Some cards sit on the wrong side of the handoff. Read the notes on the marked cards.',
+ pathOrder:'The right seven sit above the line and the delivery work sits below it. The order inside the path is out of place on the marked cards.',
+ pathOk:'The path holds, in the order the moves depend on one another.',
+ summary:{
+  idle:'Choose a problem and a signal, then check again.',
+  some:'Part of the assembly needs another look. Read the notes on each part and check again.',
+  all:'The problem, the path and the signal all hold. Each move closes before the one that depends on it opens.'
+ },
+ initial:['m5','d2','m1','m7','m3','m6','m2','d1','m4','d3'],
+ aboveCount:7
+};
+
+const MOVES={};COPY.moves.forEach(function(m){MOVES[m.id]=m;});
+COPY.distractors.forEach(function(m){MOVES[m.id]=m;});
+function isDistractor(id){return id.charAt(0)==='d';}
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+let order=COPY.initial.slice();
+let flags={};   /* path feedback keyed by card id, cleared whenever the order changes */
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#problemLegend').textContent=COPY.problemLegend;
+$('#signalLegend').textContent=COPY.signalLegend;
+$('#pathNote').textContent=COPY.pathNote;
+
+function radios(host,name,items){
+  items.forEach(function(o){
+    const inp=h('input',{type:'radio',name:name,value:o.id});
+    inp.addEventListener('change',function(){$('#fb-'+name).className='fb';$('#fb-'+name).textContent='';});
+    host.appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+  });
+}
+radios($('#problem'),'problem',COPY.problem);
+radios($('#signal'),'signal',COPY.signal);
+
+/* The path */
+function renderPath(focusSpec){
+  const ol=$('#path');
+  ol.textContent='';
+  order.forEach(function(id,i){
+    if(i===COPY.aboveCount){
+      ol.appendChild(h('li',{class:'divider','aria-hidden':'true',text:COPY.handoff}));
+    }
+    const m=MOVES[id];
+    const f=flags[id];
+    const card=h('li',{class:'pcard'+(f?' '+f.s:''),'data-id':id});
+    const zone=(i<COPY.aboveCount)?('Position '+fmt(i+1)+' in the path'):'After the handoff';
+    card.appendChild(h('div',null,[
+      h('span',{class:'zone',text:zone}),h('br'),
+      h('span',{class:'ptitle',text:m.title}),h('br'),
+      h('span',{class:'pdesc',text:m.desc})
+    ]));
+    const up=h('button',{type:'button',class:'btn small','data-mv':id+':up','aria-label':'Move up: '+m.title,text:'Move up'});
+    const dn=h('button',{type:'button',class:'btn small','data-mv':id+':down','aria-label':'Move down: '+m.title,text:'Move down'});
+    if(i===0)up.disabled=true;
+    if(i===order.length-1)dn.disabled=true;
+    up.addEventListener('click',function(){move(id,-1);});
+    dn.addEventListener('click',function(){move(id,1);});
+    card.appendChild(h('div',{class:'mv'},[up,dn]));
+    if(f){
+      const fb=h('div',{class:'fb '+f.s,role:'status'});
+      fb.appendChild(h('span',{class:'chip',text:COPY.chip[f.s]}));
+      fb.appendChild(document.createTextNode(f.m));
+      card.appendChild(fb);
+    }
+    ol.appendChild(card);
+  });
+  if(focusSpec){
+    let t=document.querySelector('[data-mv="'+focusSpec+'"]');
+    if(t&&t.disabled){
+      const other=focusSpec.replace(/:(up|down)$/,function(_,d){return d==='up'?':down':':up';});
+      t=document.querySelector('[data-mv="'+other+'"]');
+    }
+    if(t)t.focus();
+  }
+}
+function move(id,dir){
+  const i=order.indexOf(id), j=i+dir;
+  if(j<0||j>=order.length)return;
+  order[i]=order[j];order[j]=id;
+  flags={};
+  $('#fb-path').className='fb';$('#fb-path').textContent='';
+  renderPath(id+':'+(dir<0?'up':'down'));
+  const pos=order.indexOf(id);
+  $('#live').textContent=pos<COPY.aboveCount?(MOVES[id].title+' is now at position '+fmt(pos+1)+' in the path.'):(MOVES[id].title+' is now after the handoff.');
+}
+
+/* Keys */
+function setFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function checkChoice(name,items,first){
+  const sel=document.querySelector('input[name='+name+']:checked');
+  if(!sel)return {s:'idle',m:'Choose one.'};
+  const o=items.filter(function(x){return x.id===sel.value;})[0];
+  if(o.ok)return {s:'ok',m:o.okMsg};
+  return {s:'bad',m:o.whyNot+' '+first};
+}
+function checkPath(){
+  const above=order.slice(0,COPY.aboveCount);
+  const below=order.slice(COPY.aboveCount);
+  const f={};
+  let setErr=false,orderErr=false;
+  above.forEach(function(id){if(isDistractor(id)){f[id]={s:'bad',m:COPY.premature};setErr=true;}});
+  below.forEach(function(id){if(!isDistractor(id)){f[id]={s:'bad',m:COPY.belongsAbove};setErr=true;}});
+  const pos={};above.forEach(function(id,i){pos[id]=i;});
+  COPY.deps.forEach(function(d){
+    if(pos[d.before]!==undefined&&pos[d.after]!==undefined&&pos[d.before]>pos[d.after]){
+      if(!f[d.after])f[d.after]={s:'near',m:'Out of place. '+d.why};
+      orderErr=true;
+    }
+  });
+  let res;
+  if(setErr)res={s:'bad',m:COPY.pathSet};
+  else if(orderErr)res={s:'near',m:COPY.pathOrder};
+  else{
+    res={s:'ok',m:COPY.pathOk};
+    above.forEach(function(id){f[id]={s:'ok',m:MOVES[id].why};});
+    below.forEach(function(id){f[id]={s:'ok',m:COPY.distractorOk};});
+  }
+  flags=f;
+  renderPath(null);
+  setFb($('#fb-path'),res);
+  return res.s;
+}
+
+$('#check').addEventListener('click',function(){
+  const p=checkChoice('problem',COPY.problem,COPY.problemFirst);
+  setFb($('#fb-problem'),p);
+  const pathState=checkPath();
+  const s=checkChoice('signal',COPY.signal,COPY.signalFirst);
+  setFb($('#fb-signal'),s);
+  const allOk=(p.s==='ok'&&pathState==='ok'&&s.s==='ok');
+  const anyIdle=(p.s==='idle'||s.s==='idle');
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+renderPath(null);
+})();
+</script>
+</body>
+</html>

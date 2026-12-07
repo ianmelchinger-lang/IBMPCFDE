@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first week on a deployment that works but cannot be rebuilt</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker" id="kicker"></p>
+<h1>Your first week on a deployment that works but cannot be rebuilt</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-sit">
+<h2 id="h-sit">What you know</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-read">
+<h2 id="h-read">Commit to a reading</h2>
+<p>Choose the move you would make first. Then say which of the four open questions it will settle. Your answer locks before anything is shown.</p>
+<form id="form" novalidate>
+<fieldset id="moves"><legend>Your first move</legend></fieldset>
+<fieldset id="expect"><legend>The four open questions: which do you expect your move to settle?</legend>
+<p class="hint">Tick any. Leave all unticked if you expect it to settle none.</p></fieldset>
+<button type="submit" class="btn" id="lock" disabled>Lock my reading</button>
+</form>
+</section>
+
+<section id="reveal" hidden aria-labelledby="h-rev" tabindex="-1">
+<h2 id="h-rev">What each move settles</h2>
+<div id="revealBody"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy lives in this block. */
+const COPY={
+ kicker:'A fictional case: the Sample Enterprise',
+ lead:`You are the enterprise AI deployment engineer, embedded with the Sample Enterprise's insurance subsidiary. The platform behind the claims assistant works. This is what you know at the end of your first week on how it is built.`,
+ facts:[
+  `The assistant runs on a platform the team calls claims-assist. The AI platform owner wants three environments, called dev, test and prod, that can each be rebuilt from one repository of written definitions before the assistant grows beyond its pilot line. Terraform is the tool that builds infrastructure from definitions of that kind.`,
+  `One component of the platform is already written as a definition. The rest was built by hand over several months, and it works. The deployment record lists everything that exists.`,
+  `Terraform keeps a record of its own, called state, of the real objects it manages.`,
+  `The site reliability engineer has found differences between test and production that no ticket explains. The release and change manager has asked whether a passing test says anything about production.`,
+  `Every production change begins with someone comparing the deployment record with the live environment by hand.`,
+  `Nobody has counted how many objects in the deployment record the written definitions did not create.`,
+  `You have been asked to make the three environments rebuildable from the repository.`
+ ],
+ questions:[
+  {id:'replace',short:'what a reorganisation does to running services',text:'If the definition is reorganised, does anything that is running get replaced?'},
+  {id:'apart',short:'whether each environment is kept apart',text:'Does each environment have its own record and values, and does each run act on the one intended?'},
+  {id:'fetch',short:'what a later rebuild fetches',text:'Will a rebuild next month fetch the same software as today?'},
+  {id:'exists',short:'what the code never created',text:'Is every object in the deployment record either in the written definitions or accounted for some other way?'}
+ ],
+ moves:[
+  {id:'m1',name:'Copy the working definition into one folder per environment',desc:'Give dev, test and prod a copy each of what already works.',
+   gives:'Three folders that each run what runs today.',
+   leaves:'Each copy has its own record and values, which separates the environments. Nothing keeps the copies alike once someone edits one, and nothing stops a run from being aimed at the wrong folder.',
+   st:['open','partly','open','open']},
+  {id:'m2',name:'Reorganise the definition into shared, reusable pieces',desc:'Build one definition that all three environments use.',
+   gives:'One definition that all three environments can call.',
+   leaves:'Reorganising changes how each running object is identified in the code. The move does not say what the next production run will do about that.',
+   st:['open','open','open','open']},
+  {id:'m3',name:'Write a definition for every object in the deployment record',desc:'Bring everything the record lists into code.',
+   gives:'Code that describes everything the record lists.',
+   leaves:'A definition describes an object. It does not connect to one that already exists, so Terraform can plan to create a second. Which objects the code never created stays unanswered.',
+   st:['open','open','open','open']},
+  {id:'m4',name:'Run a plan against production and read it',desc:'Ask Terraform what it would change, before it changes anything.',
+   gives:`Terraform's account of what the code as written would change in production.`,
+   leaves:'A plan compares the written definitions with state. It cannot show what a reorganisation not yet written would do, and it says nothing about an object that state does not hold.',
+   st:['open','open','open','open']},
+  {id:'m5',name:'Fix the software versions in the configuration',desc:'State which versions of Terraform, its providers and its modules are acceptable.',
+   gives:'A written statement of which versions the configuration accepts.',
+   leaves:'A range names what is acceptable, not what was used. Some dependencies are fixed by one thing, some by another, and some by nothing, and the statement does not sort them.',
+   st:['open','open','partly','open']},
+  {id:'m6',name:'Compare the deployment record with the written definitions, line by line',desc:'Find what the record lists and the code lacks.',
+   gives:'A list of objects the record has and the code lacks.',
+   leaves:`That list compares two accounts. It does not show which objects state holds, or what happens when any of them is brought under code.`,
+   st:['open','open','open','partly']}
+ ],
+ stateLabel:{open:'Open',partly:'Settled in part'},
+ close1:'Each of these moves is sound work, and each runs into the same four questions. Started without answers to them, each gathers a great deal and settles little.',
+ close2:'What has to be in place first is a reconciliation: setting what was recorded, what the code declares and what actually exists side by side, and not stopping until every difference has a named cause and an owner. Until that is done, nobody can honestly say that the code rebuilds the deployment.'
+};
+
+const NUM=['none','one','two','three','four','five'];
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+
+let committed=null;   /* recorded at lock, before anything is revealed */
+
+$('#kicker').textContent=COPY.kicker;
+$('#lead').textContent=COPY.lead;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+
+COPY.moves.forEach(function(m){
+  const inp=h('input',{type:'radio',name:'move',value:m.id});
+  const lab=h('label',{class:'opt'},[inp,h('span',null,[h('strong',{text:m.name}),h('br'),h('span',{class:'d',text:m.desc})])]);
+  $('#moves').appendChild(lab);
+});
+COPY.questions.forEach(function(q){
+  const inp=h('input',{type:'checkbox',name:'expect',value:q.id});
+  $('#expect').appendChild(h('label',{class:'opt'},[inp,h('span',{text:q.text})]));
+});
+
+const form=$('#form');
+const lockBtn=$('#lock');
+form.addEventListener('change',function(){
+  if(committed)return;
+  lockBtn.disabled=!document.querySelector('input[name=move]:checked');
+});
+
+function setLocked(state){
+  document.querySelectorAll('#form input').forEach(function(i){i.disabled=state;});
+  lockBtn.disabled=true;
+}
+
+function expectationText(m,expects){
+  const out=[];
+  const n=COPY.questions.length;
+  const picked=COPY.questions.filter(function(q){return expects.indexOf(q.id)>-1;});
+  if(!picked.length){
+    out.push('You expected it to settle none of the '+NUM[n]+' questions.');
+  }else{
+    picked.forEach(function(q){
+      const i=COPY.questions.indexOf(q);
+      out.push(m.st[i]==='open'
+        ? `You expected it to settle "${q.short}". It leaves that question open.`
+        : `You expected it to settle "${q.short}". It settles that question only in part.`);
+    });
+  }
+  const partlyIdx=m.st.indexOf('partly');
+  if(partlyIdx===-1){out.push('In fact it leaves all '+NUM[n]+' open.');}
+  else{out.push(`In fact it settles "${COPY.questions[partlyIdx].short}" in part and leaves the other ${NUM[n-1]} open.`);}
+  return out.join(' ');
+}
+
+function moveCard(m,mine){
+  const card=h('article',{class:'card'+(mine?' mine':'')});
+  if(mine)card.appendChild(h('span',{class:'tag',text:'Your move'}));
+  card.appendChild(h('h3',{text:m.name}));
+  card.appendChild(h('p',{class:'gives'},[h('strong',{text:'What it gives you: '}),m.gives]));
+  card.appendChild(h('p',{class:'leaves'},[h('strong',{text:'What it leaves open: '}),m.leaves]));
+  const row=h('div',{class:'qrow'});
+  COPY.questions.forEach(function(q,i){
+    row.appendChild(h('div',{class:'q'},[
+      h('span',{class:'qname',text:q.text}),
+      h('span',{class:'chip '+m.st[i],text:COPY.stateLabel[m.st[i]]})
+    ]));
+  });
+  card.appendChild(row);
+  return card;
+}
+
+function renderReveal(){
+  const body=$('#revealBody');
+  body.textContent='';
+  const mine=COPY.moves.filter(function(m){return m.id===committed.move;})[0];
+  body.appendChild(h('p',null,[h('strong',{text:'You chose: '}),mine.name+'.']));
+  body.appendChild(h('p',{text:expectationText(mine,committed.expects)}));
+  body.appendChild(moveCard(mine,true));
+  body.appendChild(h('p',{class:'hint',text:'The other '+NUM[COPY.moves.length-1]+' moves, against the same '+NUM[COPY.questions.length]+' questions.'}));
+  COPY.moves.forEach(function(m){if(m!==mine)body.appendChild(moveCard(m,false));});
+  body.appendChild(h('div',{class:'close'},[h('p',{text:COPY.close1}),h('p',{text:COPY.close2})]));
+  const again=h('button',{type:'button',class:'btn secondary',id:'again',text:'Start again'});
+  again.addEventListener('click',reset);
+  body.appendChild(h('p',null,[again]));
+}
+
+form.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(committed)return;
+  const mv=document.querySelector('input[name=move]:checked');
+  if(!mv)return;
+  committed={
+    move:mv.value,
+    expects:Array.prototype.map.call(document.querySelectorAll('input[name=expect]:checked'),function(x){return x.value;})
+  };
+  setLocked(true);
+  renderReveal();
+  const box=$('#reveal');
+  box.hidden=false;
+  box.focus();
+});
+
+function reset(){
+  committed=null;
+  document.querySelectorAll('#form input').forEach(function(i){i.checked=false;i.disabled=false;});
+  lockBtn.disabled=true;
+  $('#revealBody').textContent='';
+  $('#reveal').hidden=true;
+  const first=document.querySelector('input[name=move]');
+  if(first)first.focus();
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review the refactor before it merges</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Review the refactor before it merges</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-tests">
+<h2 id="h-tests">Three tests for a module boundary</h2>
+<dl id="tests"></dl>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">What the case says</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Sort the eight changes</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my sorting</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="phase2" hidden aria-labelledby="h-rank">
+<h2 id="h-rank">Rank the defects and predict the production plan</h2>
+<p id="rankNote"></p>
+<ol class="path" id="rank"></ol>
+<div class="fb" id="fb-rank" role="status" aria-live="polite"></div>
+<div class="card">
+<h3 id="predH"></h3>
+<p id="predNote"></p>
+<div class="pair">
+<div class="field"><label for="p-add">Objects to add</label><input type="number" id="p-add" min="0" max="9" step="1" inputmode="numeric"></div>
+<div class="field"><label for="p-del">Objects to destroy</label><input type="number" id="p-del" min="0" max="9" step="1" inputmode="numeric"></div>
+</div>
+<div class="fb" id="fb-pred" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="check2">Check ranking and prediction</button></div>
+<p id="summary2" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<table>
+<thead><tr><th scope="col">Address in the root today</th><th scope="col">Address in the module</th><th scope="col">Move recorded</th><th scope="col">How the plan treats it</th></tr></thead>
+<tbody id="addrRows"></tbody>
+</table>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* The three resources the proposal moves. Addresses are taken as given. */
+const ADDR=[
+ {id:'a1',old:'ibm_resource_instance.wx_runtime',label:'runtime instance'},
+ {id:'a2',old:'ibm_resource_instance.wx_studio',label:'studio instance'},
+ {id:'a3',old:'ibm_resource_instance.cos_assets',label:'asset storage instance'}
+];
+const MOD='module.wx_project.';
+/* Rule used for every count on this page: a changed address is planned as a different resource unless the move is recorded. */
+function planCounts(recordedIds){
+  const un=ADDR.filter(function(a){return recordedIds.indexOf(a.id)===-1;}).length;
+  return {add:un,destroy:un,kept:ADDR.length-un};
+}
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A module is a directory of written definitions that the rest of the configuration calls, handing values in and taking values out. A proposed refactor moves a live service's definitions into modules. Review it. Sort each change by the test it fails, then rank the defects by what they would cost.`,
+ tests:[
+  ['One owner and one reason to change','Everything in a module is looked after by one team and changes for the same reasons.'],
+  ['Values come in as inputs','Anything that differs by environment is passed in. It is never decided inside the module.'],
+  ['Every changed address has a recorded move','An address is the name under which Terraform tracks a resource. Moving a resource into a module changes its address. A moved declaration records that the object at the old address now answers to the new one.']
+ ],
+ facts:[
+  `The proposal moves three resources into modules/wx-project: the runtime instance, the studio instance and the asset storage instance. Today they sit in the root configuration. All three are live in production.`,
+  `The network and connectivity engineer maintains the egress allowlist. Any change to it needs a ticket.`,
+  `Terraform plans a changed address as a different resource unless the move is recorded.`
+ ],
+ workNote:'Choose a category for each change, then check. Nothing is timed. Four of the eight changes are sound.',
+ cats:[
+  ['sound','Passes all three tests'],
+  ['owner','Different owner or reason to change'],
+  ['inside','Environment value decided inside the module'],
+  ['unrecorded','Moved address with no recorded move']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ sortNear:'Something is wrong with this change, which is right, but a different test fails. Read the change against the three tests one at a time.',
+ sortBad:'First move: read the change against the three tests in turn. Who looks after these resources and why would they change? Is any value that differs by environment decided inside? Does any address change? Mark a change sound only if all three tests pass.',
+ summarySort:{
+  idle:'Choose a category for every change, then check again.',
+  some:'Some changes need another look. Read the notes on the marked changes, change your choices and check again.',
+  all:'Every change sits in the right category. Four defects remain.'
+ },
+ rankNote:'Rank the four defects by the damage each would do if the refactor merged, worst first. Only the first place is checked. The order below it is a judgment, and reasonable reviewers differ.',
+ rankNear:'The four defects are all real, which is right. The first place is out of place. Ask which one a production plan would show as a running service removed.',
+ rankOk:'The unrecorded move comes first because it is the only defect that puts running services at risk. The other three make the module wrong or inflexible. How you ordered them is your argument, and nothing here scores it.',
+ predH:'Predict the first production plan',
+ predNote:'Consider the unrecorded move alone. How many objects would the first production plan add, and how many would it destroy?',
+ predOk:'Three to add and three to destroy. Each of the three moved addresses reads as a resource removed from its old address and a new one at the new address. This is a prediction from the stated rule. The plan itself is what you read before anything merges.',
+ predNear:'Part of this holds. Add and destroy move together here, because each changed address brings one of each. Count the addresses that changed and ask whether each has a recorded move.',
+ predBad:'First move: count the resources whose address changed, then ask whether any of those changes has a recorded move.',
+ predIdle:'Enter a number in both boxes.',
+ summary2:{
+  idle:'Rank the defects and fill in both boxes, then check again.',
+  some:'Part of this needs another look. Read the notes and check again.',
+  all:'Both hold. The defect that would replace running services goes first, and its plan is predictable before anything runs.'
+ },
+ second:{
+  intro:'Hold the review fixed and change one thing: whether each move is recorded. Tick a row to record its move.',
+  open:'Planned as a different resource: removed here, created there',
+  kept:'Linked: the live object stays in place',
+  line:function(c){return 'Predicted production plan: '+fmt(c.add)+' to add, '+fmt(c.destroy)+' to destroy, '+fmt(c.kept)+' kept in place.';},
+  allKept:'With all three moves recorded, the plan holds only moves. Nothing running is replaced. The merge condition is a production plan that destroys nothing.',
+  noneKept:'With no moves recorded, the plan replaces every moved resource.',
+  some:'With some moves recorded, only the unrecorded ones are replaced. A partial record still replaces live services.'
+ }
+};
+
+/* The eight changes. cat is the keyed category. */
+const L=[
+ {id:'l1',file:'Root configuration',text:`The root passes the project name and the deployment space name to modules/wx-project as inputs, read from each environment's variable file.`,cat:'sound',
+  why:'Sound. Values that differ by environment arrive as inputs from the variable file.'},
+ {id:'l2',file:'modules/wx-project',text:'The region is written into the module as a fixed value.',cat:'inside',short:'Region fixed inside the project module',
+  why:'Environment value decided inside the module. A region written into the module goes to every environment that calls it, so no environment can differ.',
+  cost:'Every environment is built in the one region the module names.'},
+ {id:'l3',file:'modules/monitoring',text:'Alert names are built from the project name passed in as an input.',cat:'sound',
+  why:'Sound. The name comes from an input, so each environment gets its own.'},
+ {id:'l4',file:'Root configuration',text:'The three resources move under module.wx_project. No moved declarations are added.',cat:'unrecorded',short:'Three addresses moved with no recorded move',
+  why:'Moved address with no recorded move. Each of the three resources gets a new address, and nothing links it to the live object at the old one.',
+  cost:'On production, the first plan treats each of the three live resources as removed from its old address and created at the new one.'},
+ {id:'l5',file:'modules/network-rules',text:'The egress allowlist stays in the module that the network and connectivity engineer maintains.',cat:'sound',
+  why:'Sound. The rules stay with the role that owns them and changes them by ticket.'},
+ {id:'l6',file:'modules/monitoring',text:'The alert threshold is chosen inside the module by testing whether the environment is named test.',cat:'inside',short:'Alert threshold chosen by environment name',
+  why:'Environment value decided inside the module. The threshold is picked in the module by the environment name. Made an input, each environment can supply its own.',
+  cost:`The threshold follows the environment's name, so adding or renaming an environment means editing the module.`},
+ {id:'l7',file:'modules/wx-project',text:`The module returns the runtime instance's identifier as an output for other modules to read.`,cat:'sound',
+  why:'Sound. Values leave a module only through its outputs.'},
+ {id:'l8',file:'modules/wx-project',text:'Outbound traffic rules for the project are added to the module.',cat:'owner',short:'Egress rules inside the project module',
+  why:'Different owner or reason to change. The network and connectivity engineer owns egress rules and changes them by ticket. Inside the project module, an application change and a rules change land in one review.',
+  cost:`Any application change brings the network team's rules into the same review, and a rules change re-plans the application's resources.`}
+];
+const DEFECTS=L.filter(function(l){return l.cat!=='sound';});
+const FIRST='l4';
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+let phase='sort';
+let order=['l8','l2','l4','l6'];
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.tests.forEach(function(t){$('#tests').appendChild(h('dt',{text:t[0]}));$('#tests').appendChild(h('dd',{text:t[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#workNote').textContent=COPY.workNote;
+$('#rankNote').textContent=COPY.rankNote;
+$('#predH').textContent=COPY.predH;
+$('#predNote').textContent=COPY.predNote;
+$('#secondIntro').textContent=COPY.second.intro;
+
+/* Change cards */
+L.forEach(function(l,i){
+  const card=h('article',{class:'card',id:'card-'+l.id});
+  card.appendChild(h('span',{class:'lab',text:'Change '+fmt(i+1)+' · '+l.file}));
+  card.appendChild(h('p',{class:'stmt',text:l.text}));
+  const sel=h('select',{id:'cat-'+l.id});
+  sel.appendChild(option('','Choose a category'));
+  COPY.cats.forEach(function(c){sel.appendChild(option(c[0],c[1]));});
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'cat-'+l.id,text:'Category'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+l.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+/* Key: sort */
+function sortState(sel,key,okMsg){
+  if(!sel)return {s:'idle',m:'Choose a category for this change.'};
+  if(sel===key)return {s:'ok',m:okMsg};
+  if(sel!=='sound'&&key!=='sound')return {s:'near',m:COPY.sortNear};
+  return {s:'bad',m:COPY.sortBad};
+}
+function checkSort(){
+  let all=true,anyIdle=false;
+  L.forEach(function(l){
+    const r=sortState($('#cat-'+l.id).value,l.cat,l.why);
+    showFb($('#fb-'+l.id),$('#card-'+l.id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    phase='rank';
+    L.forEach(function(l){$('#cat-'+l.id).disabled=true;});
+    $('#check').hidden=true;
+    $('#summary').textContent=COPY.summarySort.all;
+    $('#phase2').hidden=false;
+    renderRank(null);
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summarySort.idle:COPY.summarySort.some;
+  }
+}
+$('#check').addEventListener('click',checkSort);
+
+/* Ranking */
+function renderRank(focusSpec){
+  const ol=$('#rank');
+  ol.textContent='';
+  order.forEach(function(id,i){
+    const d=L.filter(function(l){return l.id===id;})[0];
+    const card=h('li',{class:'pcard'});
+    card.appendChild(h('div',null,[
+      h('span',{class:'zone',text:'Rank '+fmt(i+1)}),h('br'),
+      h('span',{class:'ptitle',text:d.short}),h('br'),
+      h('span',{class:'pdesc',text:'If merged: '+d.cost})
+    ]));
+    const up=h('button',{type:'button',class:'btn small','data-mv':id+':up','aria-label':'Move up: '+d.short,text:'Move up'});
+    const dn=h('button',{type:'button',class:'btn small','data-mv':id+':down','aria-label':'Move down: '+d.short,text:'Move down'});
+    if(i===0)up.disabled=true;
+    if(i===order.length-1)dn.disabled=true;
+    up.addEventListener('click',function(){move(id,-1);});
+    dn.addEventListener('click',function(){move(id,1);});
+    card.appendChild(h('div',{class:'mv'},[up,dn]));
+    ol.appendChild(card);
+  });
+  if(focusSpec){
+    let t=document.querySelector('[data-mv="'+focusSpec+'"]');
+    if(t&&t.disabled){
+      const other=focusSpec.replace(/:(up|down)$/,function(_,d){return d==='up'?':down':':up';});
+      t=document.querySelector('[data-mv="'+other+'"]');
+    }
+    if(t)t.focus();
+  }
+}
+function move(id,dir){
+  const i=order.indexOf(id), j=i+dir;
+  if(j<0||j>=order.length)return;
+  order[i]=order[j];order[j]=id;
+  $('#fb-rank').className='fb';$('#fb-rank').textContent='';
+  renderRank(id+':'+(dir<0?'up':'down'));
+}
+
+/* Key: ranking and plan prediction */
+function rankState(){
+  return order[0]===FIRST?{s:'ok',m:COPY.rankOk}:{s:'near',m:COPY.rankNear};
+}
+function predState(a,d){
+  if(a===''||d==='')return {s:'idle',m:COPY.predIdle};
+  const want=planCounts([]);   /* nothing recorded: control result computed from the data above */
+  const na=Number(a), nd=Number(d);
+  if(na===want.add&&nd===want.destroy)return {s:'ok',m:COPY.predOk};
+  if(na===want.add||nd===want.destroy||na===nd)return {s:'near',m:COPY.predNear};
+  return {s:'bad',m:COPY.predBad};
+}
+function check2(){
+  const r=rankState();
+  const p=predState($('#p-add').value,$('#p-del').value);
+  showFb($('#fb-rank'),null,r);
+  showFb($('#fb-pred'),null,p);
+  const ok=(r.s==='ok'&&p.s==='ok');
+  const idle=(p.s==='idle');
+  $('#summary2').textContent=ok?COPY.summary2.all:(idle?COPY.summary2.idle:COPY.summary2.some);
+  if(ok){
+    phase='second';
+    $('#check2').hidden=true;
+    document.querySelectorAll('#phase2 button.small,#p-add,#p-del').forEach(function(b){b.disabled=true;});
+    $('#second').hidden=false;
+    renderLive();
+  }
+}
+$('#check2').addEventListener('click',check2);
+
+/* Second pass: the same review with the move records changed */
+ADDR.forEach(function(a){
+  const cb=h('input',{type:'checkbox',id:'rec-'+a.id,'aria-label':'Record the move for '+a.label});
+  cb.addEventListener('change',renderLive);
+  const tr=h('tr',null,[
+    h('td',null,[h('code',{text:a.old})]),
+    h('td',null,[h('code',{text:MOD+a.old})]),
+    h('td',null,[cb]),
+    h('td',{id:'treat-'+a.id})
+  ]);
+  $('#addrRows').appendChild(tr);
+});
+function recordedIds(){
+  return ADDR.filter(function(a){return $('#rec-'+a.id).checked;}).map(function(a){return a.id;});
+}
+function renderLive(){
+  const rec=recordedIds();
+  ADDR.forEach(function(a){
+    $('#treat-'+a.id).textContent=rec.indexOf(a.id)>-1?COPY.second.kept:COPY.second.open;
+  });
+  const c=planCounts(rec);
+  const box=$('#liveBox');
+  box.textContent='';
+  box.appendChild(h('p',null,[h('strong',{text:COPY.second.line(c)})]));
+  box.appendChild(h('p',{text:c.kept===ADDR.length?COPY.second.allKept:(c.kept===0?COPY.second.noneKept:COPY.second.some)}));
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix, lock or float: what a rebuild would fetch</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Fix, lock or float: what a rebuild would fetch</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Three answers to "what fixes this version?"</h2>
+<dl id="terms"></dl>
+<p class="hint" id="termsNote"></p>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">What the configuration says</h2>
+<p class="hint" id="caseNote"></p>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Classify the six dependencies</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my classification</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="phase2" hidden aria-labelledby="h-pred">
+<h2 id="h-pred">Predict what a rebuild would change</h2>
+<fieldset id="pset"><legend id="plegend"></legend></fieldset>
+<div class="fb" id="fb-pred" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="checkp">Check my prediction</button></div>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<fieldset id="fixes" style="background:#fff"><legend>Apply a fix</legend></fieldset>
+<table aria-label="Dependencies after the fixes">
+<thead><tr><th scope="col">Dependency</th><th scope="col">What fixes it now</th><th scope="col">Could differ in a rebuild</th></tr></thead>
+<tbody id="afterRows"></tbody>
+</table>
+<div class="live" id="liveBox" role="status" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Code reproduces a deployment only if every dependency resolves to the same version on every run. Terraform, each provider and each module is a dependency. A provider is the software Terraform uses to manage a particular service. For each dependency, find what fixes its version, if anything.`,
+ terms:[
+  ['Fixed','One answer on every run, given the same repository commit, an exact module version, or a commit reference.'],
+  ['Fixed by the lock file','The dependency lock file records the exact provider version and checksums that were selected. Later runs reuse them until the team upgrades on purpose.'],
+  ['Floating','A fresh install can select something newer, because only a range or a moving branch limits the choice.']
+ ],
+ termsNote:'A version constraint says which releases the configuration accepts. A range accepts more than one, so a constraint alone does not fix a version.',
+ caseNote:'Version strings are left out on purpose. Each entry shows only what limits the choice.',
+ workNote:'Choose one answer for each dependency, then check. Nothing is timed.',
+ classes:[['fixed','Fixed'],['lock','Fixed by the lock file'],['floating','Floating']],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ msg:{
+  idle:'Choose an answer for this dependency.',
+  first:'First move: ask what would happen if you installed everything again from scratch tomorrow. Is the exact version recorded, is the code stored with the repository, or does only a range limit the choice?',
+  nearFix:'It is fixed, which is right. What fixes it is out of place: ask whether the exact version is recorded in a file or the code travels with the repository.'
+ },
+ summary:{
+  idle:'Choose an answer for every dependency, then check again.',
+  some:'Some answers need another look. Read the notes on the marked dependencies, change your choices and check again.',
+  all:'Every dependency is classified. Three of them float.'
+ },
+ plegend:'Which dependencies could differ in a rebuild after a new release is published? Tick any.',
+ predNote:'The configuration accepts several releases of Terraform, so what you get depends on which one is installed. That entry is not checked.',
+ predIdle:'Tick at least one dependency, or tick none if you expect no difference.',
+ predOk:'Correct. The three floating dependencies are the ones a fresh install can resolve differently, so a plan could propose changes nobody wrote.',
+ predNear:'What you ticked is right, but something is missing. Look again at the dependencies you classified as floating.',
+ predBad:'Something you ticked is fixed by a record or by the repository, so a rebuild would reuse it. Tick only what a fresh install could resolve differently.',
+ second:{
+  intro:'Hold the classification fixed and change one thing: what fixes each floating dependency. Tick a fix to apply it.',
+  fixes:[
+   {id:'f3',dep:'d3',text:'Add the REST API provider to the lock file'},
+   {id:'f5',dep:'d5',text:'Give the monitoring module an exact version'},
+   {id:'f6',dep:'d6',text:'Give the network-rules module a commit reference'},
+   {id:'f1',dep:'d1',text:'Give Terraform an exact required version'}
+  ],
+  line:function(n){return n===0?'Nothing a fresh install fetches can differ.':fmt(n)+' of the dependencies a fresh install fetches could still differ.';},
+  tf:{fixed:'Terraform is fixed too.',open:'Terraform is still constrained, not fixed.'},
+  close:'The answer moved because the fixes changed what limits each install, not because the wording changed.'
+ }
+};
+
+/* The six dependencies. key is the keyed class; hits is whether a fresh install could resolve it differently; after is what fixes it once its fix is applied. */
+const D=[
+ {id:'d1',name:'Terraform itself',ev:'Required version: a range of releases.',key:'floating',fetched:false,
+  why:'Floating, in the sense that matters: a range accepts more than one release, so it constrains and does not fix. Terraform is fixed by an exact version. The lock file records provider selections.',
+  fixedBy:'An exact required version'},
+ {id:'d2',name:'IBM Cloud provider',ev:'Constraint: a range. The lock file records the exact version and checksums selected.',key:'lock',fetched:true,
+  why:'Fixed by the lock file. The file records the exact provider version and checksums that were selected, and a later install reuses them until the team upgrades.',
+  fixedBy:'The lock file'},
+ {id:'d3',name:'REST API provider',ev:'Constraint: a range. The lock file has no entry for it.',key:'floating',fetched:true,
+  why:'Floating. With no lock entry, a fresh install can select a newer release inside the range.',
+  fixedBy:'A lock file entry'},
+ {id:'d4',name:'modules/wx-project',ev:'Source: a local path in this repository.',key:'fixed',fetched:true,
+  why:'Fixed. A local module comes with the repository commit you check out.',
+  fixedBy:'The repository commit'},
+ {id:'d5',name:'Monitoring module',ev:'Source: a module registry. Version constraint: a range (~>).',key:'floating',fetched:true,
+  why:'Floating. A range lets a fresh install fetch a newer release. An exact version would fix it. The lock file records provider selections, so a module is fixed by its source instead.',
+  fixedBy:'An exact version'},
+ {id:'d6',name:'network-rules module',ev:'Source: a Git repository. No reference given.',key:'floating',fetched:true,
+  why:'Floating. With no reference, a Git module follows its branch as people add changes. A commit reference would fix it.',
+  fixedBy:'A commit reference'}
+];
+const FETCHED_FLOATING=D.filter(function(d){return d.fetched&&d.key==='floating';}).map(function(d){return d.id;});
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+
+let phase='sort';
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#termsNote').textContent=COPY.termsNote;
+$('#caseNote').textContent=COPY.caseNote;
+$('#workNote').textContent=COPY.workNote;
+$('#plegend').textContent=COPY.plegend;
+$('#secondIntro').textContent=COPY.second.intro;
+
+D.forEach(function(d){
+  const card=h('article',{class:'card',id:'card-'+d.id});
+  card.appendChild(h('span',{class:'lab',text:'Dependency'}));
+  card.appendChild(h('h3',{text:d.name}));
+  card.appendChild(h('p',{class:'stmt',text:d.ev}));
+  const sel=h('select',{id:'cls-'+d.id});
+  sel.appendChild(option('','Choose an answer'));
+  COPY.classes.forEach(function(c){sel.appendChild(option(c[0],c[1]));});
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'cls-'+d.id,text:'What fixes it?'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+d.id,role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(card);
+});
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+/* Key: classification. Two answers mean "fixed" in some way; floating is the other side. */
+function clsState(sel,d){
+  if(!sel)return {s:'idle',m:COPY.msg.idle};
+  if(sel===d.key)return {s:'ok',m:d.why};
+  if(sel!=='floating'&&d.key!=='floating')return {s:'near',m:COPY.msg.nearFix};
+  return {s:'bad',m:COPY.msg.first};
+}
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  D.forEach(function(d){
+    const r=clsState($('#cls-'+d.id).value,d);
+    showFb($('#fb-'+d.id),$('#card-'+d.id),r);
+    if(r.s==='idle')anyIdle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    phase='pred';
+    D.forEach(function(d){$('#cls-'+d.id).disabled=true;});
+    $('#check').hidden=true;
+    $('#summary').textContent=COPY.summary.all;
+    $('#phase2').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Prediction */
+D.forEach(function(d){
+  const inp=h('input',{type:'checkbox',name:'pred',value:d.id});
+  inp.addEventListener('change',function(){$('#fb-pred').className='fb';$('#fb-pred').textContent='';});
+  $('#pset').appendChild(h('label',{class:'chk'},[inp,h('span',{text:d.name})]));
+});
+$('#pset').appendChild(h('p',{class:'hint',text:COPY.predNote}));
+function predState(picked){
+  const set=picked.filter(function(id){return id!=='d1';});   /* Terraform itself is not keyed */
+  const missing=FETCHED_FLOATING.filter(function(id){return set.indexOf(id)===-1;});
+  const extra=set.filter(function(id){return FETCHED_FLOATING.indexOf(id)===-1;});
+  if(extra.length)return {s:'bad',m:COPY.predBad};
+  if(missing.length&&set.length)return {s:'near',m:COPY.predNear};
+  if(missing.length)return {s:'bad',m:COPY.predIdle};
+  return {s:'ok',m:COPY.predOk};
+}
+$('#checkp').addEventListener('click',function(){
+  const picked=Array.prototype.map.call(document.querySelectorAll('input[name=pred]:checked'),function(x){return x.value;});
+  const r=predState(picked);
+  showFb($('#fb-pred'),null,r);
+  if(r.s==='ok'){
+    document.querySelectorAll('input[name=pred]').forEach(function(i){i.disabled=true;});
+    $('#checkp').hidden=true;
+    $('#second').hidden=false;
+    renderAfter();
+  }
+});
+
+/* Second pass: the same six, with fixes applied */
+COPY.second.fixes.forEach(function(f){
+  const inp=h('input',{type:'checkbox',id:f.id});
+  inp.addEventListener('change',renderAfter);
+  $('#fixes').appendChild(h('label',{class:'chk'},[inp,h('span',{text:f.text})]));
+});
+function applied(depId){
+  const f=COPY.second.fixes.filter(function(x){return x.dep===depId;})[0];
+  return f?$('#'+f.id).checked:false;
+}
+function stillFloats(d){return d.key==='floating'&&!applied(d.id);}
+function renderAfter(){
+  const body=$('#afterRows');
+  body.textContent='';
+  let n=0;
+  D.forEach(function(d){
+    const floats=stillFloats(d);
+    const fixedBy=(d.key==='floating')?(applied(d.id)?d.fixedBy:'Only a range or a moving branch'):d.fixedBy;
+    const dd=d.fetched?(floats?'Yes':'No'):(floats?'Depends on the installed release':'No');
+    if(d.fetched&&floats)n++;
+    body.appendChild(h('tr',null,[h('td',{text:d.name}),h('td',{text:fixedBy}),h('td',{text:dd})]));
+  });
+  const box=$('#liveBox');
+  box.textContent='';
+  box.appendChild(h('p',null,[h('strong',{text:COPY.second.line(n)})]));
+  box.appendChild(h('p',{text:applied('d1')?COPY.second.tf.fixed:COPY.second.tf.open}));
+  box.appendChild(h('p',{text:COPY.second.close}));
+}
+})();
+</script>
+</body>
+</html>

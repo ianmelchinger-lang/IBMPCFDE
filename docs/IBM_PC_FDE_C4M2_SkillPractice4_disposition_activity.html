@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give every hand-built resource a disposition</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1b2430;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#F6F3FF;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#fff0b3;--focus:#1b2430}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);padding:0 .25em;border-radius:3px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.card.mine .hint,.live .hint{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card .lab,.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.stmt{margin:.2rem 0 .7rem;font-size:1.02rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.4rem 0}
+.ctl label{font-weight:600;font-size:.92rem;min-width:9.5rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+.field select,.field input[type=number]{width:100%}
+select:disabled,input:disabled{background:var(--soft);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+.live{border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.live p{margin:.25rem 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right}
+td.hit{background:var(--accent-soft);font-weight:600}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(2,1fr);margin:.3rem 0 .6rem}
+.rows div{font-size:.93rem}
+.rows .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.4rem;flex-wrap:wrap}
+.sid{font-size:.8rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:6px;padding:.05rem .5rem}
+.stitle{font-size:1.02rem;font-weight:600}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.card.mine .q .qname{color:var(--ink)}
+.gives,.leaves{margin:.25rem 0}
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--accent);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.chk{display:flex;gap:.55rem;align-items:flex-start;padding:.3rem 0;font-weight:400;font-size:.95rem}
+.chk input{margin-top:.3rem;width:1.05rem;height:1.05rem;flex:0 0 auto;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio,.rows{grid-template-columns:1fr}.ctl label{min-width:0;width:100%}.ctl select{width:100%}.pcard{grid-template-columns:1fr}.qrow{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.3rem .4rem}}
+#reveal:focus{outline:none}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Give every hand-built resource a disposition</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Four dispositions</h2>
+<dl id="terms"></dl>
+<p class="hint" id="termsNote"></p>
+</section>
+
+<section aria-labelledby="h-work">
+<h2 id="h-work">Account for the three</h2>
+<p class="hint" id="workNote"></p>
+<div id="cards"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my dispositions</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the assumption</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden>
+<span class="lab" id="vlab"></span>
+<h3 id="vtitle"></h3>
+<table>
+<thead><tr><th scope="col"></th><th scope="col">Import is available</th><th scope="col">Import is not available</th></tr></thead>
+<tbody id="vrows"></tbody>
+</table>
+<p id="vclose"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+
+/* Illustrative figures for the bucket's retention. Used only to show how the plan counts move. Not part of any key. */
+const LIVE_RETENTION=90;
+const DRAFT_RETENTION=30;
+
+/* The arguments the import plan compares. Code and live values are set here and nowhere else. */
+function argTable(codeRetention){
+  return [
+   {k:'Bucket name',code:'Same as live',live:'Same as live',same:true},
+   {k:'Retention, in days (illustrative)',code:fmt(codeRetention),live:fmt(LIVE_RETENTION),same:codeRetention===LIVE_RETENTION}
+  ];
+}
+/* Control result: one object to import, plus one change for every argument where code and live differ. */
+function importPlan(codeRetention){
+  const changes=argTable(codeRetention).filter(function(a){return !a.same;}).length;
+  return {imports:1,changes:changes};
+}
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Three objects in the deployment record were made by hand, and none has an address in state. Terraform manages only objects bound to an address, so each one needs a disposition: brought under code, retired, or recorded as deliberately outside code. Assign them, then predict what the first import plan will say for the bucket.`,
+ terms:[
+  ['Import it and keep it in code','Import binds an existing object to a resource address without changing it. The code then manages the object from that point on.'],
+  ['Import it, then remove it through code','Bind the object first, then remove it with a reviewed change, so the removal leaves a record.'],
+  ['Retire it through the change process','Remove the object through the team\'s change request, with no code written for it.'],
+  ['Record it outside code','Keep the object out of code on purpose. Write down a named owner and a scheduled check against the deployment record.']
+ ],
+ termsNote:'A resource block written for an existing object does not link to it. Applied without an import, it can create a duplicate or fail because the name is taken.',
+ workNote:'Choose a disposition for each object. Where a role is asked for, choose it. For the bucket, set the retention in code and predict the first plan. Then check. Nothing is timed.',
+ dispos:[
+  ['importKeep','Import it and keep it in code'],
+  ['importRemove','Import it, then remove it through code'],
+  ['retire','Retire it through the change process'],
+  ['outside','Record it outside code, with an owner and a scheduled check']
+ ],
+ roles:[
+  ['plat','AI platform owner'],
+  ['rel','Release and change manager'],
+  ['net','Network and connectivity engineer'],
+  ['sre','Site reliability engineer'],
+  ['stew','Data steward, policy and claims data']
+ ],
+ chip:{ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'},
+ summary:{
+  idle:'Choose every selection for all three objects, then check again.',
+  some:'Some objects need another look. Read the notes on the marked objects, change your choices and check again.',
+  all:'All three objects are accounted for. Two of them have a judgment in them that reasonable engineers could argue differently.'
+ },
+ msg:{
+  idle:'Choose every selection on this card.',
+  aFirst:'First move: ask whether the object is in use, where it exists, and whether the code can bind to it. Then choose what happens to it.',
+  aRemove:'Importing is right: production holds and uses this bucket. The end state is out of place. Ask what removing it through code would do to what production keeps in it.',
+  aAlign:'Import binds the object without changing it. The plan that follows compares your code with the live bucket and proposes a change wherever they differ. Look at the table of arguments.',
+  aPredict:'Recount from the table. How many objects does the plan bind, and for how many arguments does the code differ from the live bucket?',
+  aOk:'Import it into the production state only, with the code set to the live value first. The plan then shows 1 to import and 0 to change: the bucket is adopted as it stands. Development and test get their buckets from code.',
+  bFirst:'First move: ask whether the code can manage this object at all. The card says where connections are recorded.',
+  bOwner:'The disposition is right. The owner is out of place: ask who runs the platform this connection serves and who keeps the deployment record.',
+  bDispo:'The owner is right. The disposition is out of place: ask whether this object can come under code.',
+  bOk:'Recorded outside code, owned by the AI platform owner, and compared on a schedule against the deployment record. Connections are recorded in the deployment record, not in code, so a written owner and a scheduled comparison are how it stays accounted for in a rebuild.',
+  cKeep:'Keeping it in code would build a duplicate service instance in every environment, not only in test. Ask what the object is for and whether anything uses it.',
+  cOutside:'Nothing uses this instance, so there is nothing to keep accounted for. Ask what the object is for and whether anything uses it.',
+  cRole:'The disposition is defensible. The role is out of place: ask who controls changes to what runs in an environment.',
+  cOk:'Retire it through a change request to the release and change manager, or import it and remove it through code with a reason. Both end with the duplicate gone. Keeping it in code would build a duplicate in every environment.'
+ },
+ second:{
+  intro:'Import is available only where the provider supports it for the resource type. Move that assumption and see what the disposition does.',
+  swap:'Assume the provider has no import for this bucket type',
+  restoreNote:'Restored. Import is available again, and the bucket is adopted as it stands.',
+  label:'The same bucket, one assumption moved',
+  title:'Production asset bucket',
+  rows:[
+   ['Disposition','Import it and keep it in code','Record it outside code, with an owner and a scheduled check'],
+   ['First plan',function(){var p=importPlan(LIVE_RETENTION);return fmt(p.imports)+' to import, '+fmt(p.changes)+' to change, with the code aligned to live';},'No plan. Nothing binds the bucket to an address'],
+   ['Accounted for in a rebuild by','The code and the production state','A named owner and a scheduled comparison with the deployment record']
+  ],
+  close:'The bucket is the same and the disposition moved. Import is the means of bringing an object under code. The commitment is that every object is accounted for one way or the other. Nothing in this step is keyed, and who owns the record is yours to argue.'
+ }
+};
+
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+function fact(k,v){return h('div',null,[h('span',{class:'k',text:k}),v]);}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#termsNote').textContent=COPY.termsNote;
+$('#workNote').textContent=COPY.workNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+function disposSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose'));
+  COPY.dispos.forEach(function(d){s.appendChild(option(d[0],d[1]));});
+  return s;
+}
+function roleSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose'));
+  COPY.roles.forEach(function(d){s.appendChild(option(d[0],d[1]));});
+  return s;
+}
+function countSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose'));
+  [0,1,2].forEach(function(n){s.appendChild(option(String(n),fmt(n)));});
+  return s;
+}
+
+/* Cards */
+(function(){
+  /* R-A */
+  const a=h('article',{class:'card',id:'card-A'});
+  a.appendChild(h('div',{class:'stephead'},[h('span',{class:'sid',text:'R-A'}),h('span',{class:'stitle',text:'Production asset bucket'})]));
+  a.appendChild(h('div',{class:'rows'},[
+   fact('Where it exists','Production only. Development and test have none.'),
+   fact('What it does','Holds files that production uses.'),
+   fact('Import','Assume the provider can import this type of bucket.'),
+   fact('Code today','A block written for the bucket, not yet imported.')
+  ]));
+  a.appendChild(h('div',{class:'field'},[h('label',{for:'dis-A',text:'Disposition'}),disposSelect('dis-A')]));
+  a.appendChild(h('h3',{text:'What the first plan compares',style:'margin-top:.8rem'}));
+  const tb=h('table');
+  tb.appendChild(h('thead',null,[h('tr',null,[h('th',{scope:'col',text:'Argument'}),h('th',{scope:'col',text:'In code'}),h('th',{scope:'col',text:'Live bucket'})])]));
+  const body=h('tbody',{id:'argRows'});
+  tb.appendChild(body);
+  a.appendChild(tb);
+  const ret=h('select',{id:'ret-A'});
+  ret.appendChild(option('','Choose'));
+  ret.appendChild(option(String(DRAFT_RETENTION),'Leave the draft value: '+fmt(DRAFT_RETENTION)+' days'));
+  ret.appendChild(option(String(LIVE_RETENTION),'Set it to the live value: '+fmt(LIVE_RETENTION)+' days'));
+  a.appendChild(h('div',{class:'trio'},[
+    h('div',{class:'field'},[h('label',{for:'ret-A',text:'Retention in code, before the import'}),ret]),
+    h('div',{class:'field'},[h('label',{for:'imp-A',text:'Predicted: objects to import'}),countSelect('imp-A')]),
+    h('div',{class:'field'},[h('label',{for:'chg-A',text:'Predicted: objects to change'}),countSelect('chg-A')])
+  ]));
+  a.appendChild(h('div',{class:'fb',id:'fb-A',role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(a);
+
+  /* R-B */
+  const b=h('article',{class:'card',id:'card-B'});
+  b.appendChild(h('div',{class:'stephead'},[h('span',{class:'sid',text:'R-B'}),h('span',{class:'stitle',text:'Production connection to the lakehouse'})]));
+  b.appendChild(h('div',{class:'rows'},[
+   fact('Where it exists','Production.'),
+   fact('What it does','Links the deployment to the lakehouse. In use.'),
+   fact('Where it is recorded','Connections are recorded in the deployment record, not in code.'),
+   fact('Owner today','None written down.')
+  ]));
+  b.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'dis-B',text:'Disposition'}),disposSelect('dis-B')]),
+    h('div',{class:'field'},[h('label',{for:'rol-B',text:'Accountable role'}),roleSelect('rol-B')])
+  ]));
+  b.appendChild(h('div',{class:'fb',id:'fb-B',role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(b);
+
+  /* R-C */
+  const c=h('article',{class:'card',id:'card-C'});
+  c.appendChild(h('div',{class:'stephead'},[h('span',{class:'sid',text:'R-C'}),h('span',{class:'stitle',text:'Test service instance from pilot debugging'})]));
+  c.appendChild(h('div',{class:'rows'},[
+   fact('Where it exists','Test.'),
+   fact('What it is','A second service instance that duplicates one the code already manages.'),
+   fact('Used by','Nothing.'),
+   fact('Judgment','Two dispositions are defensible here.')
+  ]));
+  c.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'dis-C',text:'Disposition'}),disposSelect('dis-C')]),
+    h('div',{class:'field'},[h('label',{for:'rol-C',text:'Who approves the change'}),roleSelect('rol-C')])
+  ]));
+  c.appendChild(h('div',{class:'fb',id:'fb-C',role:'status','aria-live':'polite'}));
+  $('#cards').appendChild(c);
+})();
+
+/* The argument table follows the retention the learner sets */
+function renderArgs(){
+  const v=$('#ret-A').value;
+  const code=v===''?DRAFT_RETENTION:Number(v);
+  const body=$('#argRows');
+  body.textContent='';
+  argTable(code).forEach(function(a){
+    body.appendChild(h('tr',null,[h('td',{text:a.k}),h('td',{text:v===''&&a.k.indexOf('Retention')===0?fmt(DRAFT_RETENTION)+' (draft)':a.code}),h('td',{text:a.live})]));
+  });
+}
+$('#ret-A').addEventListener('change',renderArgs);
+renderArgs();
+
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+/* Keys */
+function stateA(dis,ret,imp,chg){
+  if(!dis||!ret||imp===''||chg==='')return {s:'idle',m:COPY.msg.idle};
+  if(dis!=='importKeep'&&dis!=='importRemove')return {s:'bad',m:COPY.msg.aFirst};
+  if(dis==='importRemove')return {s:'near',m:COPY.msg.aRemove};
+  const code=Number(ret);
+  if(code!==LIVE_RETENTION)return {s:'near',m:COPY.msg.aAlign};
+  const want=importPlan(code);
+  if(Number(imp)!==want.imports||Number(chg)!==want.changes)return {s:'near',m:COPY.msg.aPredict};
+  return {s:'ok',m:COPY.msg.aOk};
+}
+function stateB(dis,rol){
+  if(!dis||!rol)return {s:'idle',m:COPY.msg.idle};
+  const dOk=(dis==='outside'), rOk=(rol==='plat');
+  if(dOk&&rOk)return {s:'ok',m:COPY.msg.bOk};
+  if(dOk)return {s:'near',m:COPY.msg.bOwner};
+  if(rOk)return {s:'near',m:COPY.msg.bDispo};
+  return {s:'bad',m:COPY.msg.bFirst};
+}
+function stateC(dis,rol){
+  if(!dis||!rol)return {s:'idle',m:COPY.msg.idle};
+  if(dis==='importKeep')return {s:'bad',m:COPY.msg.cKeep};
+  if(dis==='outside')return {s:'bad',m:COPY.msg.cOutside};
+  if(rol!=='rel')return {s:'near',m:COPY.msg.cRole};
+  return {s:'ok',m:COPY.msg.cOk};
+}
+
+$('#check').addEventListener('click',function(){
+  const rs=[
+   ['A',$('#card-A'),stateA($('#dis-A').value,$('#ret-A').value,$('#imp-A').value,$('#chg-A').value)],
+   ['B',$('#card-B'),stateB($('#dis-B').value,$('#rol-B').value)],
+   ['C',$('#card-C'),stateC($('#dis-C').value,$('#rol-C').value)]
+  ];
+  let all=true,anyIdle=false;
+  rs.forEach(function(x){
+    showFb($('#fb-'+x[0]),x[1],x[2]);
+    if(x[2].s==='idle')anyIdle=true;
+    if(x[2].s!=='ok')all=false;
+  });
+  if(all){
+    document.querySelectorAll('#cards select').forEach(function(s){s.disabled=true;});
+    $('#check').hidden=true;
+    $('#summary').textContent=COPY.summary.all;
+    $('#second').hidden=false;
+  }else{
+    $('#summary').textContent=anyIdle?COPY.summary.idle:COPY.summary.some;
+  }
+});
+
+/* Second pass: the same bucket without import */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#vlab').textContent=COPY.second.label;
+  $('#vtitle').textContent=COPY.second.title;
+  const body=$('#vrows');
+  body.textContent='';
+  COPY.second.rows.forEach(function(r){
+    const mid=typeof r[1]==='function'?r[1]():r[1];
+    body.appendChild(h('tr',null,[h('th',{scope:'row',text:r[0]}),h('td',{text:mid}),h('td',{text:r[2]})]));
+  });
+  $('#vclose').textContent=COPY.second.close;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;
+  $('#restore').hidden=true;
+  $('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>
