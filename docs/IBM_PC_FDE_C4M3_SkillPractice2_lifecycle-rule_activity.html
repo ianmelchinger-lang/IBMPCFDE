@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give each credential a life that ends or a rotation that is checked</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+.runrow{margin:.5rem 0 .2rem}
+.runrow .lbl{display:flex;justify-content:space-between;gap:.5rem;font-size:.9rem;color:var(--muted)}
+.compare{margin:.6rem 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Give each credential a life that ends or a rotation that is checked</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms</h2>
+<dl id="defs"></dl>
+</section>
+
+<section aria-labelledby="h-disp">
+<h2 id="h-disp">First pass: choose a disposition for each credential</h2>
+<p class="hint" id="dispNote"></p>
+<div id="creds"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my dispositions</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="sec3" hidden aria-labelledby="h-tok">
+<h2 id="h-tok">Check two token lifetimes against the longest work</h2>
+<p id="tokNote"></p>
+<div class="card" id="pipecard">
+<h3>Pipeline token</h3>
+<p class="facts" id="pipefacts"></p>
+<div class="ctl"><label for="pipesel">Does the drafted limit cover the longest apply?</label><select id="pipesel"></select></div>
+<div class="fb" id="pipefb" role="status" aria-live="polite"></div>
+</div>
+<div class="card" id="runcard">
+<h3>Runner token</h3>
+<p class="facts" id="runfacts"></p>
+<div class="ctl"><label for="runsel">Does the drafted maximum cover the longest run?</label><select id="runsel"></select></div>
+<div class="pair">
+<div class="field"><label for="maxsel">Your replacement maximum</label><select id="maxsel"></select></div>
+<div class="field"><label for="reason">Your reason, in a sentence</label><input type="text" id="reason" autocomplete="off"></div>
+</div>
+<p class="hint" id="reasonNote"></p>
+<div class="fb" id="runfb" role="status" aria-live="polite"></div>
+<div class="compare" id="compare" hidden></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="check3">Check the lifetimes</button></div>
+<p id="sum3" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<div class="ctl">
+<label for="slider">The longest nightly run, in minutes. Illustrative: the case records 95.</label>
+<input type="range" id="slider" min="60" max="600" step="5" value="95">
+</div>
+<p id="slideOut" role="status" aria-live="polite"></p>
+<button type="button" class="btn secondary" id="reset">Restore the recorded duration</button>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Storing a credential in Vault supplies neither a lifetime nor a rotation. A lifecycle does: how the credential begins, how long a caller can use it, who keeps it current, and how access ends. Choose a disposition for four credentials, name the signal that warns its owner, then check two token lifetimes against the longest work they must cover.`,
+ defs:[
+  ['Dynamic credential','One that Vault creates on request for a caller. It carries a lease.'],
+  ['Lease','Vault\'s record of a dynamic credential\'s life. Vault revokes the credential when the lease ends, unless the caller renews it in time.'],
+  ['TTL and maximum','The TTL is how long a lease or token runs before it must be renewed. The maximum is the point past which renewal is refused.'],
+  ['Rotation','Replacing a static credential\'s value while the account stays the same. Vault does not expire a static value. It stays valid until it is changed at the target system.'],
+  ['Documented exception','A credential kept static on purpose, with a named owner, a stated reason and a review date.']
+ ],
+ dispNote:'Choose a disposition for each credential. Some facts below are assumptions of the exercise; where Vault\'s behaviour has not been shown for the client, say so rather than assume it.',
+ dispOpts:[
+  ['dyn','Dynamic: a leased credential issued to each caller'],
+  ['rot','Rotating static: the value is changed on a rule, and the result is checked'],
+  ['cert','Certificate: a replacement is requested before expiry'],
+  ['exc','Documented exception: kept static, with an owner and a review date'],
+  ['kv','Stored in the key-value engine, nothing further']
+ ],
+ sigOpts:[
+  ['lease','A renewal is refused, or the maximum is near and no replacement has been issued'],
+  ['rot','The last successful rotation is older than the rule allows'],
+  ['cert','Expiry is near and no replacement has been requested'],
+  ['exc','The exception\'s review date arrives and its owner has not renewed it'],
+  ['cal','A calendar reminder fires'],
+  ['err','The target system returns an authentication error']
+ ],
+ creds:[
+  {id:'C1',name:'Lakehouse database password',
+   facts:'The assistant\'s drafting service runs continuously. Assume issuance and revocation have been demonstrated for this database. The role allows a one-hour lease and an eight-hour maximum.',
+   key:['dyn'],near:['rot'],sig:'lease',
+   msg:{
+    ok:'Dynamic. The service renews a one-hour lease. No renewal passes the eight-hour maximum, and a continuous service outlasts any maximum, so it must obtain a fresh credential before that point. No shared password remains to rotate.',
+    rot:'A checked rotation is sound for a static password. But this database can issue a credential to each caller, and a short lease ends the shared password altogether.',
+    kv:'Storing it in the key-value engine supplies neither a lease nor a rotation. The value is the same and is still copied.',
+    exc:'An exception is for a credential that cannot do better. This database can issue a credential to each caller.',
+    cert:'A certificate is replaced by requesting a new one. This is a password, not a certificate.'
+   }},
+  {id:'C2',name:'Mainframe application account password',
+   facts:'One application account on the mainframe, used through the assistant\'s policy connection. It cannot be issued to each caller. A rotation pattern through the directory interface is documented; apply it only after a rotation and login have succeeded on a non-production identity.',
+   key:['rot'],near:['exc'],sig:'rot',
+   msg:{
+    ok:'Rotating static. The account cannot be issued per caller, so its password changes on a rule, and the last successful rotation shows whether the change happened. Apply it only after a non-production rotation and login succeed.',
+    exc:'A documented exception fits a credential that cannot rotate. A rotation pattern is documented for this account, so the exception comes second.',
+    dyn:'This is one application account on the mainframe, not a credential issued per caller. Rotation, not a lease, is the pattern documented for it.',
+    kv:'Storing it in the key-value engine supplies neither a lease nor a rotation. This is the password that changes only when someone remembers the release train.',
+    cert:'There is no certificate here. It is a password, and it is replaced by changing it.'
+   }},
+  {id:'C3',name:'Document-store API key',
+   facts:'Rotated by hand each year. No owner is recorded. Whether the document store can issue and revoke a key for each caller has not been shown.',
+   key:['rot','exc'],near:['dyn'],sig:null,
+   msg:{
+    rot:'Rotating static, with an owner. Accepted. Per-caller issuance at the document store has not been shown, so a checked rotation is the safer reading. It needs a named owner, and none is recorded.',
+    exc:'Documented exception, with an owner and a review date. Accepted, because per-caller issuance has not been shown. An exception with no owner is only a static key.',
+    dyn:'Dynamic issuance would end the shared key, but nobody has shown that the document store can issue and revoke a test key. Until it has, choose a rotation or an exception.',
+    kv:'Storing it in the key-value engine supplies neither a lease nor a rotation.',
+    cert:'There is no certificate here. It is an API key.'
+   }},
+  {id:'C4',name:'Client certificate to the API layer',
+   facts:'The certificate engine can issue a certificate for this role with a 72-hour life. Assume the API layer has been shown to accept it.',
+   key:['cert'],near:['dyn'],sig:'cert',
+   msg:{
+    ok:'Certificate. The assistant requests a new one before the 72 hours end. Nothing is renewed; the old certificate simply expires.',
+    dyn:'Vault does issue it, but a certificate is replaced by requesting a new one before it expires. It is not renewed as a lease is.',
+    rot:'There is no password to rotate. A certificate is replaced, not changed in place.',
+    exc:'An exception is for a credential that cannot do better. Vault can issue this certificate.',
+    kv:'Storing it in the key-value engine supplies neither an expiry nor a replacement rule.'
+   }}
+ ],
+ dispBad:'First move: ask what ends this credential, or what proves it was changed. Then ask whether the target can issue one to each caller.',
+ sigBad:'First move: ask what ends or renews this credential, then ask which observation shows that step has not happened while the credential still works.',
+ sigOk:{
+  lease:'A refused renewal, or a maximum drawing near with no replacement, is visible while the service is still running.',
+  rot:'The last successful rotation time is the proof. A failed scheduled rotation waits for the next window, and nothing retries it that is not documented, so the information security engineer for secrets and keys needs an alert on it.',
+  cert:'An expiry drawing near with no replacement requested is visible while the old certificate still works.',
+  exc:'The review date is the check. If the owner has not renewed the exception, it has lapsed into an unmanaged key.'
+ },
+ sigNear:'That is a real signal, but for a different disposition. Match the signal to what ends or renews this credential.',
+ sigCal:'A reminder tells a person to act. It does not show whether the action worked.',
+ sigErr:'An authentication error arrives after the failure. By then the service has already stopped.',
+ sum1:{idle:'Choose a disposition for every credential, then check again.',some:'Some dispositions need another look. Read the notes on the marked credentials and check again.',all:'The dispositions hold. Now choose, for each, the signal that tells its owner to act while the credential still works.'},
+ sum2:{idle:'Choose a signal for every credential, then check again.',some:'Some signals need another look. Read the notes on the marked credentials and check again.',all:'The signals hold. Every credential has an end or a checked rotation, and a signal that shows trouble before an outage.'},
+ tokNote:'Compare each drafted limit with the longest measured run, not the typical one. The durations are measurements from the case. Check them against run logs before relying on a margin.',
+ pipe:{long:25,limit:30},
+ run:{long:95,typical:40,ttl:20,max:60},
+ verdictOpts:[['holds','Holds'],['short','Too short']],
+ maxOpts:[60,90,95,120,480,1440,10080],
+ pipeMsg:{
+  ok:function(m,limit,margin){return `Holds. The longest apply takes ${fmtMin(m)} inside a limit of ${fmtMin(limit)}, a margin of ${fmtMin(margin)}. Marking it too short would be over-flagging.`;},
+  bad:'Compare the limit with the longest apply, not with a worst case you imagine. The longest measured apply is shorter than the limit.'
+ },
+ runMsg:{
+  ok:function(r){return `Too short. The token renews every ${fmtMin(r.ttl)}, but renewal stops at the maximum of ${fmtMin(r.max)}. The longest run lasts ${fmtMin(r.long)}, so it is cut ${fmtMin(r.long-r.max)} before it ends. At the typical ${fmtMin(r.typical)} the draft passes, which is why testing would not catch it.`;},
+  bad:'Compare the maximum with the longest run, not the typical one. The token renews every 20 minutes, but renewal stops at the maximum.'
+ },
+ idleTok:'Choose a verdict for each token, a replacement maximum and a reason, then check again.',
+ sum3:{some:'Some answers need another look. Read the notes and check again.',all:'The lifetimes hold. Each limit is tied to a measured duration, and neither is open-ended.'},
+ second:{
+  intro:'Keep your chosen maximum and move one assumption: how long the nightly run takes at its longest. The case records one figure, and the slider moves it so you can see the effect.',
+  covers:function(max,long){return `With a longest run of ${fmtMin(long)}, your maximum of ${fmtMin(max)} covers it with ${fmtMin(max-long)} to spare.`;},
+  cut:function(max,long){return `With a longest run of ${fmtMin(long)}, your maximum of ${fmtMin(max)} cuts it ${fmtMin(long-max)} before it ends.`;},
+  close:'A lifetime is only as good as the duration it was sized from. Size it from measured runs, and measure again when the work changes.'
+ }
+};
+
+function selectWith(id,opts,ph){
+  const s=h('select',{id:id});
+  s.appendChild(option('',ph));
+  opts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+let phase='disp';   /* disp, sig, done */
+let chosenMax=null;
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+$('#dispNote').textContent=COPY.dispNote;
+$('#tokNote').textContent=COPY.tokNote;
+$('#secondIntro').textContent=COPY.second.intro;
+
+COPY.creds.forEach(function(c){
+  const card=h('article',{class:'card',id:'card-'+c.id});
+  card.appendChild(h('div',{class:'cardhead'},[h('span',{class:'cardtitle',text:c.name})]));
+  card.appendChild(h('p',{class:'facts',text:c.facts}));
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'disp-'+c.id,text:'Disposition'}),selectWith('disp-'+c.id,COPY.dispOpts,'Choose a disposition')]));
+  const sg=h('div',{class:'ctl',id:'sigrow-'+c.id},[h('label',{for:'sig-'+c.id,text:'Which signal tells its owner to act before it fails?'}),selectWith('sig-'+c.id,COPY.sigOpts,'Choose a signal')]);
+  sg.hidden=true;
+  card.appendChild(sg);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'}));
+  $('#creds').appendChild(card);
+});
+$('#pipefacts').textContent=`The pipeline apply runs for at most ${fmtMin(COPY.pipe.long)}. The drafted token limit is ${fmtMin(COPY.pipe.limit)}.`;
+$('#runfacts').textContent=`The nightly connection refresh runs for ${fmtMin(COPY.run.long)} at its longest and ${fmtMin(COPY.run.typical)} typically. The token has a TTL of ${fmtMin(COPY.run.ttl)} and is renewed. The drafted maximum is ${fmtMin(COPY.run.max)}.`;
+['pipesel','runsel'].forEach(function(id){
+  const s=$('#'+id);s.appendChild(option('','Choose'));
+  COPY.verdictOpts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+});
+$('#maxsel').appendChild(option('','Choose a maximum'));
+COPY.maxOpts.forEach(function(m){$('#maxsel').appendChild(option(String(m),fmtMin(m)+(m===COPY.run.max?' (as drafted)':'')));});
+$('#reasonNote').textContent='The reason is not checked for wording. The check only needs the maximum to cover the longest run without becoming standing access.';
+
+/* Keys */
+function dispState(sel,c){
+  if(!sel)return {s:'idle',m:'Choose a disposition for this credential.'};
+  if(c.key.indexOf(sel)>-1)return {s:'ok',m:c.msg[sel]||c.msg.ok};
+  if(c.near.indexOf(sel)>-1)return {s:'near',m:c.msg[sel]};
+  return {s:'bad',m:(c.msg[sel]||'')+' '+COPY.dispBad};
+}
+function sigKey(c){
+  if(c.sig)return c.sig;
+  return $('#disp-'+c.id).value==='exc'?'exc':'rot';
+}
+function sigState(sel,c){
+  if(!sel)return {s:'idle',m:'Choose a signal for this credential.'};
+  const key=sigKey(c);
+  if(sel===key)return {s:'ok',m:COPY.sigOk[key]};
+  if(sel==='cal')return {s:'bad',m:COPY.sigCal+' '+COPY.sigBad};
+  if(sel==='err')return {s:'bad',m:COPY.sigErr+' '+COPY.sigBad};
+  return {s:'near',m:COPY.sigNear};
+}
+
+function check(){
+  if(phase==='disp'){
+    let all=true,idle=false;
+    COPY.creds.forEach(function(c){
+      const r=dispState($('#disp-'+c.id).value,c);
+      showFb($('#fb-'+c.id),$('#card-'+c.id),r);
+      if(r.s==='idle')idle=true;
+      if(r.s!=='ok')all=false;
+    });
+    if(all){
+      phase='sig';
+      COPY.creds.forEach(function(c){$('#disp-'+c.id).disabled=true;$('#sigrow-'+c.id).hidden=false;});
+      $('#check').textContent='Check my signals';
+      $('#summary').textContent=COPY.sum1.all;
+    }else{$('#summary').textContent=idle?COPY.sum1.idle:COPY.sum1.some;}
+  }else if(phase==='sig'){
+    let all=true,idle=false;
+    COPY.creds.forEach(function(c){
+      const r=sigState($('#sig-'+c.id).value,c);
+      showFb($('#fb-'+c.id),$('#card-'+c.id),r);
+      if(r.s==='idle')idle=true;
+      if(r.s!=='ok')all=false;
+    });
+    if(all){
+      phase='done';
+      COPY.creds.forEach(function(c){$('#sig-'+c.id).disabled=true;});
+      $('#check').hidden=true;
+      $('#summary').textContent=COPY.sum2.all;
+      $('#sec3').hidden=false;
+    }else{$('#summary').textContent=idle?COPY.sum2.idle:COPY.sum2.some;}
+  }
+}
+$('#check').addEventListener('click',check);
+
+function bars(maxMin,longMin){
+  const box=$('#compare');box.textContent='';
+  const scale=Math.max(maxMin,longMin);
+  [['Longest run',longMin,'gray'],['Your maximum',maxMin,'']].forEach(function(b){
+    const pct=Math.max(1,Math.round(b[1]/scale*100));
+    const m=h('div',{class:'meter '+b[2]});
+    const bar=h('span');bar.style.width=pct+'%';m.appendChild(bar);
+    box.appendChild(h('div',{class:'runrow'},[h('div',{class:'lbl'},[h('span',{text:b[0]}),h('span',{text:fmtMin(b[1])})]),m]));
+  });
+  box.hidden=false;
+}
+
+$('#check3').addEventListener('click',function(){
+  const P=COPY.pipe,R=COPY.run;
+  const pv=$('#pipesel').value,rv=$('#runsel').value,mv=$('#maxsel').value,why=$('#reason').value.trim();
+  let all=true,idle=false;
+  /* pipeline token: holds, with a margin */
+  if(!pv){showFb($('#pipefb'),$('#pipecard'),{s:'idle',m:'Choose a verdict.'});idle=true;all=false;}
+  else if(pv==='holds'){showFb($('#pipefb'),$('#pipecard'),{s:'ok',m:COPY.pipeMsg.ok(P.long,P.limit,P.limit-P.long)});}
+  else{showFb($('#pipefb'),$('#pipecard'),{s:'bad',m:COPY.pipeMsg.bad});all=false;}
+  /* runner token */
+  if(!rv){showFb($('#runfb'),$('#runcard'),{s:'idle',m:'Choose a verdict.'});idle=true;all=false;}
+  else if(rv!=='short'){showFb($('#runfb'),$('#runcard'),{s:'bad',m:COPY.runMsg.bad});all=false;}
+  else if(!mv||why.length<8){
+    showFb($('#runfb'),$('#runcard'),{s:'idle',m:COPY.runMsg.ok(R)+' Now choose a replacement maximum and write your reason in a sentence.'});
+    idle=true;all=false;
+  }else{
+    const v=Number(mv);const spare=v-R.long;
+    let r;
+    if(v<R.long){
+      r={s:'bad',m:`${COPY.runMsg.ok(R)} A maximum of ${fmtMin(v)} still cuts the longest run ${fmtMin(R.long-v)} before it ends.`};
+    }else if(v>480){
+      r={s:'near',m:`A maximum of ${fmtMin(v)} covers the run, but the token can be kept alive ${fmtMin(spare)} past the longest run. A maximum far beyond the work is standing access, which is the opposite failure. Accepted values run from ${fmtMin(R.long)} up to ${fmtMin(480)}.`};
+    }else{
+      r={s:'ok',m:`${COPY.runMsg.ok(R)} Your maximum of ${fmtMin(v)} covers the longest run with ${fmtMin(spare)} to spare, and the token can be kept alive at most ${fmtMin(spare)} past it. Any value from ${fmtMin(R.long)} to ${fmtMin(480)} is accepted with a reason; the reason is yours to defend.`};
+    }
+    showFb($('#runfb'),$('#runcard'),r);
+    bars(v,R.long);
+    if(r.s!=='ok')all=false;
+  }
+  if(all){
+    chosenMax=Number(mv);
+    ['pipesel','runsel','maxsel','reason'].forEach(function(id){$('#'+id).disabled=true;});
+    $('#check3').hidden=true;
+    $('#sum3').textContent=COPY.sum3.all;
+    $('#second').hidden=false;
+    renderSlider();
+  }else{$('#sum3').textContent=idle?COPY.idleTok:COPY.sum3.some;}
+});
+
+function renderSlider(){
+  const long=Number($('#slider').value);
+  const out=$('#slideOut');out.textContent='';
+  out.appendChild(document.createTextNode((chosenMax>=long?COPY.second.covers(chosenMax,long):COPY.second.cut(chosenMax,long))+' '+COPY.second.close));
+}
+$('#slider').addEventListener('input',renderSlider);
+$('#reset').addEventListener('click',function(){$('#slider').value=COPY.run.long;renderSlider();});
+})();
+</script>
+</body>
+</html>

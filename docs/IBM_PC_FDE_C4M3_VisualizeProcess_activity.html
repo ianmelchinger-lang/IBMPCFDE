@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assemble the path from problem to signal</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--muted);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--ink);background:var(--accent-soft);border-top:3px solid var(--accent);border-bottom:1px dashed var(--accent);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+@media (max-width:480px){.pcard{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Process assembly</p>
+<h1>Assemble the path from problem to signal</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-problem">
+<h2 id="h-problem">The problem</h2>
+<fieldset id="problem"><legend id="problemLegend"></legend></fieldset>
+<div class="fb" id="fb-problem" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-path">
+<h2 id="h-path">The path</h2>
+<p id="pathNote"></p>
+<ol class="path" id="path"></ol>
+<div class="fb" id="fb-path" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-signal">
+<h2 id="h-signal">The signal</h2>
+<fieldset id="signal"><legend id="signalLegend"></legend></fieldset>
+<div class="fb" id="fb-signal" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my assembly</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A policy set is the reviewable record of how each caller proves who it is, what each token can reach, how each credential ends, what an audit failure does, and how emergency access starts and ends. Assemble the path that produces one: choose the sentence that states the problem in operational terms, put the moves in the order they must run, and choose the signal that shows the work succeeded.`,
+ terms:[
+  ['Handoff','The point where the policy set is complete and passes on to the work that builds on it.'],
+  ['Bootstrap credential','The first credential an unattended caller presents to get a Vault token, delivered before Vault can protect it.'],
+  ['Combined access','Everything a token can do once the capabilities of all its attached policies are added together.']
+ ],
+ problemLegend:'Which sentence states the problem in operational terms?',
+ problem:[
+  {id:'pa',text:'The platform owner has proposed moving the six values into Vault\'s key-value store, so the work is a migration.',
+   whyNot:'That is a proposed repair, and it names no obstacle.'},
+  {id:'pb',ok:true,text:`Moving the six values into Vault changes where they live and nothing else: they stay indefinite and copied, two are tokens for reaching Vault, a broad grant exposes every environment, and one audit destination can stop every request.`,
+   okMsg:'The problem is a missing design, stated as four gaps that storage leaves open. That is what the moves below supply.'},
+  {id:'pc',text:'Six credentials are rotated by hand, so rotation should be automated.',
+   whyNot:'That is a partial repair for one cause. It says nothing of who can reach what, what audit does when it fails, or how emergency access works.'},
+  {id:'pd',text:'The internal audit lead wants every retrieval recorded, so audit should be switched on.',
+   whyNot:'That is one stakeholder\'s requirement. Met alone, it adds a new way to stop the service.'}
+ ],
+ problemFirst:'First move: look for the sentence that says what storage leaves unchanged, rather than a proposal, a single cause or one stakeholder\'s requirement.',
+ pathNote:'Eleven cards, one list. The eight above the line are the design work, in an order that respects what depends on what. The three below the line follow the handoff. Use the buttons to move a card up or down. Where the dependencies leave two orders open, either one is accepted.',
+ handoff:'Handoff of the policy set',
+ signalLegend:'Which signal shows the design work succeeded?',
+ signal:[
+  {id:'sa',text:'All six values are in Vault and the assistant reads them.',
+   whyNot:'That is an output of a migration. It shows the values moved, not that any of them is managed.'},
+  {id:'sb',ok:true,text:'Each move has closed before the one that depends on it, and a reviewer can name from the policy set alone each caller\'s method and combined access, every credential\'s lifecycle, what an audit failure does, and how emergency access starts and ends.',
+   okMsg:'The signal can be checked on the day the design work ends: a reviewer reads the policy set and answers those questions without asking its author.'},
+  {id:'sc',text:'The assistant runs a night without an authentication error.',
+   whyNot:'One quiet night says little about expiry or rotation, and it cannot be checked on the day the design work ends.'},
+  {id:'sd',text:'The pipeline applies the new policies without error.',
+   whyNot:'That belongs to the delivery that follows. It shows the pipeline works, not that the design holds.'}
+ ],
+ signalFirst:'First move: ask what you could check on the day this work ends. A signal shows that the work did its job, not that the work after it did.',
+ chip:CHIP,
+ moves:[
+  {id:'m1',title:'Reconcile the inventory',desc:'List each credential with its owner, caller and operation, and separate credentials to Vault from credentials from Vault.',
+   why:'Holds. No credential can be given a justified policy before it is classified.'},
+  {id:'m2',title:'Match authentication to callers',desc:'Choose each caller\'s method and evidence, and list every bootstrap credential with its delivery and owner.',
+   why:'Holds. Every later grant attaches to a caller that has proved who it is.'},
+  {id:'m3',title:'Set each credential\'s lifecycle',desc:'Choose dynamic, rotating static, certificate or exception, with a lifetime or rule checked against measured durations.',
+   why:'Holds. Each credential\'s life is fixed by what it serves, before any mount or path is chosen for it.'},
+  {id:'m4',title:'Lay out mounts and paths',desc:'Place each credential on an engine mount, with the environment in the path.',
+   why:'Holds. Policies name paths, so the paths have to exist first.'},
+  {id:'m5',title:'Write policies and check the combined access',desc:'Grant capabilities per policy, trace each to an operation, and review each token\'s combined access.',
+   why:'Holds. Policies attach to the roles that authentication creates and name the paths that the layout fixes.'},
+  {id:'m6',title:'Design audit',desc:'Choose device types, redundancy and capacity, and turn audit on before configuration begins.',
+   why:'Holds. Audit records each caller\'s requests, so the callers come first, and it is in place before emergency access is defined.'},
+  {id:'m7',title:'Define break-glass access',desc:'Set the trigger, the quorum, the use window, revocation and rotation, and check the path with the identity provider down.',
+   why:'Holds. Emergency use has to be recorded, reviewed with the other policies, and sit beside the normal identity path.'},
+  {id:'m8',title:'Package the policy set',desc:'Assemble mounts, methods, policies, lifecycles, the rotation plan, the emergency path and the open questions.',
+   why:'Holds. Packaging holds only what the earlier moves have closed.'}
+ ],
+ distractors:[
+  {id:'d1',title:'Wire Vault into the pipeline',desc:'Connect the pipeline\'s apply step to Vault and test a run.'},
+  {id:'d2',title:'Keep secrets out of plan and state',desc:'Stop credential values from persisting in infrastructure plan and state files.'},
+  {id:'d3',title:'Set alert thresholds',desc:'Choose the levels at which audit capacity and rotation failures raise alerts.'}
+ ],
+ distractorOk:'Holds. This work follows the handoff because it builds on a policy set that exists.',
+ premature:'Out of place. This work builds on the finished policy set. Placed inside the path, it starts before the design it depends on exists.',
+ belongsAbove:'Out of place. This move belongs inside the design work, above the handoff.',
+ deps:[
+  {before:'m1',after:'m2',why:'Methods are matched to callers, and a caller cannot be matched before each credential is classified.'},
+  {before:'m1',after:'m3',why:'A lifecycle fits a credential, and a credential has to be classified before it is given one.'},
+  {before:'m3',after:'m4',why:'A credential\'s disposition decides which engine and mount serve it.'},
+  {before:'m2',after:'m5',why:'Policies attach to the roles that authentication creates.'},
+  {before:'m4',after:'m5',why:'Policies name paths, so the paths have to be laid out first.'},
+  {before:'m2',after:'m6',why:'Audit records each caller\'s requests, so the callers come first.'},
+  {before:'m2',after:'m7',why:'The emergency path stands beside the normal identity path, so that path comes first.'},
+  {before:'m5',after:'m7',why:'The break-glass policy is written and reviewed with the other policies, so they come first.'},
+  {before:'m6',after:'m7',why:'Emergency use has to be recorded, so audit is designed first.'},
+  {before:'m7',after:'m8',why:'Packaging holds only what the earlier moves have closed, so it comes last.'}
+ ],
+ pathSet:'Some cards sit on the wrong side of the handoff. Read the notes on the marked cards.',
+ pathOrder:'The right eight sit above the line and the downstream work sits below it. The order inside the path is out of place on the marked cards.',
+ pathOk:'The path holds, in an order the moves can depend on one another.',
+ summary:{
+  idle:'Choose a problem and a signal, then check again.',
+  some:'Part of the assembly needs another look. Read the notes on each part and check again.',
+  all:'The problem, the path and the signal all hold. Each move closes before the one that depends on it opens.'
+ },
+ initial:['m5','d2','m8','m3','m1','m7','d1','m6','m2','m4','d3'],
+ aboveCount:8
+};
+
+const MOVES={};COPY.moves.forEach(function(m){MOVES[m.id]=m;});
+COPY.distractors.forEach(function(m){MOVES[m.id]=m;});
+function isDistractor(id){return id.charAt(0)==='d';}
+
+let order=COPY.initial.slice();
+let flags={};   /* path feedback keyed by card id, cleared whenever the order changes */
+
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#problemLegend').textContent=COPY.problemLegend;
+$('#signalLegend').textContent=COPY.signalLegend;
+$('#pathNote').textContent=COPY.pathNote;
+
+function radios(host,name,items){
+  items.forEach(function(o){
+    const inp=h('input',{type:'radio',name:name,value:o.id});
+    inp.addEventListener('change',function(){$('#fb-'+name).className='fb';$('#fb-'+name).textContent='';});
+    host.appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+  });
+}
+radios($('#problem'),'problem',COPY.problem);
+radios($('#signal'),'signal',COPY.signal);
+
+/* The path */
+function renderPath(focusSpec){
+  const ol=$('#path');
+  ol.textContent='';
+  order.forEach(function(id,i){
+    if(i===COPY.aboveCount){
+      ol.appendChild(h('li',{class:'divider','aria-hidden':'true',text:COPY.handoff}));
+    }
+    const m=MOVES[id];
+    const f=flags[id];
+    const card=h('li',{class:'pcard'+(f?' '+f.s:''),'data-id':id});
+    const zone=(i<COPY.aboveCount)?('Position '+fmt(i+1)+' in the path'):'After the handoff';
+    card.appendChild(h('div',null,[
+      h('span',{class:'zone',text:zone}),h('br'),
+      h('span',{class:'ptitle',text:m.title}),h('br'),
+      h('span',{class:'pdesc',text:m.desc})
+    ]));
+    const up=h('button',{type:'button',class:'btn small','data-mv':id+':up','aria-label':'Move up: '+m.title,text:'Move up'});
+    const dn=h('button',{type:'button',class:'btn small','data-mv':id+':down','aria-label':'Move down: '+m.title,text:'Move down'});
+    if(i===0)up.disabled=true;
+    if(i===order.length-1)dn.disabled=true;
+    up.addEventListener('click',function(){move(id,-1);});
+    dn.addEventListener('click',function(){move(id,1);});
+    card.appendChild(h('div',{class:'mv'},[up,dn]));
+    if(f){
+      const fb=h('div',{class:'fb '+f.s,role:'status'});
+      fb.appendChild(h('span',{class:'chip',text:COPY.chip[f.s]}));
+      fb.appendChild(document.createTextNode(f.m));
+      card.appendChild(fb);
+    }
+    ol.appendChild(card);
+  });
+  if(focusSpec){
+    let t=document.querySelector('[data-mv="'+focusSpec+'"]');
+    if(t&&t.disabled){
+      const other=focusSpec.replace(/:(up|down)$/,function(_,d){return d==='up'?':down':':up';});
+      t=document.querySelector('[data-mv="'+other+'"]');
+    }
+    if(t)t.focus();
+  }
+}
+function move(id,dir){
+  const i=order.indexOf(id), j=i+dir;
+  if(j<0||j>=order.length)return;
+  order[i]=order[j];order[j]=id;
+  flags={};
+  $('#fb-path').className='fb';$('#fb-path').textContent='';
+  renderPath(id+':'+(dir<0?'up':'down'));
+  const pos=order.indexOf(id);
+  $('#live').textContent=pos<COPY.aboveCount?(MOVES[id].title+' is now at position '+fmt(pos+1)+' in the path.'):(MOVES[id].title+' is now after the handoff.');
+}
+
+/* Keys */
+function setFb(box,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:COPY.chip[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function checkChoice(name,items,first){
+  const sel=document.querySelector('input[name='+name+']:checked');
+  if(!sel)return {s:'idle',m:'Choose one.'};
+  const o=items.filter(function(x){return x.id===sel.value;})[0];
+  if(o.ok)return {s:'ok',m:o.okMsg};
+  return {s:'bad',m:o.whyNot+' '+first};
+}
+function checkPath(){
+  const above=order.slice(0,COPY.aboveCount);
+  const below=order.slice(COPY.aboveCount);
+  const f={};
+  let setErr=false,orderErr=false;
+  above.forEach(function(id){if(isDistractor(id)){f[id]={s:'bad',m:COPY.premature};setErr=true;}});
+  below.forEach(function(id){if(!isDistractor(id)){f[id]={s:'bad',m:COPY.belongsAbove};setErr=true;}});
+  const pos={};above.forEach(function(id,i){pos[id]=i;});
+  COPY.deps.forEach(function(d){
+    if(pos[d.before]!==undefined&&pos[d.after]!==undefined&&pos[d.before]>pos[d.after]){
+      if(!f[d.after])f[d.after]={s:'near',m:'Out of place. '+d.why};
+      orderErr=true;
+    }
+  });
+  let res;
+  if(setErr)res={s:'bad',m:COPY.pathSet};
+  else if(orderErr)res={s:'near',m:COPY.pathOrder};
+  else{
+    res={s:'ok',m:COPY.pathOk};
+    above.forEach(function(id){f[id]={s:'ok',m:MOVES[id].why};});
+    below.forEach(function(id){f[id]={s:'ok',m:COPY.distractorOk};});
+  }
+  flags=f;
+  renderPath(null);
+  setFb($('#fb-path'),res);
+  return res.s;
+}
+
+$('#check').addEventListener('click',function(){
+  const p=checkChoice('problem',COPY.problem,COPY.problemFirst);
+  setFb($('#fb-problem'),p);
+  const pathState=checkPath();
+  const s=checkChoice('signal',COPY.signal,COPY.signalFirst);
+  setFb($('#fb-signal'),s);
+  const allOk=(p.s==='ok'&&pathState==='ok'&&s.s==='ok');
+  const anyIdle=(p.s==='idle'||s.s==='idle');
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+renderPath(null);
+})();
+</script>
+</body>
+</html>

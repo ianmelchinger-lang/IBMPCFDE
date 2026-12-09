@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work out what a token can do, then trim it to the work</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+.pol{margin:1rem 0 .2rem;font-size:.95rem;font-weight:600}
+.ops li{margin:.3rem 0}
+.tick{font-weight:600}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Work out what a token can do, then trim it to the work</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms and the work</h2>
+<dl id="defs"></dl>
+<div class="panel">
+<h3 id="ops-h"></h3>
+<ul class="ops" id="ops"></ul>
+</div>
+<div class="panel">
+<h3>The draft policy set</h3>
+<div id="draft"></div>
+</div>
+</section>
+
+<section aria-labelledby="h-pred">
+<h2 id="h-pred">First: predict the runner token&rsquo;s reach</h2>
+<p id="predNote"></p>
+<fieldset id="pred"><legend>The draft runner token can&hellip;</legend></fieldset>
+<div class="fb" id="predfb" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="checkPred">Check my prediction</button></div>
+</section>
+
+<section id="sec2" hidden aria-labelledby="h-rev">
+<h2 id="h-rev">Second: review each line against the work</h2>
+<p id="revNote"></p>
+<div id="lines"></div>
+<fieldset id="attach"><legend>Policies attached to the runner role</legend></fieldset>
+<div class="fb" id="attachfb" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="checkRev">Check my review</button></div>
+<p id="sum2" class="summary" role="status" aria-live="polite"></p>
+<div class="panel" id="union" hidden aria-live="polite"></div>
+</section>
+
+<section id="sec3" hidden aria-labelledby="h-rank">
+<h2 id="h-rank">Third: which defect do you fix first?</h2>
+<fieldset id="rank"><legend>Choose the defect with the gravest consequence</legend></fieldset>
+<div class="fb" id="rankfb" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="checkRank">Check my ranking</button></div>
+<p id="sum3" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the corrected path</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden>
+<span class="lab">Illustrative: the case records only the production paths</span>
+<div id="vtables"></div>
+<p id="vclose"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A token's access is the union of everything its attached policies grant, so a review of one policy at a time can miss what the token can do. Predict the draft runner token's reach, then correct the draft until every capability traces to work the deployment performs.`,
+ defs:[
+  ['Policy','A set of rules that names API paths and what a caller may do at each.'],
+  ['Capability','One permitted action on a path, such as read, list or update. Reading a secret and listing secret names are different capabilities.'],
+  ['Mount','The path at which a secrets engine is enabled. It is the first segment of every path that engine serves.'],
+  ['Union','A token with several policies holds everything any of them grants. Vault denies whatever none of them grants.'],
+  ['Key-value path','In the key-value store version two, a read goes to a path with a data segment and a list goes to a path with a metadata segment. Verify exact paths on the installed build.']
+ ],
+ opsHead:'The work the deployment performs',
+ ops:[
+  'The nightly refresh reads three production secrets, for the document store, the rules index and the policy API, and writes their values into the platform\'s connections.',
+  'At runtime the assistant obtains one lakehouse database credential and one client certificate.',
+  'The pipeline apply updates the runner\'s role and the policies named claims-assist.'
+ ],
+ draft:[
+  ['claims-assist-read',['read, list on kv-claims/*','read on kv-claims/prod/docstore','read on db-claims/creds/claims-ro','update on pki-claims/issue/claims-assist']],
+  ['claims-assist-deploy',['update on sys/policies/acl/claims-assist-*','update on auth/approle/role/claims-assist-runner','update, with sudo, on sys/mounts/*']]
+ ],
+ draftNote:'The AppRole role claims-assist-runner attaches both policies. The deploy policy is meant for the pipeline job\'s token.',
+ predNote:'Tick every capability you think the draft runner token holds, counting both attached policies. Nothing is timed.',
+ pred:[
+  {id:'a',t:'Read the three production secrets the nightly refresh uses',v:true},
+  {id:'b',t:'Read secrets of the same kind in the dev and test environments',v:true},
+  {id:'c',t:'List the names of secrets in every environment',v:true},
+  {id:'d',t:'Obtain a lakehouse database credential',v:true},
+  {id:'e',t:'Change the policies named claims-assist',v:true},
+  {id:'f',t:'Change its own AppRole role',v:true},
+  {id:'g',t:'Mount, move or disable secrets engines',v:true},
+  {id:'h',t:'Change the policies of other applications',v:false},
+  {id:'i',t:'Decrypt documents with the transit key claims-doc',v:false}
+ ],
+ predOk:'Right. Seven of the nine hold. The read policy gives the first four. The deploy policy rides on the same token, so the token also holds its rights to rewrite policies, change its own role and mount engines. Two do not hold: neither policy touches other applications\' policies or the transit key.',
+ predNear:'Close. You found what the read policy grants. The deploy policy is attached to the same token, so its capabilities are the token\'s too.',
+ predBad:'First move: list the policies on the token, write out each line, then add them together. A token holds everything any of its policies grants and nothing that none of them grants.',
+ revNote:'Choose what you would do with each line. Then choose which policies the runner role should attach. The check shows the runner token\'s combined access from your choices.',
+ lineOpts:[['keep','Keep it as written'],['rewrite','Rewrite the path so it names what the work reads'],['narrow','Narrow it to the exact paths the work needs'],['remove','Remove it']],
+ lines:[
+  {id:'L1',pol:'claims-assist-read',cap:'read, list',path:'kv-claims/*',grants:{keep:['R1','R2','R3','X1','X2'],rewrite:['R1','R2','R3','X1','X2'],narrow:['R1','R2','R3'],remove:[]},
+   key:'narrow',st:{keep:'bad',rewrite:'near',narrow:'ok',remove:'bad'},
+   msg:{
+    narrow:'Narrow. The nightly refresh reads three production paths, so the line should name exactly those. A wildcard on the mount reaches every environment and lists every secret name.',
+    rewrite:'The form of the path is not this line\'s problem; its breadth is. Ask which paths the nightly refresh actually reads.',
+    keep:'No operation needs to read or list every path under the mount. Trace the line: the work it serves reads three production paths.',
+    remove:'The nightly refresh reads three production paths, and this line is what covers them today. Removing it without replacing them breaks that operation.'
+   }},
+  {id:'L2',pol:'claims-assist-read',cap:'read',path:'kv-claims/prod/docstore',grants:{keep:[],rewrite:['R1'],narrow:['R1'],remove:[]},
+   key:'rewrite',st:{keep:'bad',rewrite:'ok',narrow:'near',remove:'near'},
+   msg:{
+    rewrite:'Rewrite. In the key-value store version two, a read goes to the data segment of the path. As written, the line matches nothing the refresh requests. With the data segment it names the document-store secret exactly. Verify the exact data and metadata paths on the installed build.',
+    narrow:'The path is already narrow. Its form is what is wrong: reads go to a data segment that this line omits.',
+    remove:'Harmless once the first line names the three paths, but it leaves the real defect unexplained: this line was written against the secret\'s name, not its API path.',
+    keep:'Trace it. A read of the document-store secret goes to a path with a data segment, which this line omits, so the grant matches nothing the refresh requests.'
+   }},
+  {id:'L3',pol:'claims-assist-read',cap:'read',path:'db-claims/creds/claims-ro',grants:{keep:['R4'],rewrite:['R4'],narrow:['R4'],remove:[]},
+   key:'keep',st:{keep:'ok',rewrite:'near',narrow:'near',remove:'bad'},
+   msg:{
+    keep:'Keep. The assistant obtains its lakehouse credential here at runtime, and the line names exactly that path.',
+    rewrite:'This line already names the exact path of the operation. Nothing about it needs correcting.',
+    narrow:'This line already names the exact path of the operation. Nothing about it needs correcting.',
+    remove:'Removing it breaks the runtime credential the assistant needs.'
+   }},
+  {id:'L4',pol:'claims-assist-read',cap:'update',path:'pki-claims/issue/claims-assist',grants:{keep:['R5'],rewrite:['R5'],narrow:['R5'],remove:[]},
+   key:'keep',st:{keep:'ok',rewrite:'near',narrow:'near',remove:'bad'},
+   msg:{
+    keep:'Keep. The assistant requests its client certificate here at runtime, and the line grants only issuance on that role.',
+    rewrite:'This line already names the exact path of the operation. Nothing about it needs correcting.',
+    narrow:'This line already names the exact path of the operation. Nothing about it needs correcting.',
+    remove:'Removing it breaks the client certificate the assistant needs.'
+   }},
+  {id:'L5',pol:'claims-assist-deploy',cap:'update',path:'sys/policies/acl/claims-assist-*',grants:{keep:['X3'],rewrite:['X3'],narrow:['X3'],remove:[]},
+   key:'keep',st:{keep:'ok',rewrite:'near',narrow:'near',remove:'bad'},
+   msg:{
+    keep:'Keep, for the pipeline. The pipeline apply updates the claims-assist policies, and the line names only policies with that prefix.',
+    rewrite:'The names this line covers are exactly the policies the pipeline apply updates.',
+    narrow:'The names this line covers are exactly the policies the pipeline apply updates.',
+    remove:'Removing it stops the pipeline from updating the policies it exists to apply.'
+   }},
+  {id:'L6',pol:'claims-assist-deploy',cap:'update',path:'auth/approle/role/claims-assist-runner',grants:{keep:['X4'],rewrite:['X4'],narrow:['X4'],remove:[]},
+   key:'keep',st:{keep:'ok',rewrite:'near',narrow:'near',remove:'bad'},
+   msg:{
+    keep:'Keep, for the pipeline. The pipeline apply updates the runner\'s role, and the line names that one role.',
+    rewrite:'This line already names the one role the pipeline apply updates.',
+    narrow:'This line already names the one role the pipeline apply updates.',
+    remove:'Removing it stops the pipeline from updating the runner\'s role.'
+   }},
+  {id:'L7',pol:'claims-assist-deploy',cap:'update, with sudo',path:'sys/mounts/*',grants:{keep:['X5'],rewrite:['X5'],narrow:['X5'],remove:[]},
+   key:'remove',st:{keep:'bad',rewrite:'near',narrow:'near',remove:'ok'},
+   msg:{
+    remove:'Remove. No operation in the deployment record mounts, moves or disables an engine. Changing or disabling a mount can affect leases and data, so this is a grant to withhold, not to hold in reserve.',
+    rewrite:'Narrowing a grant that no operation needs does not make it needed. Ask which operation would use it.',
+    narrow:'Narrowing a grant that no operation needs does not make it needed. Ask which operation would use it.',
+    keep:'Trace it: which operation mounts or moves an engine? None does. A grant with sudo on every mount is reach with no work behind it.'
+   }}
+ ],
+ attachOpts:[['read','claims-assist-read'],['deploy','claims-assist-deploy']],
+ attachOk:'The read policy belongs on this role, and the deploy policy does not.',
+ attachNear:'The read policy belongs on this role. The deploy policy does not: with both attached, the runner token also holds the rights to rewrite policies and its own role.',
+ attachBad:'Without the read policy the runner can read none of the secrets or credentials its work needs.',
+ atoms:{
+  R1:['read kv-claims/data/prod/docstore',true],
+  R2:['read kv-claims/data/prod/rules-index',true],
+  R3:['read kv-claims/data/prod/policy-api',true],
+  R4:['read db-claims/creds/claims-ro',true],
+  R5:['update pki-claims/issue/claims-assist',true],
+  X1:['read every other path under kv-claims, in every environment',false],
+  X2:['list secret names under kv-claims, in every environment',false],
+  X3:['update the policies named claims-assist',false],
+  X4:['update the runner\'s own role',false],
+  X5:['update, with sudo, on every mount',false]
+ },
+ sum2:{some:'Some lines or attachments need another look. Read the notes and check again.',all:'Every line traces to an operation, and the runner token carries only the policy it needs.'},
+ rankOpts:[
+  ['a','The wildcard that lets the runner read and list every environment'],
+  ['b','The read path that omits the data segment'],
+  ['c','The deploy policy attached to the runner role'],
+  ['d','The mount grant with sudo']
+ ],
+ rankKey:'c',
+ rankMsg:{
+  c:['ok','First. With the deploy policy on the runner role, the workload can rewrite the policies that govern access, and its own role. That undoes every other control, and a review of the read policy alone would never show it.'],
+  a:['near','Reading every environment is serious. Rights to rewrite the policies that govern access outrank it, because they can undo any other control.'],
+  d:['near','Administrative reach is the right class. The mount grant belongs to the pipeline\'s token, and it reaches the workload only through the attachment in the third defect. That attachment ranks first.'],
+  b:['bad','This one breaks a read, so it is loud, and its usual repair is the wildcard in the first defect. First move: rank by what the holder could do to the controls themselves.']
+ },
+ rankIdle:'Choose the defect you would fix first.',
+ sum3:{all:'All four defects are found and corrected, and the combination is ranked first. The runner token now reads three production secrets, reads one database credential and requests one certificate, and holds nothing under system or authentication paths.',some:'The ranking needs another look. Read the note and check again.'},
+ second:{
+  intro:'The read of the document-store secret fails in production, and someone proposes the quick repair: widen the line to the whole mount. See what the corrected token would then reach.',
+  swap:'Widen the failing read to the whole mount',
+  restoreNote:'Restored. The corrected path stands.',
+  headCorrected:'Corrected token',headWide:'After the quick repair',
+  cols:['Environment','Read secrets','List secret names'],
+  rows:[['dev','test','prod']],
+  corrected:{dev:['No access','No access'],test:['No access','No access'],prod:['Reads the three named secrets','No access']},
+  wide:{dev:['Reads every secret','Lists every name'],test:['Reads every secret','Lists every name'],prod:['Reads every secret','Lists every name']},
+  close:'A wildcard repair of a failing path fixes the read and widens the reach in the same stroke. Verify the exact path instead.'
+ }
+};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+$('#ops-h').textContent=COPY.opsHead;
+COPY.ops.forEach(function(t){$('#ops').appendChild(h('li',{text:t}));});
+COPY.draft.forEach(function(p){
+  $('#draft').appendChild(h('p',{class:'pol',text:p[0]}));
+  const ul=h('ul');p[1].forEach(function(l){ul.appendChild(h('li',null,[h('code',{text:l})]));});
+  $('#draft').appendChild(ul);
+});
+$('#draft').appendChild(h('p',{class:'hint',text:COPY.draftNote}));
+$('#predNote').textContent=COPY.predNote;
+$('#revNote').textContent=COPY.revNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+/* Prediction */
+COPY.pred.forEach(function(p){
+  const inp=h('input',{type:'checkbox',name:'pred',value:p.id});
+  $('#pred').appendChild(h('label',{class:'opt'},[inp,h('span',{text:p.t})]));
+});
+$('#checkPred').addEventListener('click',function(){
+  const sel=Array.prototype.map.call(document.querySelectorAll('input[name=pred]:checked'),function(x){return x.value;});
+  const missed=COPY.pred.filter(function(p){return p.v&&sel.indexOf(p.id)===-1;}).map(function(p){return p.id;});
+  const extra=COPY.pred.filter(function(p){return !p.v&&sel.indexOf(p.id)>-1;});
+  let r;
+  if(!missed.length&&!extra.length)r={s:'ok',m:COPY.predOk};
+  else if(!extra.length&&missed.every(function(id){return ['e','f','g'].indexOf(id)>-1;}))r={s:'near',m:COPY.predNear};
+  else r={s:'bad',m:COPY.predBad};
+  showFb($('#predfb'),null,r);
+  if(r.s==='ok'){
+    document.querySelectorAll('input[name=pred]').forEach(function(i){i.disabled=true;});
+    $('#checkPred').hidden=true;
+    $('#sec2').hidden=false;
+  }
+});
+
+/* Review */
+COPY.lines.forEach(function(l){
+  const card=h('article',{class:'card',id:'card-'+l.id});
+  card.appendChild(h('div',{class:'cardhead'},[h('span',{class:'stepid',text:l.pol})]));
+  card.appendChild(h('p',null,[h('code',{text:l.cap+' on '+l.path})]));
+  const sel=h('select',{id:'sel-'+l.id});
+  sel.appendChild(option('','Choose'));
+  COPY.lineOpts.forEach(function(o){sel.appendChild(option(o[0],o[1]));});
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'sel-'+l.id,text:'What would you do with this line?'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+l.id,role:'status','aria-live':'polite'}));
+  $('#lines').appendChild(card);
+});
+COPY.attachOpts.forEach(function(o){
+  const inp=h('input',{type:'checkbox',name:'attach',value:o[0]});
+  inp.checked=true;
+  $('#attach').appendChild(h('label',{class:'opt'},[inp,h('span',null,[h('code',{text:o[1]})])]));
+});
+
+function attached(){return Array.prototype.map.call(document.querySelectorAll('input[name=attach]:checked'),function(x){return x.value;});}
+function effective(choices,att){
+  const set={};
+  COPY.lines.forEach(function(l){
+    const pol=l.pol==='claims-assist-read'?'read':'deploy';
+    if(att.indexOf(pol)===-1)return;
+    const c=choices[l.id];if(!c)return;
+    l.grants[c].forEach(function(a){set[a]=true;});
+  });
+  return set;
+}
+function renderUnion(set){
+  const box=$('#union');box.textContent='';
+  box.appendChild(h('h3',{text:'The runner token’s combined access, from your choices'}));
+  const ul=h('ul');
+  const ids=Object.keys(COPY.atoms);
+  let extra=0,missing=[];
+  ids.forEach(function(id){
+    const a=COPY.atoms[id];
+    if(set[id]){
+      if(!a[1])extra++;
+      ul.appendChild(h('li',null,[h('code',{text:a[0]}),a[1]?' — the work needs this.':' — no operation the runner performs needs this.']));
+    }else if(a[1]){missing.push(a[0]);}
+  });
+  if(!ul.children.length)ul.appendChild(h('li',{text:'Nothing.'}));
+  box.appendChild(ul);
+  box.appendChild(h('p',{text:extra?`${fmt(extra)} capabilit${extra===1?'y':'ies'} the work does not need.`:'Nothing beyond what the work needs.'}));
+  box.appendChild(h('p',{text:missing.length?`Needed but not granted: ${missing.join('; ')}.`:'Everything the work needs is granted.'}));
+  box.hidden=false;
+}
+
+$('#checkRev').addEventListener('click',function(){
+  let all=true,idle=false;
+  const choices={};
+  COPY.lines.forEach(function(l){
+    const v=$('#sel-'+l.id).value;
+    choices[l.id]=v;
+    if(!v){showFb($('#fb-'+l.id),$('#card-'+l.id),{s:'idle',m:'Choose what to do with this line.'});idle=true;all=false;return;}
+    const s=l.st[v];
+    showFb($('#fb-'+l.id),$('#card-'+l.id),{s:s,m:l.msg[v]});
+    if(s!=='ok')all=false;
+  });
+  const att=attached();
+  let ar;
+  if(att.indexOf('read')===-1)ar={s:'bad',m:COPY.attachBad};
+  else if(att.indexOf('deploy')>-1)ar={s:'near',m:COPY.attachNear};
+  else ar={s:'ok',m:COPY.attachOk};
+  showFb($('#attachfb'),null,ar);
+  if(ar.s!=='ok')all=false;
+  if(!idle)renderUnion(effective(choices,att));
+  if(all){
+    COPY.lines.forEach(function(l){$('#sel-'+l.id).disabled=true;});
+    document.querySelectorAll('input[name=attach]').forEach(function(i){i.disabled=true;});
+    $('#checkRev').hidden=true;
+    $('#sum2').textContent=COPY.sum2.all;
+    $('#sec3').hidden=false;
+  }else{$('#sum2').textContent=COPY.sum2.some;}
+});
+
+/* Ranking */
+COPY.rankOpts.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'rank',value:o[0]});
+  $('#rank').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o[1]})]));
+});
+$('#checkRank').addEventListener('click',function(){
+  const sel=document.querySelector('input[name=rank]:checked');
+  if(!sel){showFb($('#rankfb'),null,{s:'idle',m:COPY.rankIdle});return;}
+  const r=COPY.rankMsg[sel.value];
+  showFb($('#rankfb'),null,{s:r[0],m:r[1]});
+  if(r[0]==='ok'){
+    document.querySelectorAll('input[name=rank]').forEach(function(i){i.disabled=true;});
+    $('#checkRank').hidden=true;
+    $('#sum3').textContent=COPY.sum3.all;
+    $('#second').hidden=false;
+  }else{$('#sum3').textContent=COPY.sum3.some;}
+});
+
+/* Second pass: the wildcard restored as the quick repair */
+function table(title,data){
+  const wrap=h('div');
+  wrap.appendChild(h('h3',{text:title}));
+  const t=h('table');
+  const th=h('tr');COPY.second.cols.forEach(function(c){th.appendChild(h('th',{text:c,scope:'col'}));});
+  t.appendChild(h('thead',null,[th]));
+  const tb=h('tbody');
+  ['dev','test','prod'].forEach(function(env){
+    tb.appendChild(h('tr',null,[h('td',{text:env}),h('td',{text:data[env][0]}),h('td',{text:data[env][1]})]));
+  });
+  t.appendChild(tb);wrap.appendChild(t);return wrap;
+}
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  const box=$('#vtables');box.textContent='';
+  box.appendChild(table(COPY.second.headCorrected,COPY.second.corrected));
+  box.appendChild(table(COPY.second.headWide,COPY.second.wide));
+  $('#vclose').textContent=COPY.second.close;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;$('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;$('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict what Vault does when an audit destination fails</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+.designs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.design{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.design h3{margin-bottom:.5rem}
+.flow{display:flex;flex-direction:column;gap:.35rem;font-size:.92rem}
+.node{border:1px solid var(--gray);border-radius:8px;padding:.3rem .6rem;background:#fff}
+.node.vault{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.arrow{color:var(--muted);padding-left:.8rem}
+@media (max-width:480px){.designs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Predict what Vault does when an audit destination fails</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms and the two designs</h2>
+<dl id="defs"></dl>
+<div class="designs" id="designs"></div>
+<ul id="premises"></ul>
+</section>
+
+<section aria-labelledby="h-grid">
+<h2 id="h-grid">Predict each event under each design</h2>
+<p class="hint" id="gridNote"></p>
+<div id="events"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my predictions</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original order</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden>
+<span class="lab" id="vlab"></span>
+<table id="vtable"></table>
+<p id="vclose"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Vault answers a request only after at least one enabled audit device has recorded it. That makes the audit design part of the service's availability, not only of its evidence. For each event, predict whether Vault answers and where the record lives, under the current design and under the proposed one.`,
+ defs:[
+  ['Audit device','A destination for a record of each request Vault receives and each response it returns.'],
+  ['Request ID','An identifier each record carries, so a reviewer can match entries across devices.'],
+  ['Served','Vault answers the request, renewals included.'],
+  ['Blocked','Vault answers nothing until some audit destination can record again.']
+ ],
+ designs:[
+  {title:'Current design',nodes:[['Vault server','vault'],['File device on the Vault server\'s own volume','']],note:'One device.'},
+  {title:'Proposed design',nodes:[['Vault server','vault'],['File device on the Vault server\'s own volume',''],['Socket device streaming to the collector on a separate host','']],note:'Two devices of different types, on different failure paths.'}
+ ],
+ premises:[
+  'Platform operations covers business hours only.',
+  'Audit is off until someone enables it. Nothing before enablement is ever recorded.',
+  'These are predictions from documented behaviour. Redundancy stays unverified until a single-device failure has been observed in a controlled test.'
+ ],
+ gridNote:'Choose one outcome for each event and each design. Nothing is timed.',
+ outOpts:[
+  ['file','Served, and recorded in the file'],
+  ['sock','Served, and recorded on the socket device'],
+  ['both','Served, and recorded on both devices'],
+  ['none','Served, and not recorded'],
+  ['block','Blocked: requests wait until a destination recovers']
+ ],
+ events:[
+  {id:'E1',title:'The volume that holds the audit file fills at 02:00',
+   key:{cur:'block',pro:'sock'},
+   msg:{
+    cur:'Blocked. Vault writes each request to its audit device and waits for a successful write before it answers. With one device and no space, every request waits, renewals included. A caller waiting to renew can see its lease expire, so the outage reaches systems that never touch the log. Platform operations covers business hours only, so the wait lasts until the next shift.',
+    pro:'Served, and recorded on the socket device. One device that can still write is enough. The file has a gap for the time it was full, and the collector holds the record. A reviewer matches entries across the two devices by request ID.'}},
+  {id:'E2',title:'The collector host that receives the socket stream becomes unreachable',
+   key:{cur:'file',pro:'file'},
+   msg:{
+    cur:'Served, and recorded in the file. The current design does not use the collector, so its loss changes nothing.',
+    pro:'Served, and recorded in the file. The surviving device records each request. The collector has a gap until it returns.'}},
+  {id:'E3',title:'The audit volume fills and the collector is unreachable, together',
+   key:{cur:'block',pro:'block'},
+   msg:{
+    cur:'Blocked. The full volume alone was enough to stop every request. The collector was never part of this design.',
+    pro:'Blocked. With both destinations down, no write succeeds and every request waits. Redundancy covers a single failure at a time.'}},
+  {id:'E4',title:'Audit is enabled after the first policy write, not before. What happens to that first write?',
+   key:{cur:'none',pro:'none'},
+   msg:{
+    cur:'Served, and not recorded. Audit is off until it is enabled, and nothing before enablement is ever recorded.',
+    pro:'Served, and not recorded. A second device records only from the moment it is enabled. It cannot fill a gap that came first.'}}
+ ],
+ near:'Close. Your reading of served or blocked is right. The record is out of place: ask which device is still writing, and whether audit was on at all.',
+ bad:'First move: ask whether audit was on, and whether any enabled device can still complete a write. If one can, Vault answers and that device holds the record. If none can, every request waits.',
+ sum:{idle:'Choose an outcome for every cell, then check again.',some:'Some predictions need another look. Read the notes on the marked cells and check again.',all:'Every prediction holds. One device that can write keeps Vault answering and keeps a record. A second device never recovers a record that was not being written.'},
+ second:{
+  intro:'Move one fact: audit is enabled, and a record is confirmed to arrive, before the first policy write. Then compare the same event.',
+  swap:'Enable audit and confirm a record arrives before the first policy write',
+  label:'The first policy write, with audit enabled first',
+  head:['Design','Enabled after the write','Enabled before the write'],
+  rows:[['Current design','Served, and not recorded','Served, and recorded in the file'],['Proposed design','Served, and not recorded','Served, and recorded on both devices']],
+  close:'A second device changes where records go after enablement. It cannot record what happened before it existed. Only the order can close that gap.',
+  restoreNote:'Restored. Audit is enabled after the first policy write.'
+ }
+};
+
+const CLASS={file:'served',sock:'served',both:'served',none:'served',block:'blocked'};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+COPY.designs.forEach(function(d){
+  const flow=h('div',{class:'flow'});
+  d.nodes.forEach(function(n,i){
+    if(i>0)flow.appendChild(h('div',{class:'arrow','aria-hidden':'true',text:'↓ writes to'}));
+    flow.appendChild(h('div',{class:'node '+n[1],text:n[0]}));
+  });
+  $('#designs').appendChild(h('div',{class:'design'},[h('h3',{text:d.title}),flow,h('p',{class:'hint',text:d.note})]));
+});
+COPY.premises.forEach(function(t){$('#premises').appendChild(h('li',{text:t}));});
+$('#gridNote').textContent=COPY.gridNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+
+function outSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('','Choose an outcome'));
+  COPY.outOpts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+COPY.events.forEach(function(e){
+  const card=h('article',{class:'card',id:'card-'+e.id});
+  card.appendChild(h('div',{class:'cardhead'},[h('span',{class:'stepid',text:e.id}),h('span',{class:'cardtitle',text:e.title})]));
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:'cur-'+e.id,text:'Under the current design'}),outSelect('cur-'+e.id)]),
+    h('div',{class:'field'},[h('label',{for:'pro-'+e.id,text:'Under the proposed design'}),outSelect('pro-'+e.id)])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+e.id,role:'status','aria-live':'polite'}));
+  $('#events').appendChild(card);
+});
+
+/* Keys: three states per cell */
+function cellState(sel,key,okMsg){
+  if(!sel)return {s:'idle',m:''};
+  if(sel===key)return {s:'ok',m:okMsg};
+  if(CLASS[sel]===CLASS[key])return {s:'near',m:COPY.near};
+  return {s:'bad',m:COPY.bad};
+}
+const RANK={ok:0,near:1,bad:2};
+$('#check').addEventListener('click',function(){
+  let all=true,idle=false;
+  COPY.events.forEach(function(e){
+    const c=cellState($('#cur-'+e.id).value,e.key.cur,e.msg.cur);
+    const p=cellState($('#pro-'+e.id).value,e.key.pro,e.msg.pro);
+    const box=$('#fb-'+e.id),card=$('#card-'+e.id);
+    if(c.s==='idle'||p.s==='idle'){
+      idle=true;all=false;
+      showFb(box,card,{s:'idle',m:'Choose an outcome for both designs.'});
+      return;
+    }
+    const worst=RANK[c.s]>=RANK[p.s]?c:p;
+    const worstS=worst.s;
+    let text='';
+    if(c.s==='ok')text+='Current design: '+c.m+' ';else text+='Current design: '+(c.s==='near'?COPY.near:COPY.bad)+' ';
+    if(p.s==='ok')text+='Proposed design: '+p.m;else text+='Proposed design: '+(p.s==='near'?COPY.near:COPY.bad);
+    showFb(box,card,{s:worstS,m:text});
+    if(worstS!=='ok')all=false;
+  });
+  if(all){
+    COPY.events.forEach(function(e){$('#cur-'+e.id).disabled=true;$('#pro-'+e.id).disabled=true;});
+    $('#check').hidden=true;
+    $('#summary').textContent=COPY.sum.all;
+    $('#second').hidden=false;
+  }else{$('#summary').textContent=idle?COPY.sum.idle:COPY.sum.some;}
+});
+
+/* Second pass: the order of enablement moved */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#vlab').textContent=COPY.second.label;
+  const t=$('#vtable');t.textContent='';
+  const hr=h('tr');COPY.second.head.forEach(function(c){hr.appendChild(h('th',{text:c,scope:'col'}));});
+  t.appendChild(h('thead',null,[hr]));
+  const tb=h('tbody');
+  COPY.second.rows.forEach(function(r){tb.appendChild(h('tr',null,r.map(function(c){return h('td',{text:c});})));});
+  t.appendChild(tb);
+  $('#vclose').textContent=COPY.second.close;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;$('#restore').focus();
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;$('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match each caller to the way it proves who it is</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+.ledger{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.ledger p{margin:.2rem 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Match each caller to the way it proves who it is</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms and premises</h2>
+<dl id="defs"></dl>
+<div class="panel">
+<h3>What this exercise takes as given</h3>
+<ul id="premises"></ul>
+<p class="hint" id="strength"></p>
+</div>
+</section>
+
+<section aria-labelledby="h-dir">
+<h2 id="h-dir">First pass: which way does each credential travel?</h2>
+<p class="hint" id="dirNote"></p>
+<div id="creds"></div>
+<div class="bar"><button type="button" class="btn" id="check1">Check the directions</button></div>
+<p id="sum1" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="sec2" hidden aria-labelledby="h-meth">
+<h2 id="h-meth">Second pass: how does each caller prove who it is?</h2>
+<p class="hint" id="methNote"></p>
+<div id="callers"></div>
+<div class="bar"><button type="button" class="btn" id="check2">Check the methods</button></div>
+<p id="sum2" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="sec3" hidden aria-labelledby="h-del">
+<h2 id="h-del">Third pass: what delivers the first credential?</h2>
+<p id="delIntro"></p>
+<div class="card" id="delcard">
+<div class="pair">
+<div class="field"><label for="delsel">How does the SecretID reach the workload?</label><select id="delsel"></select></div>
+<div class="field"><label for="ownsel">Who owns that delivery?</label><select id="ownsel"></select></div>
+</div>
+<div class="fb" id="delfb" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="check3">Check the delivery</button></div>
+<p id="sum3" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original premise</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden>
+<span class="lab">Illustrative: the case records no AppRole for the pipeline job</span>
+<p id="vfact"></p>
+<div class="ctl"><label for="vsel">How does the pipeline job prove who it is now?</label><select id="vsel"></select></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this choice</button></div>
+<div class="fb" id="vfb" role="status" aria-live="polite"></div>
+<div class="ledger" id="vledger" hidden></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Vault gives a caller a token only after an authentication method has checked evidence of who is asking. Which evidence exists depends on who can vouch for the caller. Sort the six credentials by the direction they travel, match each caller to a method, then decide how the one new first credential reaches its holder.`,
+ defs:[
+  ['Authentication method','A part of Vault that checks identity evidence and issues a token.'],
+  ['To Vault','A credential a caller presents to get a Vault token.'],
+  ['From Vault','A credential a caller obtains from Vault to reach another system.'],
+  ['OIDC','A person signs in through the organisation\'s identity provider, which vouches for them.'],
+  ['JWT','A platform signs a short identity token for a job. Vault checks the signature against keys it trusts.'],
+  ['AppRole','The caller presents a RoleID, which names its role and is not secret, and a SecretID, which helps prove it may use the role. Something already trusted must deliver the SecretID.'],
+  ['Bootstrap credential','The first credential an unattended caller presents to get its first Vault token. It is delivered before Vault can protect it.']
+ ],
+ premises:[
+  'The pipeline platform signs an identity token for each job it runs.',
+  'No platform signs an identity for the host that runs the workload.',
+  'Operators, the site reliability engineer and the information security engineer, are people with logins at the corporate identity provider.',
+  'Claims adjusters use the assistant through the claims tools. The assistant itself acts as its own service identity.'
+ ],
+ strength:'Vault\'s checks of issuer, audience, claims and SecretID limits are described as documented. Verify the bindings and the limits in the client\'s environment before relying on them.',
+ dirNote:'For each credential, choose the direction it travels. Nothing is timed.',
+ dirOpts:[['to','To Vault: the caller presents it to get a Vault token'],['from','From Vault: the caller obtains it from Vault to reach another system']],
+ creds:[
+  {id:'A',text:'The pipeline\'s long-lived Vault token, kept in a pipeline setting. Rotated by hand each quarter. The AI platform owner owns it.',dir:'to',
+   why:'To Vault. The pipeline presents it to get in. Storing it inside Vault would not help, because the pipeline would need it to open Vault first.'},
+  {id:'B',text:'A long-lived Vault token in a file on the runner host. Nobody is recorded as its owner.',dir:'to',
+   why:'To Vault. It is on the same side as the first, with no owner on record. Anyone who can read the host\'s file holds it.'},
+  {id:'C',text:'The lakehouse database password for the assistant\'s service identity. Rotated by hand every 90 days.',dir:'from',
+   why:'From Vault. The assistant takes it to reach the lakehouse. Moving it into Vault changes where it is kept, not how long it lasts.'},
+  {id:'D',text:'The password of the mainframe application account the assistant uses through its policy connection. Changed when someone remembers the monthly release train.',dir:'from',
+   why:'From Vault. The assistant takes it to reach the mainframe.'},
+  {id:'E',text:'The document-store API key. Rotated by hand each year. Nobody is recorded as its owner.',dir:'from',
+   why:'From Vault. The assistant takes it to reach the document store, and it also has no owner on record.'},
+  {id:'F',text:'The client certificate the assistant presents to the API layer. Renewed by hand each year.',dir:'from',
+   why:'From Vault. The assistant takes it to reach the API layer.'}
+ ],
+ dirBad:'First move: ask who hands the credential to whom. Does the caller give it to Vault to get in, or take it from Vault to reach something else?',
+ sum1:{idle:'Choose a direction for every credential, then check again.',some:'Some directions need another look. Read the notes on the marked credentials and check again.',all:'Every direction holds. Two credentials reach Vault and four come from it. Moving the first two into Vault would leave the caller with nothing to open it.'},
+ methNote:'Choose the method and evidence for each caller. A caller that never calls Vault takes the last option.',
+ methOpts:[
+  ['oidc','Signs in through the corporate identity provider (OIDC)'],
+  ['jwt','Presents an identity token signed by its platform (JWT)'],
+  ['approle','Presents a RoleID and a SecretID (AppRole)'],
+  ['token','Presents a long-lived Vault token that it keeps'],
+  ['none','None: it never calls Vault']
+ ],
+ callers:[
+  {id:'K1',name:'Pipeline job',desc:'Applies infrastructure changes, including the policies and the runner\'s role. Runs unattended on the pipeline platform.',key:'jwt',
+   msg:{
+    jwt:['ok','Platform-signed identity token. The platform vouches for each job and Vault checks the signature, so no credential has to be stored. Use it once the bindings are verified in the client\'s environment.'],
+    approle:['near','This is an unattended method, which is right, but the platform can already vouch for this job. AppRole would add a SecretID to deliver and own, for no gain.'],
+    oidc:['bad','A job that runs unattended cannot rest on a person\'s login. Nobody is present to sign in.'],
+    token:['bad','A long-lived token with a new name is the credential this design removes.'],
+    none:['bad','This caller must reach Vault to change policies and the runner\'s role. Something has to vouch for it.']
+   }},
+  {id:'K2',name:'Workload on the runner host',desc:'The assistant\'s drafting service and its nightly connection refresh, acting as its own service identity. Runs unattended.',key:'approle',
+   msg:{
+    approle:['ok','RoleID and SecretID. No platform vouches for this host, so Vault needs a delivered credential. That makes the SecretID a bootstrap credential, which has to be delivered and owned.'],
+    jwt:['near','Right family of method, but a signed token needs a platform that signs one. The case gives this host none, so Vault would have nothing to verify.'],
+    oidc:['bad','A workload that runs unattended cannot rest on a person\'s login. Nobody is present to sign in.'],
+    token:['bad','A long-lived token with a new name is the credential this design removes.'],
+    none:['bad','The drafting service and the nightly refresh must reach Vault for the credentials they use.']
+   }},
+  {id:'K3',name:'Operators',desc:'The site reliability engineer and the information security engineer, who administer and inspect Vault. Each is a present person.',key:'oidc',
+   msg:{
+    oidc:['ok','Interactive OIDC. The identity provider vouches for a person as they sign in. Whether it supplies multi-factor evidence and the operator claims Vault needs has to be verified.'],
+    jwt:['near','Both rest on signed identity, but a token signed by a platform serves a job. A present person is vouched for by the identity provider as they sign in.'],
+    approle:['bad','AppRole serves a caller that cannot sign in. Two people sharing one SecretID would name neither of them.'],
+    token:['bad','A shared long-lived token names no one, and a reviewer could not say who used it.'],
+    none:['bad','Operators have to reach Vault to administer it.']
+   }},
+  {id:'K4',name:'Claims adjusters',desc:'Review and approve the assistant\'s drafts through the claims tools.',key:'none',
+   msg:{
+    none:['ok','No method. Adjusters use the claims tools, and the assistant reaches Vault under its own service identity. No adjuster identity belongs in Vault, and nothing from the subsidiary\'s separate directory is needed here.'],
+    oidc:['bad','Adjusters never call Vault, so there is nothing for them to sign in to. Ask who actually makes the call.'],
+    jwt:['bad','Adjusters never call Vault. Ask who actually makes the call.'],
+    approle:['bad','Adjusters never call Vault. Ask who actually makes the call.'],
+    token:['bad','Adjusters never call Vault. Ask who actually makes the call.']
+   }},
+ ],
+ methBad:'First move: ask who can vouch for this caller. It may be a present person, a platform that signs for it, or nothing but a credential that something already trusted delivers.',
+ sum2:{idle:'Choose a method for every caller, then check again.',some:'Some methods need another look. Read the notes on the marked callers and check again.',all:'Every method holds. Four callers, three methods, and one caller that does not appear in Vault at all.'},
+ delIntro:'The design removes the two long-lived tokens. It adds one credential that did not exist before: the SecretID for the workload\'s AppRole. Decide how it reaches the workload and who owns that delivery. There is some judgment here, and the check below says what it accepts.',
+ delOpts:[
+  ['conf','Written into the runner host\'s configuration file once, at setup'],
+  ['var','Typed into a pipeline setting'],
+  ['auth1','Handed over by the pipeline job after it has authenticated, valid for a single use'],
+  ['authN','Handed over by the pipeline job after it has authenticated, with no limit on uses']
+ ],
+ ownOpts:[
+  ['plat','AI platform owner'],
+  ['sec','Information security engineer for secrets and keys'],
+  ['sre','Site reliability engineer, platform operations'],
+  ['iam','Identity and access lead'],
+  ['rel','Release and change manager'],
+  ['nobody','No owner is recorded']
+ ],
+ delMsg:{
+  conf:['bad','This is the file on a host that the design set out to remove. It is static, anyone with the host holds it, and nothing limits how often it is used.'],
+  var:['bad','This is the pipeline setting that holds the first token today. It is static and copied, and nothing limits its use.'],
+  auth1:['ok','Handed over by a process that has already authenticated, and usable once. A copy taken in transit is worth little. Verify that the use limit is enforced before relying on it.'],
+  authN:['near','The sender is right: a process that has already authenticated. The use limit is missing. Without it a copied SecretID keeps working.']
+ },
+ ownMsg:{
+  ok:'A named owner. The choice is yours to justify, and any named role is accepted.',
+  nobody:'Two of today\'s credentials have no recorded owner. The new bootstrap credential cannot be the third.'
+ },
+ delIdle:'Choose how the SecretID is delivered and who owns the delivery.',
+ sum3:{idle:'Choose a delivery and an owner, then check again.',some:'The delivery or the owner needs another look. Read the note and check again.',all:'The delivery holds. The design removes two credentials that reach Vault and adds one that must be delivered and owned: the workload\'s SecretID.'},
+ second:{
+  intro:'Hold everything else fixed and move one fact about the pipeline platform. Then see which method is left.',
+  swap:'The pipeline platform no longer signs an identity for its jobs',
+  fact:'The pipeline platform cannot sign an identity for its jobs. Nothing else has changed.',
+  restoreNote:'Restored. The pipeline platform signs an identity for each job again.',
+  idle:'Choose a method for the pipeline job.',
+  jwt:['bad','Not available under this assumption: nothing signs the job\'s identity now.'],
+  ledger:['The design now carries two bootstrap credentials instead of one: the pipeline job\'s SecretID and the workload\'s SecretID.','Something already trusted must deliver the pipeline job\'s SecretID, and the case names nothing that can. That is an open question for the client, not one for you to close.']
+ },
+ chip:CHIP
+};
+
+function selectWith(id,opts,ph){
+  const s=h('select',{id:id});
+  s.appendChild(option('',ph));
+  opts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+COPY.premises.forEach(function(t){$('#premises').appendChild(h('li',{text:t}));});
+$('#strength').textContent=COPY.strength;
+$('#dirNote').textContent=COPY.dirNote;
+$('#methNote').textContent=COPY.methNote;
+$('#delIntro').textContent=COPY.delIntro;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+
+/* Pass one cards */
+COPY.creds.forEach(function(c){
+  const card=h('article',{class:'card',id:'card-'+c.id});
+  card.appendChild(h('div',{class:'cardhead'},[h('span',{class:'stepid',text:'Credential '+c.id})]));
+  card.appendChild(h('p',{text:c.text}));
+  const sel=selectWith('dir-'+c.id,COPY.dirOpts,'Choose a direction');
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'dir-'+c.id,text:'Direction'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'}));
+  $('#creds').appendChild(card);
+});
+/* Pass two cards */
+COPY.callers.forEach(function(k){
+  const card=h('article',{class:'card',id:'card-'+k.id});
+  card.appendChild(h('div',{class:'cardhead'},[h('span',{class:'cardtitle',text:k.name})]));
+  card.appendChild(h('p',{class:'facts',text:k.desc}));
+  const sel=selectWith('meth-'+k.id,COPY.methOpts,'Choose a method');
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'meth-'+k.id,text:'Method and evidence'}),sel]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+k.id,role:'status','aria-live':'polite'}));
+  $('#callers').appendChild(card);
+});
+/* Pass three */
+$('#delsel').appendChild(option('','Choose a delivery'));
+COPY.delOpts.forEach(function(o){$('#delsel').appendChild(option(o[0],o[1]));});
+$('#ownsel').appendChild(option('','Choose an owner'));
+COPY.ownOpts.forEach(function(o){$('#ownsel').appendChild(option(o[0],o[1]));});
+/* Second pass select */
+$('#vsel').appendChild(option('','Choose a method'));
+COPY.methOpts.forEach(function(o){$('#vsel').appendChild(option(o[0],o[1]));});
+
+/* Keys */
+function dirState(sel,c){
+  if(!sel)return {s:'idle',m:'Choose a direction for this credential.'};
+  if(sel===c.dir)return {s:'ok',m:c.why};
+  return {s:'bad',m:COPY.dirBad};
+}
+function methState(sel,k){
+  if(!sel)return {s:'idle',m:'Choose a method for this caller.'};
+  const r=k.msg[sel];
+  return {s:r[0],m:r[1]};
+}
+
+$('#check1').addEventListener('click',function(){
+  let all=true,idle=false;
+  COPY.creds.forEach(function(c){
+    const r=dirState($('#dir-'+c.id).value,c);
+    showFb($('#fb-'+c.id),$('#card-'+c.id),r);
+    if(r.s==='idle')idle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    COPY.creds.forEach(function(c){$('#dir-'+c.id).disabled=true;});
+    $('#check1').hidden=true;
+    $('#sum1').textContent=COPY.sum1.all;
+    $('#sec2').hidden=false;
+  }else{$('#sum1').textContent=idle?COPY.sum1.idle:COPY.sum1.some;}
+});
+$('#check2').addEventListener('click',function(){
+  let all=true,idle=false;
+  COPY.callers.forEach(function(k){
+    const r=methState($('#meth-'+k.id).value,k);
+    showFb($('#fb-'+k.id),$('#card-'+k.id),r);
+    if(r.s==='idle')idle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    COPY.callers.forEach(function(k){$('#meth-'+k.id).disabled=true;});
+    $('#check2').hidden=true;
+    $('#sum2').textContent=COPY.sum2.all;
+    $('#sec3').hidden=false;
+  }else{$('#sum2').textContent=idle?COPY.sum2.idle:COPY.sum2.some;}
+});
+$('#check3').addEventListener('click',function(){
+  const d=$('#delsel').value,o=$('#ownsel').value;
+  if(!d||!o){
+    showFb($('#delfb'),$('#delcard'),{s:'idle',m:COPY.delIdle});
+    $('#sum3').textContent=COPY.sum3.idle;return;
+  }
+  const dm=COPY.delMsg[d];
+  const om=(o==='nobody')?{s:'bad',m:COPY.ownMsg.nobody}:{s:'ok',m:COPY.ownMsg.ok};
+  const worst=(dm[0]==='bad'||om.s==='bad')?'bad':(dm[0]==='near'?'near':'ok');
+  showFb($('#delfb'),$('#delcard'),{s:worst,m:dm[1]+' '+om.m});
+  if(worst==='ok'){
+    $('#delsel').disabled=true;$('#ownsel').disabled=true;
+    $('#check3').hidden=true;
+    $('#sum3').textContent=COPY.sum3.all;
+    $('#second').hidden=false;
+  }else{$('#sum3').textContent=COPY.sum3.some;}
+});
+
+/* Second pass: one premise moved */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#vsel').value='';$('#vsel').disabled=false;$('#vcheck').disabled=false;
+  clearFb($('#vfb'));
+  $('#vledger').hidden=true;$('#vledger').textContent='';
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  $('#vsel').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const sel=$('#vsel').value;
+  const k=COPY.callers[0];
+  let r;
+  if(!sel)r={s:'idle',m:COPY.second.idle};
+  else if(sel==='jwt')r={s:COPY.second.jwt[0],m:COPY.second.jwt[1]};
+  else if(sel==='approle')r={s:'ok',m:'RoleID and SecretID. With no platform to vouch for the job, an unattended caller is left with a delivered credential.'};
+  else r={s:k.msg[sel][0]==='ok'?'bad':k.msg[sel][0],m:k.msg[sel][1]};
+  showFb($('#vfb'),null,r);
+  if(r.s==='ok'){
+    $('#vsel').disabled=true;$('#vcheck').disabled=true;
+    const L=$('#vledger');L.textContent='';
+    COPY.second.ledger.forEach(function(t){L.appendChild(h('p',{text:t}));});
+    L.hidden=false;
+  }
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;
+  $('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

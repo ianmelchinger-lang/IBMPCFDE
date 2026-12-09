@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk the emergency path with the sign-in service down</title>
+<style>
+:root{--bg:#f7f5fc;--panel:#ffffff;--ink:#1b2430;--muted:#555a61;--gray:#73777D;--line:#d3d5d9;--soft:#ecebf1;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--mark:#D6CAFE;--focus:#2d1466}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.3rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.path{font:.9em/1.4 ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;background:var(--soft);padding:0 .25rem;border-radius:4px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:.92rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.ok{border-left:5px solid var(--ok)}
+.card.near{border-left:5px solid var(--near)}
+.card.bad{border-left:5px solid var(--bad)}
+.card.mine{border:2px solid var(--accent);background:var(--accent-soft)}
+.lab{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:0 .6rem;margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.stepid{display:inline-block;font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem;margin-right:.5rem}
+.cardhead{display:flex;gap:.3rem .6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem}
+.cardtitle{font-size:1.02rem;font-weight:600}
+.facts{color:var(--muted);font-size:.93rem;margin:.1rem 0 .6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.45rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.field label,.ctl label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.ctl{margin:.4rem 0}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--gray);border-radius:6px;background:#fff;color:var(--ink);width:100%;max-width:100%}
+select:disabled,input:disabled,textarea:disabled{background:var(--soft);color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--gray)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--muted);border-color:var(--gray)}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+mark{background:var(--mark);color:var(--ink);padding:0 .15rem;border-radius:3px}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--accent);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.meter{height:.7rem;background:var(--soft);border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.meter>span{display:block;height:100%;background:var(--accent);min-width:2px}
+.meter.gray>span{background:var(--gray)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair{grid-template-columns:1fr}table{font-size:.88rem}}
+
+.fn{color:var(--muted);font-size:.88rem}
+.result{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.result p{margin:.25rem 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Walk the emergency path with the sign-in service down</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Terms and the scenario</h2>
+<dl id="defs"></dl>
+<div class="panel tint" id="scenario"></div>
+</section>
+
+<section aria-labelledby="h-walk">
+<h2 id="h-walk">First: walk the draft through the scenario</h2>
+<p class="hint" id="walkNote"></p>
+<div id="drafts"></div>
+<div class="bar"><button type="button" class="btn" id="check1">Check my reading</button></div>
+<p id="sum1" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="sec2" hidden aria-labelledby="h-build">
+<h2 id="h-build">Second: assemble the corrected path</h2>
+<fieldset id="shares"><legend>Which recovery-key holders do you convene?</legend></fieldset>
+<div class="fb" id="fbShares" role="status" aria-live="polite"></div>
+<div class="card" id="boundcard">
+<div class="ctl"><label for="bound">The longest the token may be used, in hours</label><input type="number" id="bound" min="1" max="720" step="1" inputmode="numeric"></div>
+<div class="fb" id="fbBound" role="status" aria-live="polite"></div>
+</div>
+<fieldset id="steps"><legend>Which steps belong to the path?</legend></fieldset>
+<div class="fb" id="fbSteps" role="status" aria-live="polite"></div>
+<div class="bar"><button type="button" class="btn" id="check2">Check the path</button></div>
+<p id="sum2" class="summary" role="status" aria-live="polite"></p>
+<div class="result" id="path" hidden></div>
+</section>
+
+<section id="second" class="panel" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original scenario</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" class="card" hidden>
+<span class="lab">Illustrative: the case fixes cover hours only for platform operations</span>
+<p id="vfact"></p>
+<fieldset id="vshares"><legend>Which holders can you convene?</legend></fieldset>
+<div class="bar"><button type="button" class="btn" id="vcheck">See what follows</button></div>
+<div class="result" id="vresult" hidden role="status" aria-live="polite"></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl){cardEl.className='card '+(res.s==='idle'?'':res.s);}
+}
+function clearFb(box,cardEl){
+  box.className='fb';box.textContent='';
+  if(cardEl)cardEl.className='card';
+}
+function fmtMin(n){
+  if(n>=2880&&n%1440===0)return fmt(n/1440)+' days';
+  if(n>=120&&n%60===0)return fmt(n/60)+' hours';
+  return fmt(n)+' minutes';
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Break-glass access lets responders make one specific emergency repair when their normal route to administrative access has failed. It has to work in the failure it exists for, and it has to end. Walk a draft procedure through a 02:00 scenario, then assemble a corrected path.`,
+ defs:[
+  ['Root token','A token that bypasses every Vault policy. Whoever holds it has unlimited access until it is revoked, and its use alone does not name who used it.'],
+  ['Recovery key','One share of a secret. A set number of share holders acting together can authorise privileged steps, such as generating a root token.'],
+  ['Quorum','The minimum number of shares that must act together.'],
+  ['OIDC role','A Vault role that admits a person who has signed in through the organisation\'s identity provider.']
+ ],
+ scenario:[
+  'At 02:00 the corporate identity provider is unavailable, and the workload\'s credentials are failing. Responders must repair one credential.',
+  'Platform operations covers business hours only.',
+  'Vault\'s recovery key has five shares, with a quorum of three. Two are held by information security engineers for secrets and keys, two by site reliability engineers for platform operations, and one by the identity and access lead.'
+ ],
+ walkNote:'For each feature of the draft procedure, choose what it does in this scenario. Nothing is timed.',
+ buckets:[
+  ['fails','Fails at the first step, because the identity provider is down'],
+  ['unb','Gives unbounded access that names no one'],
+  ['open','Leaves access or exposure open after the event'],
+  ['works','Works as drafted']
+ ],
+ drafts:[
+  {id:'a',text:'A root token from Vault\'s initialisation is kept in a sealed envelope.',key:'unb',
+   why:'Unbounded and unattributable. Root bypasses every policy, whoever takes the envelope holds it for as long as the token lives, and its use does not name them.'},
+  {id:'b',text:'The break-glass policy attaches only to an OIDC role at the corporate identity provider.',key:'fails',
+   why:'It fails at the first step. The path to emergency access runs through the very service whose outage caused the emergency.'},
+  {id:'c',text:'The emergency access has no expiry.',key:'open',
+   why:'Access stays open after the event. Nothing ends it unless someone remembers to.'},
+  {id:'d',text:'Nothing is rotated after emergency use.',key:'open',
+   why:'Exposure stays open after the event. Every credential the responders touched is still valid and now known to them.'},
+  {id:'e',text:'Any one operator may invoke the procedure.',key:'unb',
+   why:'Unbounded and unattributable. One person can start it alone, so nobody else has agreed to it.'}
+ ],
+ near:'Both buckets describe access that nothing limits. Ask when the harm arises: while the procedure is in use, or only after the event.',
+ bad:'First move: run the step in the scenario. Can the responder carry it out with the identity provider down? If so, ask whom the access names and when it ends.',
+ sum1:{idle:'Choose what each feature does, then check again.',some:'Some readings need another look. Read the notes on the marked features and check again.',all:'Every reading holds. One feature fails the scenario outright, two give access nothing bounds, and two leave the door open after the event.'},
+ shares:[
+  {id:'s1',who:'Information security engineer, secrets and keys',fn:'Information Security'},
+  {id:'s2',who:'Information security engineer, secrets and keys',fn:'Information Security'},
+  {id:'s3',who:'Site reliability engineer, platform operations',fn:'IT and Data'},
+  {id:'s4',who:'Site reliability engineer, platform operations',fn:'IT and Data'},
+  {id:'s5',who:'Identity and access lead',fn:'Information Security'}
+ ],
+ threshold:3,
+ sharesBad:'Generating root needs three of the five shares. With fewer, nothing happens. First move: count the shares the quorum needs, then ask where the holders sit in the organisation.',
+ sharesNear:'The quorum is met, but every holder sits in one function. The corrected path asks for at least two functions, so that no single function can authorise it alone.',
+ sharesOk:'Three or more shares, from at least two functions. Creation becomes a recorded, multi-person event, and it needs no login at the identity provider. Treat emergency root generation as unavailable until it has been exercised outside production.',
+ boundIdle:'State the longest the token may be used.',
+ boundBad:'A bound has to be a positive number of hours. No bound is the draft\'s defect.',
+ boundOk:function(n){const t=2+n;const d=Math.floor(t/24);const hh=('0'+(t%24)).slice(-2);return `Stated: ${fmt(n)} hour${n===1?'':'s'}. If the repair starts at 02:00, the token is revoked by ${hh}:00${d>0?' '+(d===1?'the next day':'after '+fmt(d)+' days'):''} at the latest, and sooner when the repair is done. Any stated bound is accepted; a bound that outlasts the repair leaves access open after it.`;},
+ stepOpts:[
+  {id:'t1',text:'Confirm the generation appears in the audit record',v:true},
+  {id:'t2',text:'Use the token only for the stated repair',v:true},
+  {id:'t3',text:'Revoke the token when the repair is done',v:true},
+  {id:'t4',text:'Rotate every credential the token touched',v:true},
+  {id:'t5',text:'Review the record within five business days',v:true},
+  {id:'t6',text:'Keep the token in the safe for the next incident',v:false},
+  {id:'t7',text:'Hand the token to platform operations to hold',v:false}
+ ],
+ stepsOk:'Every closing question has an answer: the access was recorded, bounded, ended, cleaned up and reviewed. No token stands by for next time.',
+ stepsNear1:'One required step is missing. Check the closing questions: was it recorded, bounded, ended, cleaned up and reviewed?',
+ stepsNear2:'The right steps are there, but a standing token undoes them. The corrected path leaves no token behind.',
+ stepsBad:'Several required steps are missing. First move: ask what records the access, what bounds it, what ends it, what removes the exposure, and what lets a reviewer check it.',
+ sum2:{idle:'Make all three choices, then check again.',some:'Some parts need another look. Read the notes and check again.',all:'The path holds.'},
+ pathHead:'The corrected path',
+ path:[
+  'Three or more recovery-key holders, from at least two functions, generate a root token. Nothing depends on the identity provider.',
+  'The generation is confirmed in the audit record.',
+  'The token is used only for the stated repair, within the bound you set.',
+  'The token is revoked when the repair is done.',
+  'Every credential the token touched is rotated.',
+  'The record is reviewed within five business days.'
+ ],
+ second:{
+  intro:'Hold the corrected path fixed and move one fact: the two site reliability engineers who hold shares cannot be reached at 02:00, because platform operations covers business hours only.',
+  swap:'The platform operations holders are unreachable at 02:00',
+  fact:'Only the three Information Security holders can be reached. Nothing else has changed.',
+  restoreNote:'Restored. All five holders can be reached.',
+  fewer:'Fewer than three holders cannot generate root. Convene at least three.',
+  oneFn:['The quorum forms, but every holder sits in one function. The path cannot proceed as designed.','Relaxing the two-function rule is a decision for the client. The case names nobody who holds it, so the procedure stops here and the gap is raised. It is an open question for the client, not one for you to close.'],
+  idle:'Tick the holders you can convene, then see what follows.'
+ }
+};
+
+function selectWith(id,opts,ph){
+  const s=h('select',{id:id});
+  s.appendChild(option('',ph));
+  opts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+  return s;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.defs.forEach(function(d){$('#defs').appendChild(h('dt',{text:d[0]}));$('#defs').appendChild(h('dd',{text:d[1]}));});
+COPY.scenario.forEach(function(t){$('#scenario').appendChild(h('p',{text:t}));});
+$('#walkNote').textContent=COPY.walkNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+
+/* First pass */
+COPY.drafts.forEach(function(d){
+  const card=h('article',{class:'card',id:'card-'+d.id});
+  card.appendChild(h('p',{text:d.text}));
+  card.appendChild(h('div',{class:'ctl'},[h('label',{for:'sel-'+d.id,text:'In this scenario it'}),selectWith('sel-'+d.id,COPY.buckets,'Choose')]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+d.id,role:'status','aria-live':'polite'}));
+  $('#drafts').appendChild(card);
+});
+function walkState(sel,d){
+  if(!sel)return {s:'idle',m:'Choose what this feature does.'};
+  if(sel===d.key)return {s:'ok',m:d.why};
+  if((sel==='unb'&&d.key==='open')||(sel==='open'&&d.key==='unb'))return {s:'near',m:COPY.near};
+  return {s:'bad',m:COPY.bad};
+}
+$('#check1').addEventListener('click',function(){
+  let all=true,idle=false;
+  COPY.drafts.forEach(function(d){
+    const r=walkState($('#sel-'+d.id).value,d);
+    showFb($('#fb-'+d.id),$('#card-'+d.id),r);
+    if(r.s==='idle')idle=true;
+    if(r.s!=='ok')all=false;
+  });
+  if(all){
+    COPY.drafts.forEach(function(d){$('#sel-'+d.id).disabled=true;});
+    $('#check1').hidden=true;
+    $('#sum1').textContent=COPY.sum1.all;
+    $('#sec2').hidden=false;
+  }else{$('#sum1').textContent=idle?COPY.sum1.idle:COPY.sum1.some;}
+});
+
+/* Assembly */
+function shareBox(host,prefix){
+  COPY.shares.forEach(function(s,i){
+    const inp=h('input',{type:'checkbox',name:prefix+'share',value:s.id,id:prefix+s.id});
+    host.appendChild(h('label',{class:'opt',for:prefix+s.id},[inp,h('span',null,[h('span',{text:'Holder '+fmt(i+1)+': '+s.who}),h('br'),h('span',{class:'fn',text:'Function: '+s.fn})])]));
+  });
+}
+shareBox($('#shares'),'a-');
+COPY.stepOpts.forEach(function(o){
+  const inp=h('input',{type:'checkbox',name:'step',value:o.id});
+  $('#steps').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+});
+
+function chosenShares(prefix){
+  return Array.prototype.map.call(document.querySelectorAll('input[name='+prefix+'share]:checked'),function(x){return x.value.replace(prefix,'');});
+}
+function shareState(ids){
+  const n=ids.length;
+  const fns={};ids.forEach(function(id){COPY.shares.forEach(function(s){if(s.id===id)fns[s.fn]=true;});});
+  const nf=Object.keys(fns).length;
+  if(n<COPY.threshold)return {s:'bad',m:COPY.sharesBad};
+  if(nf<2)return {s:'near',m:COPY.sharesNear};
+  return {s:'ok',m:COPY.sharesOk};
+}
+function boundState(v){
+  if(v==='')return {s:'idle',m:COPY.boundIdle};
+  const n=Number(v);
+  if(!isFinite(n)||n<1||Math.floor(n)!==n)return {s:'bad',m:COPY.boundBad};
+  return {s:'ok',m:COPY.boundOk(n)};
+}
+function stepState(sel){
+  const req=COPY.stepOpts.filter(function(o){return o.v;});
+  const missing=req.filter(function(o){return sel.indexOf(o.id)===-1;}).length;
+  const extra=COPY.stepOpts.filter(function(o){return !o.v&&sel.indexOf(o.id)>-1;}).length;
+  if(!missing&&!extra)return {s:'ok',m:COPY.stepsOk};
+  if(!missing&&extra)return {s:'near',m:COPY.stepsNear2};
+  if(missing===1&&!extra)return {s:'near',m:COPY.stepsNear1};
+  return {s:'bad',m:COPY.stepsBad};
+}
+$('#check2').addEventListener('click',function(){
+  const sh=shareState(chosenShares('a-'));
+  const bd=boundState($('#bound').value);
+  const st=stepState(Array.prototype.map.call(document.querySelectorAll('input[name=step]:checked'),function(x){return x.value;}));
+  showFb($('#fbShares'),null,sh);
+  showFb($('#fbBound'),$('#boundcard'),bd);
+  showFb($('#fbSteps'),null,st);
+  if(sh.s==='ok'&&bd.s==='ok'&&st.s==='ok'){
+    document.querySelectorAll('#sec2 input').forEach(function(i){i.disabled=true;});
+    $('#check2').hidden=true;
+    $('#sum2').textContent=COPY.sum2.all;
+    const p=$('#path');p.textContent='';
+    p.appendChild(h('h3',{text:COPY.pathHead}));
+    const ol=h('ol');COPY.path.forEach(function(t){ol.appendChild(h('li',{text:t}));});
+    p.appendChild(ol);p.hidden=false;
+    $('#second').hidden=false;
+  }else{
+    $('#sum2').textContent=(bd.s==='idle')?COPY.sum2.idle:COPY.sum2.some;
+  }
+});
+
+/* Second pass: the platform operations holders cannot be reached */
+function buildV(){
+  const host=$('#vshares');
+  host.querySelectorAll('label').forEach(function(l){l.remove();});
+  COPY.shares.forEach(function(s,i){
+    const inp=h('input',{type:'checkbox',name:'v-share',value:s.id,id:'v-'+s.id});
+    const away=(s.fn==='IT and Data');
+    if(away)inp.disabled=true;
+    host.appendChild(h('label',{class:'opt',for:'v-'+s.id},[inp,h('span',null,[h('span',{text:'Holder '+fmt(i+1)+': '+s.who+(away?' (unreachable at 02:00)':'')}),h('br'),h('span',{class:'fn',text:'Function: '+s.fn})])]));
+  });
+}
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  buildV();
+  $('#vresult').hidden=true;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  document.querySelector('input[name=v-share]:not(:disabled)').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const ids=chosenShares('v-');
+  const box=$('#vresult');box.textContent='';
+  if(!ids.length){box.appendChild(h('p',{text:COPY.second.idle}));}
+  else if(ids.length<COPY.threshold){box.appendChild(h('p',{text:COPY.second.fewer}));}
+  else{COPY.second.oneFn.forEach(function(t){box.appendChild(h('p',{text:t}));});}
+  box.hidden=false;
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restoreNote;$('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>
