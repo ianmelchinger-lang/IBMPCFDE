@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mark how far each change can be undone</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f2024;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#f2f2f4;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif;padding-bottom:.25rem;border-bottom:3px solid var(--accent-soft)}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.mono{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:.92em}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:#faf8ff}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.card.mine{border:2px solid var(--accent)}
+.scope{border-left:5px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.field label,.flabel{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.stepact{font-size:1.02rem;font-weight:600}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.4rem 0 .8rem;font-size:.93rem}
+.facts dt{margin:0;font-weight:600;color:var(--muted)}
+.facts dd{margin:0}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:5px solid var(--accent);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}.facts{grid-template-columns:1fr}.facts dt{margin-top:.4rem}}
+
+.note{border:1px dashed var(--ctl);border-radius:8px;padding:10px 14px;margin:.5rem 0 .8rem;background:var(--soft)}
+.note p{margin:.2rem 0}
+.illus{font-size:.88rem;color:var(--muted)}
+.checks{border:0;padding:0;margin:.4rem 0}
+.checks legend{padding:0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Mark how far each change can be undone</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-classes">
+<h2 id="h-classes">Four reversal classes</h2>
+<dl id="classes"></dl>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">The change in the queue</h2>
+<p id="caseNote"></p>
+<div id="actions"></div>
+</section>
+
+<section aria-labelledby="h-note">
+<h2 id="h-note">The rollback note attached to the change</h2>
+<div class="note" id="noteText"></div>
+<fieldset class="checks" id="noteChecks"><legend id="noteLegend"></legend></fieldset>
+<div class="fb" id="fb-note" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-disp">
+<h2 id="h-disp">Hold or proceed</h2>
+<div class="card" id="card-disp">
+<div class="field"><label for="disp" id="dispLabel"></label><select id="disp"></select></div>
+<div class="fb" id="fb-disp" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="check">Check my answers</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Remove the copy</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" hidden>
+<p id="vfact"></p>
+<div class="card" id="card-v">
+<div class="field"><label for="v1" id="v1l"></label><select id="v1"></select></div>
+<div class="fb" id="fb-v" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this answer</button></div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A reversal boundary marks how far a change can be undone. Reverting a merge does not undo anything. The tool makes a new plan from the earlier configuration, against what exists now, and that plan may not restore what people rely on. Classify each action in one production change, say what a revert leaves behind, and test the attached rollback note against what it must state.`,
+ classes:[
+  ['restorable','Restorable by configuration','Putting the earlier configuration back returns the earlier condition. Nothing else is affected.'],
+  ['replaced','Replaced on reversal','The object is recreated with a new identity. Anything that refers to the old one must be pointed at the new one.'],
+  ['recovery','Needs data recovery','The object comes back empty. What it held is not in the configuration, so it needs a separate copy.'],
+  ['compensate','Reversible only by a compensating change','A new action offsets the old one, because reverting cannot. For example, restoring access after a role is removed means issuing fresh credentials.']
+ ],
+ caseNote:'The release and change manager has one production change with five actions queued for the Thursday window. The rollback note says the team will revert the merge. Classify each action, then say what a revert would leave for someone to deal with.',
+ classLabel:'Reversal class',
+ leftLabel:'What a revert leaves behind',
+ chooseClass:'Choose a class',
+ chooseLeft:'Choose what it leaves',
+ lefts:[
+  ['nothing','Nothing'],
+  ['ticket','A ticket to the engineer who maintains the allowlist'],
+  ['rebind','Anything that refers to the old object must be pointed at the new one'],
+  ['gone','The contents are gone and need a separate copy'],
+  ['revoked','Tokens issued under the role are revoked, and running jobs must log in again']
+ ],
+ actions:[
+  {id:'a',name:'Update a tag on the project',detail:'A label on the project changes value.',
+   key:{cls:'restorable',left:'nothing'},
+   why:'A tag holds one value, and nothing refers to it. Putting the old value back restores the earlier condition exactly, and a revert leaves nothing behind.'},
+  {id:'b',name:'Add an entry to the egress allowlist',detail:'The network and connectivity engineer maintains the allowlist, and any change to it needs a ticket.',
+   key:{cls:'restorable',left:'ticket'},
+   why:'The rule can be put back, so it is restorable. It is not restorable by the pipeline alone: the allowlist belongs to someone else, so the reversal runs through a ticket to the engineer who maintains it.'},
+  {id:'c',name:'Rename an alert policy',detail:'The plan replaces the policy: it is destroyed and created again.',
+   key:{cls:'replaced',left:'rebind'},
+   why:'A revert would replace the policy a second time. The recreated policy has a new identity, so anything that refers to the old one must be pointed at the new one.'},
+  {id:'d',name:'Change the location of the production asset bucket',detail:'The plan replaces the bucket. Illustrative: the class is what is assessed, not the argument that forces the replacement.',
+   key:{cls:'recovery',left:'gone'},
+   why:'A revert can recreate an empty bucket from configuration. The files people kept in it are not in the configuration, so they are gone unless a separate copy exists. This is the boundary: Terraform cannot reverse it.'},
+  {id:'e',name:'Create a login role for the plan stage',detail:'A new role in the secrets service: read-only, bound to pull-request events.',
+   key:{cls:'restorable',left:'revoked'},
+   why:'Reverting the merge deletes the role, which returns the earlier condition, so it is restorable. The consequence must be stated: tokens issued under the role are revoked, and running plan jobs must log in again.'}
+ ],
+ near:{
+  left:'The class holds. What a revert leaves behind is out of place. Ask what the revert does to this object, and what only the object itself held.',
+  cls:'What a revert leaves behind holds. The class is out of place. Ask what a revert recreates, and what it cannot.',
+  e:'What a revert leaves behind holds. The class is out of place: the revert only deletes the role. A compensating change would be needed to give back what the revoked tokens held, and that is a separate action.'
+ },
+ bad:'Both parts are out of place. First move: a revert makes a new plan from the earlier configuration against what exists now. For this action, ask what that plan would do to the object, and what only the object itself held.',
+ idle:'Choose a class and what a revert leaves behind.',
+ noteText:['Revert merge commit and re-run pipeline.','Owner: AI platform owner.'],
+ noteLegend:'Tick each thing the note states. Leave unticked what it does not state.',
+ noteItems:[
+  ['owner','An owner for the change',true],
+  ['action','The action to take',true],
+  ['boundary','The boundary: the point past which a revert loses something',false],
+  ['protect','Data protection: a copy of what a revert could destroy',false],
+  ['verify','A verification condition: how anyone will know the earlier condition is restored',false],
+  ['authority','Who may order and approve a reversal',false]
+ ],
+ noteOk:'The note names an action and an owner. It states no boundary, no data protection, no verification condition and no one authorised to order a reversal. An owner is not an authority: naming who answers for a change does not name who may reverse it.',
+ noteNear:'The structure holds. One statement is out of place: ',
+ noteBad:'More than one statement is out of place. First move: read the note one sentence at a time and ask what each sentence commits anyone to do, and what it leaves unsaid.',
+ dispLabel:'What should happen to this change as drafted?',
+ dispOpts:[
+  ['','Choose'],
+  ['x1','Approve it as drafted: reverting the merge is the safeguard'],
+  ['x2','Approve it as drafted, and add a rollback step to the pipeline'],
+  ['x3','Hold the bucket change, and approve the other four with a record that states each limit'],
+  ['x4','Hold the whole change until the bucket change is revised']
+ ],
+ dispMsg:{
+  x1:'A revert would replace the bucket and leave it empty. The limit has to be set before the apply, and a note that says revert does not set it.',
+  x2:'A rollback step runs the same revert plan, so it would empty the bucket in the same way. Adding a step does not change what the plan does.',
+  x3:'Held at the boundary. The four restorable actions can go ahead with a record that states each limit. The bucket change waits until it is revised or its contents are protected.',
+  x4:'Held at the boundary. Holding everything is the cautious route. The bucket change needs revising or protecting before any of it goes ahead.'
+ },
+ dispIdle:'Choose what should happen.',
+ summary:{
+  idle:'Choose a class and a consequence for every action, mark the note, and choose what happens to the change. Then check again.',
+  some:'Part of the answer needs another look. Read the notes on the marked items and check again.',
+  all:'Every part holds. One action reaches the boundary, the note states none of the limits it needs, and the change is held at that boundary.'
+ },
+ second:{
+  intro:'Hold the five classes fixed and move one fact about the bucket.',
+  swap:'A tested copy of the bucket\'s contents exists',
+  restore:'Removed. The bucket has no copy, as drafted.',
+  fact:'Suppose a copy of the bucket\'s contents exists and its restore has been tested. The record names who restores it and how success is checked. The class of the bucket action is unchanged: a revert still empties the bucket.',
+  label:'What should happen to the bucket change now?',
+  opts:[
+   ['','Choose'],
+   ['y1','Hold it: a revert still empties the bucket'],
+   ['y2','Proceed, and leave the note as it is: the copy exists'],
+   ['y3','Proceed, with the copy, the person who restores it and the check written into the record before approval']
+  ],
+  ok:'The class did not move: the bucket still comes back empty on a revert. What moved is whether the loss is covered. With the copy, the person who restores it and the check in the record, the change can proceed. A revert is still a new plan that someone reviews. It is not a guarantee.',
+  y1:'The class is unchanged, so holding is safe, but it is no longer the only safe move. The loss is now covered, and the question is whether the record says so.',
+  y2:'The copy helps only if the record names it. The note still states no boundary, no protection, no check and no authority, so nobody reading it can rely on the copy.',
+  idle:'Choose an answer.'
+ }
+};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.classes.forEach(function(c){$('#classes').appendChild(h('dt',{text:c[1]}));$('#classes').appendChild(h('dd',{text:c[2]}));});
+$('#caseNote').textContent=COPY.caseNote;
+COPY.noteText.forEach(function(t){$('#noteText').appendChild(h('p',{text:t}));});
+$('#noteLegend').textContent=COPY.noteLegend;
+$('#dispLabel').textContent=COPY.dispLabel;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+$('#v1l').textContent=COPY.second.label;
+
+COPY.actions.forEach(function(a){
+  const card=h('article',{class:'card',id:'card-'+a.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:'Action '+a.id}),h('span',{class:'stepact',text:a.name})]));
+  card.appendChild(h('p',{class:a.id==='d'?'':'',text:a.detail}));
+  const cl=h('select',{id:'cl-'+a.id}),lf=h('select',{id:'lf-'+a.id});
+  cl.appendChild(option('',COPY.chooseClass));COPY.classes.forEach(function(c){cl.appendChild(option(c[0],c[1]));});
+  lf.appendChild(option('',COPY.chooseLeft));COPY.lefts.forEach(function(c){lf.appendChild(option(c[0],c[1]));});
+  card.appendChild(h('div',{class:'pair'},[
+   h('div',{class:'field'},[h('label',{for:'cl-'+a.id,text:COPY.classLabel}),cl]),
+   h('div',{class:'field'},[h('label',{for:'lf-'+a.id,text:COPY.leftLabel}),lf])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:'fb-'+a.id,role:'status','aria-live':'polite'}));
+  $('#actions').appendChild(card);
+});
+COPY.noteItems.forEach(function(n){
+  const inp=h('input',{type:'checkbox',id:'nt-'+n[0],value:n[0]});
+  $('#noteChecks').appendChild(h('label',{class:'opt',for:'nt-'+n[0]},[inp,h('span',{text:'The note states: '+n[1].charAt(0).toLowerCase()+n[1].slice(1)})]));
+});
+COPY.dispOpts.forEach(function(o){$('#disp').appendChild(option(o[0],o[1]));});
+COPY.second.opts.forEach(function(o){$('#v1').appendChild(option(o[0],o[1]));});
+
+/* Keys */
+function actionResult(a){
+  const c=$('#cl-'+a.id).value,l=$('#lf-'+a.id).value;
+  if(!c||!l)return {s:'idle',m:COPY.idle};
+  const co=c===a.key.cls,lo=l===a.key.left;
+  if(co&&lo)return {s:'ok',m:a.why};
+  if(co)return {s:'near',m:COPY.near.left};
+  if(lo)return {s:'near',m:a.id==='e'&&c==='compensate'?COPY.near.e:COPY.near.cls};
+  return {s:'bad',m:COPY.bad};
+}
+function noteResult(){
+  const off=COPY.noteItems.filter(function(n){return $('#nt-'+n[0]).checked!==n[2];});
+  if(!off.length)return {s:'ok',m:COPY.noteOk};
+  if(off.length===1)return {s:'near',m:COPY.noteNear+off[0][1].charAt(0).toLowerCase()+off[0][1].slice(1)+'.'};
+  return {s:'bad',m:COPY.noteBad};
+}
+function dispResult(){
+  const v=$('#disp').value;
+  if(!v)return {s:'idle',m:COPY.dispIdle};
+  return {s:(v==='x3'||v==='x4')?'ok':'bad',m:COPY.dispMsg[v]};
+}
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  COPY.actions.forEach(function(a){
+    const r=actionResult(a);showFb($('#fb-'+a.id),$('#card-'+a.id),r);
+    if(r.s==='idle')anyIdle=true;if(r.s!=='ok')all=false;
+  });
+  const n=noteResult();showFb($('#fb-note'),null,n);if(n.s!=='ok')all=false;
+  const d=dispResult();showFb($('#fb-disp'),$('#card-disp'),d);
+  if(d.s==='idle')anyIdle=true;if(d.s!=='ok')all=false;
+  $('#summary').textContent=all?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+  if(all){
+    $$('main select,main input').forEach(function(i){i.disabled=true;});
+    $('#check').hidden=true;$('#second').hidden=false;
+    $('#v1').disabled=false;$('#swap').disabled=false;
+  }
+});
+
+/* Second pass */
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#v1').value='';$('#v1').disabled=false;
+  $('#fb-v').className='fb';$('#fb-v').textContent='';$('#card-v').className='card';
+  $('#vcheck').hidden=false;$('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  $('#v1').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const v=$('#v1').value;
+  let r;
+  if(!v)r={s:'idle',m:COPY.second.idle};
+  else if(v==='y3')r={s:'ok',m:COPY.second.ok};
+  else if(v==='y1')r={s:'near',m:COPY.second.y1};
+  else r={s:'bad',m:COPY.second.y2};
+  showFb($('#fb-v'),$('#card-v'),r);
+  if(r.s==='ok'){$('#v1').disabled=true;$('#vcheck').hidden=true;}
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restore;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

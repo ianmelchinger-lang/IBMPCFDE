@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first look at a pipeline that works</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f2024;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#f2f2f4;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif;padding-bottom:.25rem;border-bottom:3px solid var(--accent-soft)}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.mono{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:.92em}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:#faf8ff}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.card.mine{border:2px solid var(--accent)}
+.scope{border-left:5px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.field label,.flabel{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.stepact{font-size:1.02rem;font-weight:600}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.4rem 0 .8rem;font-size:.93rem}
+.facts dt{margin:0;font-weight:600;color:var(--muted)}
+.facts dd{margin:0}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:5px solid var(--accent);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}.facts{grid-template-columns:1fr}.facts dt{margin-top:.4rem}}
+
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:.6rem}
+.q{font-size:.9rem}
+.q .qname{display:block;color:var(--muted);margin-bottom:.15rem}
+.gives,.leaves{margin:.25rem 0}
+#reveal:focus{outline:none}
+@media (max-width:480px){.qrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker" id="kicker"></p>
+<h1>Your first look at a pipeline that works</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-sit">
+<h2 id="h-sit">What you know</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-read">
+<h2 id="h-read">Commit to a reading</h2>
+<p>Choose the move you would make first. Then say which of the four open questions it will settle. Your answer locks before anything is shown.</p>
+<form id="form" novalidate>
+<fieldset id="moves"><legend>Your first move</legend></fieldset>
+<fieldset id="expect"><legend>The four open questions: which do you expect your move to settle?</legend>
+<p class="hint">Tick any. Leave all unticked if you expect it to settle none.</p></fieldset>
+<button type="submit" class="btn" id="lock" disabled>Lock my reading</button>
+</form>
+</section>
+
+<section id="reveal" hidden aria-labelledby="h-rev" tabindex="-1">
+<h2 id="h-rev">What each move settles</h2>
+<div id="revealBody"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+
+/* All copy lives in this block. */
+const COPY={
+ kicker:'A fictional case: the Sample Enterprise',
+ lead:`You are the enterprise AI deployment engineer, embedded with the Sample Enterprise's insurance subsidiary. The deployment is now described in code, and its credentials have a design. This is what you know when the release and change manager asks you to confirm that the pipeline can carry production changes.`,
+ facts:[
+  `The pipeline runs a plan when a pull request opens. A plan is the list of changes a tool proposes to make before it makes them. The change is applied when the request merges with approval.`,
+  `Until now, each production change has been walked through by hand in the Thursday evening change window. The sponsor wants that to stop, because every hand-walked change uses time that scaling work needs.`,
+  `The team has already required a named approver on every merge, moved its credentials into the secrets service, and marked every secret input as sensitive so that it no longer prints.`,
+  `The pipeline has three stages: validate, plan and apply. Each logs in to the secrets service when it starts.`,
+  `Changes go in, plans appear and approvals are clicked. The rollback line in every change record reads "revert the merge."`,
+  `Three people have asked questions that nobody has answered. The internal audit lead wants proof that what was approved is what changed. The information security engineer for secrets and keys wants to know where retrieved values go. The AI platform owner wants to know what happens if a change turns out to be wrong.`
+ ],
+ questions:[
+  {id:'same',short:'whether what ran is what was approved',text:'Is the change that ran the change that was approved?'},
+  {id:'reach',short:'what a pull request can reach',text:'What can a pull request that nobody has reviewed reach in production?'},
+  {id:'copies',short:'where secrets are copied',text:'Where is each retrieved secret copied, and who can read the copies?'},
+  {id:'undo',short:'how far a change can be undone',text:'How far can a bad change be undone?'}
+ ],
+ moves:[
+  {id:'m1',name:'Check that every production merge has a named approver',desc:'Read the approval log for the last quarter.',
+   gives:'Proof that each merged request carried a named person\'s approval.',
+   leaves:'The approval is attached to a request. The pipeline plans again when the request merges, so nothing here shows that the plan applied is the plan anyone read. Reach, copies and reversal are not in the log at all.',
+   st:['partly','open','open','open']},
+  {id:'m2',name:'Check that no secret is stored outside the secrets service',desc:'Search the repository and the pipeline settings for stored credentials.',
+   gives:'A list of where credentials are stored today, including any key left in pipeline settings.',
+   leaves:'Retrieval at run time says where a value comes from, not where it is written afterward. A stored key in pipeline settings is one thing a stage may reach, but the search does not show what else a stage can reach.',
+   st:['open','partly','partly','open']},
+  {id:'m3',name:'Confirm that every secret input is marked sensitive',desc:'Walk the configuration and flag any secret that still prints.',
+   gives:'A confirmed list of the values the team treats as secret.',
+   leaves:'The flag hides a value from displayed output. The value can still sit in files the pipeline keeps, and the check does not open them.',
+   st:['open','open','open','open']},
+  {id:'m4',name:'Read the pipeline definition from end to end',desc:'Follow each stage from its trigger to its last step.',
+   gives:'How the pipeline is built: which stage plans, which applies, which login each stage uses, and where saved files go.',
+   leaves:'A definition shows design, not what any run did. It names the login each stage uses, but what that login can reach is set in the secrets service. How far a change can be undone is not in it at all.',
+   st:['partly','partly','partly','open']},
+  {id:'m5',name:'Review who can open a pull request',desc:'List the people and accounts that can propose a change.',
+   gives:'The list of people whose changes start a pipeline run.',
+   leaves:'That is who can start a run, not what a run can reach once it starts. It says nothing about the other three questions.',
+   st:['open','partly','open','open']},
+  {id:'m6',name:'Rehearse a revert of the last production change',desc:'Make the plan a revert would produce, against today\'s state, in a non-production copy.',
+   gives:'For that one change, what a revert would restore and what it would lose.',
+   leaves:'One change shows one limit. It does not show whether the approval matched what ran, what a stage can reach, or where secrets are copied.',
+   st:['open','open','open','partly']}
+ ],
+ stateLabel:{open:'Open',partly:'Settled in part'},
+ close1:'Each of these moves is sound work. None settles any question in full, and each leaves most of the four open. The records they produce also stay apart: the approval, the stage\'s authority, the secret\'s copies and the reversal limit are four separate facts, and nothing yet ties them to one change.',
+ close2:'What has to be in place first is a delivery path in which each step takes up exactly what the step before it approved, each stage holds only the authority its step needs, every copy of a secret is accounted for, and the limit of what can be undone is written down before anything runs. Building that path for a change is the capability that makes every move above worth doing.'
+};
+
+let committed=null;   /* recorded at lock, before anything is revealed */
+
+$('#kicker').textContent=COPY.kicker;
+$('#lead').textContent=COPY.lead;
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+
+COPY.moves.forEach(function(m){
+  const inp=h('input',{type:'radio',name:'move',value:m.id});
+  const lab=h('label',{class:'opt'},[inp,h('span',null,[h('strong',{text:m.name}),h('br'),h('span',{class:'d',text:m.desc})])]);
+  $('#moves').appendChild(lab);
+});
+COPY.questions.forEach(function(q){
+  const inp=h('input',{type:'checkbox',name:'expect',value:q.id});
+  $('#expect').appendChild(h('label',{class:'opt'},[inp,h('span',{text:q.text})]));
+});
+
+const form=$('#form');
+const lockBtn=$('#lock');
+form.addEventListener('change',function(){
+  if(committed)return;
+  lockBtn.disabled=!document.querySelector('input[name=move]:checked');
+});
+
+function setLocked(state){
+  $$('#form input').forEach(function(i){i.disabled=state;});
+  lockBtn.disabled=true;
+}
+
+function expectationText(m,expects){
+  const out=[];
+  const picked=COPY.questions.filter(function(q){return expects.indexOf(q.id)>-1;});
+  if(!picked.length){
+    out.push('You expected it to settle none of the four questions.');
+  }else{
+    picked.forEach(function(q){
+      const i=COPY.questions.indexOf(q);
+      out.push(m.st[i]==='open'
+        ? `You expected it to settle ${q.short}. It leaves that question open.`
+        : `You expected it to settle ${q.short}. It settles that question only in part.`);
+    });
+  }
+  const partly=[];
+  m.st.forEach(function(s,i){if(s==='partly')partly.push(COPY.questions[i].short);});
+  if(!partly.length){out.push('In fact it leaves all four open.');}
+  else{out.push(`In fact it settles ${partly.join(' and ')} in part and leaves the other ${fmt(4-partly.length)} open.`);}
+  return out.join(' ');
+}
+
+function moveCard(m,mine){
+  const card=h('article',{class:'card'+(mine?' mine':'')});
+  if(mine)card.appendChild(h('span',{class:'tag',text:'Your move'}));
+  card.appendChild(h('h3',{text:m.name}));
+  card.appendChild(h('p',{class:'gives'},[h('strong',{text:'What it gives you: '}),m.gives]));
+  card.appendChild(h('p',{class:'leaves'},[h('strong',{text:'What it leaves open: '}),m.leaves]));
+  const row=h('div',{class:'qrow'});
+  COPY.questions.forEach(function(q,i){
+    row.appendChild(h('div',{class:'q'},[
+      h('span',{class:'qname',text:q.text}),
+      h('span',{class:'chip '+m.st[i],text:COPY.stateLabel[m.st[i]]})
+    ]));
+  });
+  card.appendChild(row);
+  return card;
+}
+
+function renderReveal(){
+  const body=$('#revealBody');
+  body.textContent='';
+  const mine=COPY.moves.filter(function(m){return m.id===committed.move;})[0];
+  body.appendChild(h('p',null,[h('strong',{text:'You chose: '}),mine.name+'.']));
+  body.appendChild(h('p',{text:expectationText(mine,committed.expects)}));
+  body.appendChild(moveCard(mine,true));
+  body.appendChild(h('p',{class:'hint',text:'The other five moves, against the same four questions.'}));
+  COPY.moves.forEach(function(m){if(m!==mine)body.appendChild(moveCard(m,false));});
+  body.appendChild(h('div',{class:'close'},[h('p',{text:COPY.close1}),h('p',{text:COPY.close2})]));
+  const again=h('button',{type:'button',class:'btn secondary',id:'again',text:'Start again'});
+  again.addEventListener('click',reset);
+  body.appendChild(h('p',null,[again]));
+}
+
+form.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(committed)return;
+  const mv=document.querySelector('input[name=move]:checked');
+  if(!mv)return;
+  committed={
+    move:mv.value,
+    expects:$$('input[name=expect]:checked').map(function(x){return x.value;})
+  };
+  setLocked(true);
+  renderReveal();
+  const box=$('#reveal');
+  box.hidden=false;
+  box.focus();
+});
+
+function reset(){
+  committed=null;
+  $$('#form input').forEach(function(i){i.checked=false;i.disabled=false;});
+  lockBtn.disabled=true;
+  $('#revealBody').textContent='';
+  $('#reveal').hidden=true;
+  const first=document.querySelector('input[name=move]');
+  if(first)first.focus();
+}
+})();
+</script>
+</body>
+</html>

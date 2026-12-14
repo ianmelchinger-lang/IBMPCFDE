@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give each pipeline stage only what its step needs</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f2024;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#f2f2f4;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif;padding-bottom:.25rem;border-bottom:3px solid var(--accent-soft)}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.mono{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:.92em}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:#faf8ff}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.card.mine{border:2px solid var(--accent)}
+.scope{border-left:5px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.field label,.flabel{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.stepact{font-size:1.02rem;font-weight:600}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.4rem 0 .8rem;font-size:.93rem}
+.facts dt{margin:0;font-weight:600;color:var(--muted)}
+.facts dd{margin:0}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:5px solid var(--accent);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}.facts{grid-template-columns:1fr}.facts dt{margin-top:.4rem}}
+
+.drafted{background:var(--soft);border-radius:8px;padding:8px 12px;margin:.3rem 0 .8rem;font-size:.92rem}
+.drafted strong{font-weight:600}
+.drafted ul{margin:.2rem 0 0;padding-left:1.1rem}
+.trigger{font-size:.92rem;margin:.1rem 0 .5rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Give each pipeline stage only what its step needs</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Three terms</h2>
+<dl id="terms"></dl>
+</section>
+
+<section aria-labelledby="h-case">
+<h2 id="h-case">The pipeline as drafted</h2>
+<ul id="facts"></ul>
+<div class="scope" id="rule"></div>
+</section>
+
+<section aria-labelledby="h-matrix">
+<h2 id="h-matrix">Build the matrix</h2>
+<p class="hint" id="matrixNote"></p>
+<div id="stages"></div>
+
+<div class="card" id="card-j">
+<h3 id="jh"></h3>
+<p class="hint" id="jhint"></p>
+<div class="field"><label for="j" id="jl"></label><select id="j"></select></div>
+<div class="fb" id="fb-j" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card" id="card-r">
+<h3 id="rh"></h3>
+<p class="hint" id="rhint"></p>
+<div class="pair">
+<div class="field"><label for="r1">Fix first</label><select id="r1"></select></div>
+<div class="field"><label for="r2">Fix second</label><select id="r2"></select></div>
+</div>
+<div class="fb" id="fb-r" role="status" aria-live="polite"></div>
+</div>
+
+<div class="bar"><button type="button" class="btn" id="check">Check the matrix</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the drafted binding</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" hidden>
+<p id="vfact"></p>
+<div class="card" id="card-v">
+<div class="field"><label for="v1" id="v1l"></label><select id="v1"></select></div>
+<div class="fb" id="fb-v" role="status" aria-live="polite"></div>
+</div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this ranking</button></div>
+<p id="vsummary" class="summary" role="status" aria-live="polite"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`Pipeline stage authority is the set of permissions a job receives for its part of a deployment. As drafted, every stage logs in to the secrets service through the same role and holds the same reach. Decide what each stage needs, choose how apply gets its authority, and rank what to fix first.`,
+ terms:[
+  ['Claim','A fact in the token the pipeline platform signs for a job, such as the repository it comes from or the event that started it. The secrets service checks claims before it lets a job use a role.'],
+  ['Lease','The time a credential obtained at run time stays valid. When the lease ends, the credential ends with it.'],
+  ['Stored credential','A key kept in pipeline settings. It lasts until someone removes it and travels with every export of those settings.']
+ ],
+ facts:[
+  'Validate runs on any pull request event and checks the syntax of the configuration.',
+  'Plan runs on a pull request and saves a plan. Apply runs when a request merges to the main branch, after approval by the release and change manager.',
+  'Every stage logs in to the secrets service through one role. The only claim that role checks is the repository. It checks nothing about the branch or the event.',
+  'That role carries the deploy policy. As drafted, the policy allows reading the production secrets, and every stage receives it.',
+  'The key for the apply identity, which can change production, is stored as a pipeline variable that every stage can read. A separate read-only identity for planning exists.'
+ ],
+ rule:['Design rule: a stage triggered by unmerged code runs what its author wrote. Give it no authority you would not give the author.','Confirm in the client\'s environment that the role enforces the claims it is meant to check. This practice assumes it does.'],
+ matrixNote:'For each stage, choose the least authority that lets the step do its work. Then choose how apply gets its IBM Cloud authority, and rank the two findings that matter most. Nothing is timed.',
+ cols:[
+  {k:'claims',label:'Claims the secrets service checks',opts:[['none','None: the stage does not log in'],['repo','The repository only'],['repo-pr','The repository and the pull-request event'],['repo-main','The repository, the main branch and the approved deployment event']]},
+  {k:'policy',label:'Secrets-service policy',opts:[['none','None'],['read','A read-only policy with no production secret paths'],['deploy','The deploy policy']]},
+  {k:'ibm',label:'IBM Cloud authority',opts:[['none','None'],['read','Read on state and target only'],['write','Write: change production']]}
+ ],
+ drafted:['Claims checked: the repository only','Policy: the deploy policy','IBM Cloud authority: apply, through the stored key'],
+ stages:[
+  {id:'S1',name:'Validate',trigger:'Any pull request event',key:{claims:'none',policy:'none',ibm:'none'},
+   why:'Validate checks syntax in files it already holds. It needs no login, no policy and no IBM Cloud authority, so every drafted grant is struck.'},
+  {id:'S2',name:'Plan',trigger:'A pull request, with the workspace chosen by its target label',key:{claims:'repo-pr',policy:'read',ibm:'read'},
+   why:'Plan reads state and the target and nothing else. It logs in through a read role bound to the pull-request event, acts as the read-only plan identity, and holds no production secret paths. Whatever the pull request changes, the stage can only read.'},
+  {id:'S3',name:'Apply',trigger:'A merge to main, after approval by the release and change manager',key:{claims:'repo-main',policy:'deploy',ibm:'write'},
+   why:'Apply writes, so it holds the deploy policy and the apply identity. It should hold them only for the approved deployment: bound to the repository, the main branch and the approved deployment event.'}
+ ],
+ colName:{claims:'the claims checked',policy:'the policy',ibm:'the IBM Cloud authority'},
+ stageNear:'The structure holds. One column is out of place: ',
+ stageNearTail:'. Ask what the step does with it, and give it only that.',
+ stageBad:'More than one column is out of place. First move: for this step, ask whether it changes production, reads it, or touches neither. Give it the least authority that allows that and no more.',
+ idle:'Choose all three columns for this stage.',
+ jHead:'How does apply get its IBM Cloud authority when it runs?',
+ jHint:'This is a judgment. Two routes are accepted. One is flagged.',
+ jLabel:'Apply\'s IBM Cloud authority',
+ jOpts:[['profile','A trusted profile tied to the runner\'s own identity, where the runner supports it'],['leased','A credential retrieved from the secrets service at run time, with a lease'],['stored','The key already stored in the pipeline variable']],
+ jMsg:{
+  profile:'Accepted. No distributed secret is needed, and nothing stored remains. Whether this runner supports a trusted profile is not yet established, so record it as an open question. Where the runner does not support one, document and protect the credential instead.',
+  leased:'Accepted. The credential ends with its lease. Whether the secrets service can broker the credential the provider needs is not yet established, so retrieve it at run time through an approved path and do not claim the service issues it dynamically.',
+  stored:'Flagged. A stored key lasts until someone removes it, any export of the pipeline settings carries it, and as drafted every stage can read it. It is the second finding below.'
+ },
+ jIdle:'Choose a route.',
+ rHead:'Rank the findings by consequence',
+ rHint:'Choose the two findings you would fix first, in order. Rank by who or what could use the gap, and what they could then do.',
+ findings:[
+  ['F1','One login role, bound only to the repository, serves every stage'],
+  ['F2','The apply key is stored in a pipeline variable that every stage can read'],
+  ['F3','Validate logs in to the secrets service though it needs nothing from it'],
+  ['F4','Plan can read the production secrets, through the shared role']
+ ],
+ rOk:'Correct order. The repository-only binding comes first: it makes every stage, including one that runs unreviewed code, eligible for the deploy role, so every other control rests on it. The stored apply key comes second: it outlives its job, it travels with every export of the settings, and a stage can read it without logging in anywhere. The other two are results of the first or small beside it.',
+ rSwap:'Both are the right two findings. Their order is out of place.',
+ rOne:'One position holds and one is out of place. ',
+ rBad:'Neither position holds. First move: for each finding, ask who or what could use it and what they could then do to production. Rank the widest reach first.',
+ rSame:'Choose two different findings.',
+ rIdle:'Choose a finding for each position.',
+ summary:{
+  idle:'Choose every column, the route for apply and both rankings, then check again.',
+  some:'Part of the matrix needs another look. Read the notes and check again.',
+  all:'The matrix holds. Each stage carries only what its step does, the route for apply is accepted, and the ranking puts the widest reach first.'
+ },
+ second:{
+  intro:'Hold the matrix fixed and move one fact. Suppose the deploy role is now bound to the repository, the main branch and the approved deployment event, and the secrets service enforces that binding.',
+  swap:'Bind the deploy role to the main branch and the approved deployment event',
+  restore:'Restored. The role is bound to the repository only, as drafted.',
+  fact:'The first finding is resolved. Validate and plan can no longer use the deploy role, so plan needs a read role of its own. Three findings remain.',
+  label:'Which finding is first now?',
+  findings:[
+   ['F2','The apply key is stored in a pipeline variable that every stage can read'],
+   ['F3','Validate still tries to log in though it needs nothing from the secrets service'],
+   ['F5','Plan has no role it can log in with, and needs its own read role']
+  ],
+  ok:'The stored key moves to first. Narrowing the binding did nothing to it: a stage can still read it and change production without logging in anywhere. The missing plan role is a gap to build, and the validate login is excess without consequence. The ranking moved because the top finding was removed. A ranking is an argument, and it changes when the facts under it change.',
+  bad:'Ask which remaining finding still lets a stage change production without any check, and which is a gap to build or an excess with no reach.',
+  idle:'Choose a finding.'
+ }
+};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+COPY.rule.forEach(function(t){$('#rule').appendChild(h('p',{text:t}));});
+$('#matrixNote').textContent=COPY.matrixNote;
+$('#jh').textContent=COPY.jHead;$('#jhint').textContent=COPY.jHint;$('#jl').textContent=COPY.jLabel;
+$('#rh').textContent=COPY.rHead;$('#rhint').textContent=COPY.rHint;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+$('#vfact').textContent=COPY.second.fact;
+$('#v1l').textContent=COPY.second.label;
+
+/* Stage cards */
+COPY.stages.forEach(function(st){
+  const card=h('article',{class:'card',id:'card-'+st.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:st.id}),h('span',{class:'stepact',text:st.name})]));
+  card.appendChild(h('p',{class:'trigger'},[h('strong',{text:'Trigger: '}),st.trigger+'.']));
+  const dr=h('div',{class:'drafted'},[h('strong',{text:'As drafted, this stage holds'})]);
+  const ul=h('ul');COPY.drafted.forEach(function(t){ul.appendChild(h('li',{text:t}));});dr.appendChild(ul);
+  card.appendChild(dr);
+  const row=h('div',{class:'trio'});
+  COPY.cols.forEach(function(c){
+    const s=h('select',{id:'st-'+st.id+'-'+c.k});
+    s.appendChild(option('','Choose'));
+    c.opts.forEach(function(o){s.appendChild(option(o[0],o[1]));});
+    row.appendChild(h('div',{class:'field'},[h('label',{for:'st-'+st.id+'-'+c.k,text:c.label}),s]));
+  });
+  card.appendChild(row);
+  card.appendChild(h('div',{class:'fb',id:'fb-'+st.id,role:'status','aria-live':'polite'}));
+  $('#stages').appendChild(card);
+});
+(function(){
+  const j=$('#j');j.appendChild(option('','Choose a route'));
+  COPY.jOpts.forEach(function(o){j.appendChild(option(o[0],o[1]));});
+  [$('#r1'),$('#r2')].forEach(function(s){
+    s.appendChild(option('','Choose a finding'));
+    COPY.findings.forEach(function(f){s.appendChild(option(f[0],f[0]+'. '+f[1]));});
+  });
+  const v=$('#v1');v.appendChild(option('','Choose a finding'));
+  COPY.second.findings.forEach(function(f){v.appendChild(option(f[0],f[1]));});
+})();
+
+/* Keys */
+function stageResult(st){
+  const vals={};
+  let missing=false;
+  COPY.cols.forEach(function(c){vals[c.k]=$('#st-'+st.id+'-'+c.k).value;if(!vals[c.k])missing=true;});
+  if(missing)return {s:'idle',m:COPY.idle};
+  const off=COPY.cols.filter(function(c){return vals[c.k]!==st.key[c.k];});
+  if(!off.length)return {s:'ok',m:st.why};
+  if(off.length===1)return {s:'near',m:COPY.stageNear+COPY.colName[off[0].k]+COPY.stageNearTail};
+  return {s:'bad',m:COPY.stageBad};
+}
+function judgmentResult(){
+  const v=$('#j').value;
+  if(!v)return {s:'idle',m:COPY.jIdle};
+  return {s:v==='stored'?'bad':'ok',m:COPY.jMsg[v]};
+}
+function rankResult(){
+  const a=$('#r1').value,b=$('#r2').value;
+  if(!a||!b)return {s:'idle',m:COPY.rIdle};
+  if(a===b)return {s:'bad',m:COPY.rSame};
+  if(a==='F1'&&b==='F2')return {s:'ok',m:COPY.rOk};
+  if(a==='F2'&&b==='F1')return {s:'near',m:COPY.rSwap};
+  if(a==='F1')return {s:'near',m:COPY.rOne+'The second position is out of place.'};
+  if(b==='F2')return {s:'near',m:COPY.rOne+'The first position is out of place.'};
+  return {s:'bad',m:COPY.rBad};
+}
+function secondResult(){
+  const v=$('#v1').value;
+  if(!v)return {s:'idle',m:COPY.second.idle};
+  return v==='F2'?{s:'ok',m:COPY.second.ok}:{s:'bad',m:COPY.second.bad};
+}
+
+$('#check').addEventListener('click',function(){
+  let all=true,anyIdle=false;
+  COPY.stages.forEach(function(st){
+    const r=stageResult(st);showFb($('#fb-'+st.id),$('#card-'+st.id),r);
+    if(r.s==='idle')anyIdle=true;if(r.s!=='ok')all=false;
+  });
+  const j=judgmentResult();showFb($('#fb-j'),$('#card-j'),j);
+  const k=rankResult();showFb($('#fb-r'),$('#card-r'),k);
+  [j,k].forEach(function(r){if(r.s==='idle')anyIdle=true;if(r.s!=='ok')all=false;});
+  $('#summary').textContent=all?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+  if(all){
+    $$('#stages select,#j,#r1,#r2').forEach(function(s){s.disabled=true;});
+    $('#check').hidden=true;
+    $('#second').hidden=false;
+  }
+});
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  $('#v1').value='';$('#v1').disabled=false;
+  $('#fb-v').className='fb';$('#fb-v').textContent='';$('#card-v').className='card';
+  $('#vsummary').textContent='';
+  $('#vcheck').hidden=false;$('#vwrap').hidden=false;
+  $('#swap').hidden=true;$('#restore').hidden=false;
+  $('#v1').focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const r=secondResult();
+  showFb($('#fb-v'),$('#card-v'),r);
+  if(r.s==='ok'){$('#v1').disabled=true;$('#vcheck').hidden=true;$('#vsummary').textContent='';}
+  else $('#vsummary').textContent=r.s==='idle'?COPY.second.idle:'This ranking needs another look. Read the note and check again.';
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restore;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>

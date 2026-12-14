@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule on five production applies</title>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#1f2024;--muted:#73777D;--line:#D6CAFE;--ctl:#73777D;--soft:#f2f2f4;--accent:#8A40FC;--accent-ink:#ffffff;--accent-soft:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#8A40FC}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--muted);font-size:.82rem;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;font:600 1.18rem/1.3 Georgia,"Times New Roman",serif;padding-bottom:.25rem;border-bottom:3px solid var(--accent-soft)}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+code,.mono{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:.92em}
+.hint{color:var(--muted);font-size:.92rem}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.panel.tint{background:#faf8ff}
+.card.ok{border-left:6px solid var(--ok)}
+.card.near{border-left:6px solid var(--near)}
+.card.bad{border-left:6px solid var(--bad)}
+.card.mine{border:2px solid var(--accent)}
+.scope{border-left:5px solid var(--accent);background:var(--panel);padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.scope p{margin:.2rem 0}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.opt .d{color:var(--muted);font-size:.92rem}
+select{font:inherit;font-size:.95rem;padding:.45rem .5rem;border:1px solid var(--ctl);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+select:disabled{background:var(--soft);color:var(--muted)}
+.field label,.flabel{display:block;font-weight:600;font-size:.9rem;margin-bottom:.2rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.secondary{background:#fff;color:var(--accent)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.chip.partly{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb{margin-top:.6rem;font-size:.95rem}
+.fb:empty{display:none}
+.fb.ok .chip{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.fb.near .chip{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.fb.bad .chip{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb.idle .chip{background:var(--soft);color:var(--ink);border-color:var(--ctl)}
+.stephead{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.5rem}
+.stepid{font-size:.8rem;font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:.1rem .5rem}
+.stepact{font-size:1.02rem;font-weight:600}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:.4rem 0 .8rem;font-size:.93rem}
+.facts dt{margin:0;font-weight:600;color:var(--muted)}
+.facts dd{margin:0}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:5px solid var(--accent);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}.pair,.trio{grid-template-columns:1fr}.stephead{flex-wrap:wrap}.facts{grid-template-columns:1fr}.facts dt{margin-top:.4rem}}
+
+.rec dl.facts{margin:.3rem 0 .8rem}
+.digest{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-weight:700}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Rule on five production applies</h1>
+<p id="lead"></p>
+</header>
+
+<section aria-labelledby="h-terms">
+<h2 id="h-terms">Four links that must all hold</h2>
+<dl id="links"></dl>
+<p id="method"></p>
+</section>
+
+<section aria-labelledby="h-recs">
+<h2 id="h-recs">The records</h2>
+<p class="hint" id="recNote"></p>
+<div id="recs"></div>
+<div class="bar"><button type="button" class="btn" id="check">Check my rulings</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+</section>
+
+<section id="second" class="panel tint" hidden aria-labelledby="h-second">
+<h2 id="h-second" style="margin-top:0">Move one assumption</h2>
+<p id="secondIntro"></p>
+<button type="button" class="btn secondary" id="swap"></button>
+<button type="button" class="btn secondary" id="restore" hidden>Restore the original order</button>
+<p id="restoreNote" class="hint" role="status" aria-live="polite"></p>
+<div id="vwrap" hidden>
+<div id="vrecs"></div>
+<div class="bar"><button type="button" class="btn" id="vcheck">Check this ruling</button></div>
+<p id="vsummary" class="summary" role="status" aria-live="polite"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function option(v,t){return h('option',{value:v,text:t});}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function showFb(box,cardEl,res){
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip',text:CHIP[res.s]}));
+  box.appendChild(document.createTextNode(res.m||''));
+  if(cardEl)cardEl.className='card '+(res.s==='idle'?'':res.s);
+}
+
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`An approval authorises a change only when it names the exact plan that was applied, and that plan was still current when it ran. A plan digest is a fingerprint calculated from a saved plan file: two files with the same digest are the same file. State is the tool's record of what exists. A plan goes stale when another change is applied to the same state after the plan was made. Rule on each production apply below, and name the link that broke wherever you reject one.`,
+ links:[
+  ['inside','Inside the pipeline','The apply ran in the pipeline, from a plan on record, and not from a person\'s session. A run outside the pipeline has no record to test the other three links against, so ask this first.'],
+  ['file','Same file','The digest recorded at approval equals the digest of the file applied. There is no tolerance: any difference means a different file.'],
+  ['first','Approval first','The approval was recorded before the apply started.'],
+  ['current','Still current','No other apply to the same state landed between the time the plan was made and the time this apply ran.']
+ ],
+ method:'Rule on one record at a time. Check the links in the order listed and stop at the first that fails. An apply is authorised only when all four hold.',
+ recNote:'Each record comes from a different Thursday change window, on the production workspace. Times are US Central. Choose a ruling for every record, then check.',
+ chooseRuling:'Choose a ruling',
+ chooseLink:'Choose the link that broke',
+ noLink:'No link broke',
+ rulingLabel:'Ruling',
+ linkLabel:'Link that broke',
+ idle:'Choose a ruling and, if you reject the apply, the link that broke.',
+ method1:'An apply is authorised only when all four links hold together. First move: ask where the apply ran. Then compare the approved digest with the applied digest, then the two times, then look for other applies to the state since the plan was made.',
+ nearLink:'The ruling holds. The link is out of place. Walk the four links in the order listed and stop at the first that fails; it is not the one you chose.',
+ summary:{
+  idle:'Choose a ruling for every record, then check again.',
+  some:'Some rulings need another look. Read the notes on the marked records, change your choices and check again.',
+  all:'All five rulings hold. One rejected record had matching digests and an approval before the apply. Only the apply history of the state showed that the plan was stale. A fingerprint shows the file is the same. It cannot show that the state is.'
+ },
+ second:{
+  intro:'Hold the file, the digest and the approval fixed. Change only the order of two applies on the record you found hardest to catch.',
+  swap:'Move request 43\'s apply to 17:45',
+  restore:'Restored. Request 43 applies at 20:10 again.',
+  summaryIdle:'Choose a ruling for this record, then check again.',
+  summarySome:'This ruling needs another look. Read the note and check again.',
+  all:'The file, the digest and the approval did not change. The order of two applies did, and the ruling moved with it. Only the apply history of the state shows whether a plan is still current.'
+ }
+};
+const APPROVER='Release and change manager';
+const PIPE='Pipeline apply stage';
+
+/* key.ok means every link holds; key.link is the first link that fails. */
+const RECORDS=[
+ {id:'P1',title:'Request 41',f:[['Plan made','19:20'],['Approved digest','a1f3'],['Approver',APPROVER],['Approval time','19:40'],['Applied digest','a1f3'],['Apply time','20:05'],['Applied by',PIPE],['Other applies to this state since the plan was made','None']],
+  key:{ok:true},
+  why:'Authorised. The digests match at approval and at apply, the approval at 19:40 came before the apply at 20:05, no other apply reached the state after the plan was made, and the apply ran in the pipeline. All four links hold.'},
+ {id:'P2',title:'Request 42',f:[['Plan made','19:00'],['Approved digest','7c2e'],['Approver',APPROVER],['Approval time','19:15'],['Applied digest','9b10'],['Apply time','20:40'],['Applied by',PIPE],['Other applies to this state since the plan was made','None']],
+  key:{link:'file'},
+  why:'Not authorised: same file. The approved digest is 7c2e and the applied digest is 9b10, so the apply ran a different plan from the one approved. A digest comparison has no tolerance.'},
+ {id:'P3',title:'Request 44',f:[['Plan made','18:00'],['Approved digest','d4a8'],['Approver',APPROVER],['Approval time','18:45'],['Applied digest','d4a8'],['Apply time','20:30'],['Applied by',PIPE],['Other applies to this state since the plan was made','Request 43, applied at 20:10']],
+  key:{link:'current'},
+  why:'Not authorised: still current. The digests match and approval came first, but request 43 applied to the same state at 20:10, after this plan was made at 18:00. The plan was stale. It needs a new plan and a new approval.'},
+ {id:'P4',title:'Request 45',f:[['Plan made','20:45'],['Approved digest','e5c9'],['Approver',APPROVER],['Approval time','21:40'],['Applied digest','e5c9'],['Apply time','21:15'],['Applied by',PIPE],['Other applies to this state since the plan was made','None']],
+  key:{link:'first'},
+  why:'Not authorised: approval first. The digest matches, but the approval at 21:40 came after the apply at 21:15. A run like this can be routed as an emergency change for retrospective review. It is not counted as approved.'},
+ {id:'P5',title:'No request',f:[['Plan made','No plan on record'],['Approved digest','None'],['Approver','None'],['Approval time','None'],['Applied digest','Not recorded'],['Apply time','22:10'],['Applied by','The apply identity, from the bastion host'],['Other applies to this state since the plan was made','Not applicable']],
+  key:{link:'inside'},
+  why:'Not authorised: inside the pipeline. The apply ran from the bastion host with no plan on record and no approval. It was a second writer to the state, and there is no digest to compare.'}
+];
+const VARIANT={id:'P3v',title:'Request 44, with one applied order moved',
+ f:[['Plan made','18:00'],['Approved digest','d4a8'],['Approver',APPROVER],['Approval time','18:45'],['Applied digest','d4a8'],['Apply time','20:30'],['Applied by',PIPE],['Other applies to this state since the plan was made','Request 43, applied at 17:45, before this plan was made']],
+ key:{ok:true},
+ why:'Authorised. Request 43 applied at 17:45, before this plan was made at 18:00, so the plan was computed against the state it then applied to. The digests, the approval and the pipeline are as before. The ruling moved with that one fact.'};
+
+/* Cards */
+function rulingSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('',COPY.chooseRuling));
+  s.appendChild(option('auth','Authorised: all four links hold'));
+  s.appendChild(option('rej','Not authorised'));
+  return s;
+}
+function linkSelect(id){
+  const s=h('select',{id:id});
+  s.appendChild(option('',COPY.chooseLink));
+  COPY.links.forEach(function(l){s.appendChild(option(l[0],l[1]));});
+  const n=option('none',COPY.noLink);
+  n.disabled=true;
+  s.appendChild(n);
+  return s;
+}
+function syncLink(prefix,id){
+  const r=$('#'+prefix+'r-'+id), l=$('#'+prefix+'l-'+id);
+  const none=l.querySelector('option[value=none]');
+  if(r.value==='auth'){none.disabled=false;l.value='none';l.disabled=true;}
+  else{if(l.value==='none')l.value='';none.disabled=true;if(!l.dataset.locked)l.disabled=false;}
+}
+function buildCard(rec,host,prefix){
+  const card=h('article',{class:'card rec',id:prefix+'card-'+rec.id});
+  card.appendChild(h('div',{class:'stephead'},[h('span',{class:'stepid',text:rec.id==='P3v'?'Changed':rec.id}),h('span',{class:'stepact',text:rec.title})]));
+  const dl=h('dl',{class:'facts'});
+  rec.f.forEach(function(p){
+    const isDigest=/digest/i.test(p[0])&&/^[0-9a-f]{4}$/.test(p[1]);
+    dl.appendChild(h('dt',{text:p[0]}));
+    dl.appendChild(h('dd',{class:isDigest?'digest':'',text:p[1]}));
+  });
+  card.appendChild(dl);
+  const r=rulingSelect(prefix+'r-'+rec.id), l=linkSelect(prefix+'l-'+rec.id);
+  card.appendChild(h('div',{class:'pair'},[
+    h('div',{class:'field'},[h('label',{for:prefix+'r-'+rec.id,text:COPY.rulingLabel}),r]),
+    h('div',{class:'field'},[h('label',{for:prefix+'l-'+rec.id,text:COPY.linkLabel}),l])
+  ]));
+  card.appendChild(h('div',{class:'fb',id:prefix+'fb-'+rec.id,role:'status','aria-live':'polite'}));
+  r.addEventListener('change',function(){syncLink(prefix,rec.id);});
+  host.appendChild(card);
+}
+
+/* The key */
+function ruleOn(rec,v,l){
+  if(!v||(v==='rej'&&!l))return {s:'idle',m:COPY.idle};
+  if(rec.key.ok)return v==='auth'?{s:'ok',m:rec.why}:{s:'bad',m:COPY.method1};
+  if(v==='auth')return {s:'bad',m:COPY.method1};
+  return l===rec.key.link?{s:'ok',m:rec.why}:{s:'near',m:COPY.nearLink};
+}
+function lockCard(prefix,id){
+  $('#'+prefix+'r-'+id).disabled=true;
+  const l=$('#'+prefix+'l-'+id);l.dataset.locked='1';l.disabled=true;
+}
+function unlockCard(prefix,id){
+  $('#'+prefix+'r-'+id).disabled=false;
+  const l=$('#'+prefix+'l-'+id);delete l.dataset.locked;
+  l.disabled=($('#'+prefix+'r-'+id).value==='auth');
+}
+function runCheck(recs,prefix,summaryEl,sum){
+  let all=true,anyIdle=false;
+  recs.forEach(function(rec){
+    const res=ruleOn(rec,$('#'+prefix+'r-'+rec.id).value,$('#'+prefix+'l-'+rec.id).value);
+    showFb($('#'+prefix+'fb-'+rec.id),$('#'+prefix+'card-'+rec.id),res);
+    if(res.s==='idle')anyIdle=true;
+    if(res.s!=='ok')all=false;
+  });
+  if(all){recs.forEach(function(rec){lockCard(prefix,rec.id);});summaryEl.textContent=sum.all;}
+  else summaryEl.textContent=anyIdle?sum.idle:sum.some;
+  return all;
+}
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.links.forEach(function(l,i){$('#links').appendChild(h('dt',{text:fmt(i+1)+'. '+l[1]}));$('#links').appendChild(h('dd',{text:l[2]}));});
+$('#method').textContent=COPY.method;
+$('#recNote').textContent=COPY.recNote;
+$('#secondIntro').textContent=COPY.second.intro;
+$('#swap').textContent=COPY.second.swap;
+RECORDS.forEach(function(r){buildCard(r,$('#recs'),'');});
+buildCard(VARIANT,$('#vrecs'),'v-');
+
+$('#check').addEventListener('click',function(){
+  const ok=runCheck(RECORDS,'',$('#summary'),COPY.summary);
+  if(ok){$('#check').hidden=true;$('#second').hidden=false;}
+});
+$('#swap').addEventListener('click',function(){
+  $('#restoreNote').textContent='';
+  const id=VARIANT.id;
+  $('#v-r-'+id).value='';$('#v-l-'+id).value='';
+  syncLink('v-',id);unlockCard('v-',id);
+  $('#v-fb-'+id).className='fb';$('#v-fb-'+id).textContent='';$('#v-card-'+id).className='card rec';
+  $('#vsummary').textContent='';
+  $('#vcheck').hidden=false;
+  $('#vwrap').hidden=false;
+  $('#swap').hidden=true;
+  $('#restore').hidden=false;
+  $('#v-r-'+id).focus();
+});
+$('#vcheck').addEventListener('click',function(){
+  const sum={idle:COPY.second.summaryIdle,some:COPY.second.summarySome,all:COPY.second.all};
+  const ok=runCheck([VARIANT],'v-',$('#vsummary'),sum);
+  if(ok)$('#vcheck').hidden=true;
+});
+$('#restore').addEventListener('click',function(){
+  $('#vwrap').hidden=true;$('#restore').hidden=true;$('#swap').hidden=false;
+  $('#restoreNote').textContent=COPY.second.restore;
+  $('#swap').focus();
+});
+})();
+</script>
+</body>
+</html>
