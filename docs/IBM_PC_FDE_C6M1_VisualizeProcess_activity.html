@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assemble the path from symptom to entry</title>
+<style>
+:root{--purple:#8A40FC;--lav:#D6CAFE;--gray:#73777D;--ink:#1f1a2e;--bg:#ffffff;--panel:#ffffff;--tint:#f3eeff;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#1f1a2e}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--purple);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;padding-top:.7rem;border-top:3px solid var(--lav);font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--gray);font-size:.92rem}
+.note{background:var(--tint);border-left:4px solid var(--purple);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--purple);background:var(--tint)}
+.card.dim{opacity:.7}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--purple)}
+.opt .d{color:var(--gray);font-size:.92rem}
+label.fl{display:block;font-weight:600;font-size:.92rem;margin:.5rem 0 .2rem}
+select,input[type=range]{font:inherit;color:var(--ink)}
+select{width:100%;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--purple);background:var(--purple);color:#fff;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--purple)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--purple)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--purple);background:var(--tint)}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+table.t th{background:var(--tint)}
+td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+
+ol.path{list-style:none;margin:10px 0;padding:0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start}
+.pcard.ok{border-left:5px solid var(--ok)}
+.pcard.near{border-left:5px solid var(--near)}
+.pcard.bad{border-left:5px solid var(--bad)}
+.pcard .zone{font-size:.76rem;font-weight:700;color:var(--purple);letter-spacing:.05em;text-transform:uppercase}
+.pcard .ptitle{font-weight:600}
+.pcard .pdesc{color:var(--gray);font-size:.93rem}
+.pcard .mv{display:flex;gap:.4rem;flex-wrap:wrap}
+.pcard .fb{grid-column:1 / -1;margin-top:.2rem}
+li.divider{margin:14px 0;padding:6px 0;text-align:center;font-weight:700;color:var(--purple);border-top:3px solid var(--purple);border-bottom:1px dashed var(--purple);letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+@media (max-width:480px){.pcard{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Process assembly</p>
+<h1>Assemble the path from symptom to entry</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-problem">
+<h2 id="h-problem">The problem</h2>
+<fieldset id="problem"><legend id="problemLegend"></legend></fieldset>
+<div class="fb" id="fb-problem" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-path">
+<h2 id="h-path">The path</h2>
+<p id="pathNote"></p>
+<ol class="path" id="path"></ol>
+<div class="fb" id="fb-path" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-signal">
+<h2 id="h-signal">The signal</h2>
+<fieldset id="signal"><legend id="signalLegend"></legend></fieldset>
+<div class="fb" id="fb-signal" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my assembly</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function setFb(box,res,chips){
+  const c=chips||CHIP;
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip '+res.s,text:c[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function opts(sel,list,blank){
+  sel.appendChild(h('option',{value:'',text:blank||'Choose one'}));
+  list.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});
+}
+
+
+const CHIPS={ok:'Holds',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+
+/* All copy and keys live in this block. */
+const COPY={
+ lead:`A restart and a closed ticket settle nothing about why a production system failed. Assemble the path that takes a symptom to an incident entry another responder can trust: choose the sentence that states the problem, put the moves in the order they depend on one another, and choose the signal that shows the work succeeded.`,
+ terms:[
+  ['Containment','The smallest permitted action that stops continuing harm while the cause is unknown.'],
+  ['Boundary','The point on a failed request’s path between the last good and the first abnormal observation.'],
+  ['Entry','The incident record that a later responder relies on without having worked the incident.']
+ ],
+ problemLegend:'Which sentence states the problem in operational terms?',
+ problem:[
+  {id:'pa',text:'Three teams each say the failure is not theirs, so ownership must be settled first.',
+   whyNot:'That describes the dispute. Settling who owns the failure does not bound it, stop the harm or show the cause.'},
+  {id:'pb',ok:true,text:'A service has failed and harm continues while the cause is unknown. Each team’s check is true for what it observed, none covers the request that failed, and restored service would not show why it failed.',
+   okMsg:'The problem is stated in operational terms: harm continues, the evidence does not yet cover the failed request, and recovery would not establish cause. That is what the path has to resolve.'},
+  {id:'pc',text:'The credential the assistant presents is bad, so it must be replaced.',
+   whyNot:'That names a cause that no observation has yet shown.'},
+  {id:'pd',text:'Monitoring did not catch the outage, so the signals need redesign.',
+   whyNot:'That is a remedy for later. It does not describe what blocks a supported cause now.'}
+ ],
+ problemFirst:'First move: look for the sentence that says what is unknown and why that blocks the first step, rather than a dispute, a cause or a remedy.',
+ pathNote:'Eleven cards, one list. The eight above the line are the moves that take a symptom to an entry, in the order they depend on one another. The three below the line are not on the path. Containment and securing the evidence may run in either order. Use the buttons to move a card up or down.',
+ handoff:'End of the path: the entry is handed off',
+ signalLegend:'Which signal shows the work succeeded?',
+ signal:[
+  {id:'sa',text:'Drafts are returning and the ticket is closed.',
+   whyNot:'Returning drafts are recovery at best, and a closed ticket records a decision, not what was shown.'},
+  {id:'sb',ok:true,text:'A person who did not work the incident can rebuild every field of the entry, and the evidence behind it, from the entry alone.',
+   okMsg:'The signal can be checked on the day the entry is written: a reviewer can reconstruct each field and the evidence behind it, including the rejected explanations and the owners.'},
+  {id:'sc',text:'Every team confirms that its own component is working.',
+   whyNot:'Each statement is true for what that team observed. None has to cover the failed request, so agreement does not show a cause.'},
+  {id:'sd',text:'The error rate falls after the change.',
+   whyNot:'A fall can follow a restart or a rollback for several reasons, and a symptom can dip by chance. It does not show which explanation was right.'}
+ ],
+ signalFirst:'First move: ask what you could check on the day the entry is written. A signal shows that the work did its job, not that the service came back.',
+ chip:CHIPS,
+ moves:[
+  {id:'m1',title:'Bound the failure',desc:'State what was expected, what was observed and under what conditions. Name the scope you do not yet know, the impact and the severity.',
+   why:'Holds. Nothing can be aimed at a failure that has not been bounded.'},
+  {id:'m2',title:'Contain within authority',desc:'Choose the smallest authorized action that stops continuing harm. Name who authorizes it and the reading that shows it worked.',
+   why:'Holds. It needs only the bounded failure, and harm accrues while diagnosis runs.'},
+  {id:'m3',title:'Secure the evidence set',desc:'Keep the original records with their origin and time. Protect sensitive values and state the gaps in collection.',
+   why:'Holds. It needs only the bounded failure, and it protects the records that a containment step might alter.'},
+  {id:'m4',title:'Map the failed execution path',desc:'From the records, list the components and identities the failed request used. Assume nothing is shared.',
+   why:'Holds. The path comes from the secured records.'},
+  {id:'m5',title:'Form discriminating explanations',desc:'For each boundary, write rival explanations and the observation on which they differ.',
+   why:'Holds. Explanations are framed per boundary on the path.'},
+  {id:'m6',title:'Observe, localize, eliminate',desc:'Collect the next safe observation, mark the boundary, update each explanation’s status, and return to the explanations until one cause remains.',
+   why:'Holds. It tests the explanations the previous move produced.'},
+  {id:'m7',title:'Determine recovery and cause',desc:'After an authorized change, compare repeated readings with the expectation. State the cause with its confidence and contributing conditions.',
+   why:'Holds. It needs the observations and a change to test recovery against.'},
+  {id:'m8',title:'Record and hand off',desc:'Write the entry so a person who did not work the incident can rebuild it, with open items and owners.',
+   why:'Holds. The entry records what every earlier move found.'}
+ ],
+ distractors:[
+  {id:'d1',title:'Restart and close the ticket',desc:'Restart the service, run a test request, and close the ticket as transient.',
+   ok:'Holds. It sits outside the path: a restart can clear a symptom by several mechanisms and says nothing about why it began.',
+   early:'Out of place. It is not a step toward a supported cause. A restart clears or hides the symptom without bounding, containing or testing anything.'},
+  {id:'d2',title:'Replay the failed request to confirm the cause',desc:'Send the failed operation through again and see what happens.',
+   ok:'Holds. It sits outside the path: a replay is a test that can have side effects. Use a permitted distinguishing observation, and state when reproduction is unsafe.',
+   early:'Out of place. A replay is not the same as an observation that separates rival explanations, and reproduction can be unsafe. Use a permitted distinguishing observation, and state when reproduction is unsafe.'},
+  {id:'d3',title:'Add capacity and wait',desc:'Scale up and see whether the symptom returns.',
+   ok:'Holds. It sits outside the path: capacity added away from the constraint cannot help, and it tests no explanation.',
+   early:'Out of place. It tests no explanation, and capacity added away from the constraint cannot help.'}
+ ],
+ belongsAbove:'Out of place. This move belongs inside the path, above the line.',
+ deps:[
+  {before:'m1',after:'m2',why:'Containment is aimed at a bounded failure, so its harm, scope and severity come first.'},
+  {before:'m1',after:'m3',why:'You need a bounded failure to know what evidence to keep.'},
+  {before:'m3',after:'m4',why:'The path comes from the records, so secure the records before mapping the path from them.'},
+  {before:'m2',after:'m4',why:'Containment comes before the path is mapped and diagnosed, because harm accrues while diagnosis runs.'},
+  {before:'m4',after:'m5',why:'Explanations are framed per boundary on the path, so map the path first.'},
+  {before:'m5',after:'m6',why:'Observations are chosen to split rival explanations, so form the explanations first.'},
+  {before:'m6',after:'m7',why:'Recovery and cause are determined from what the observations showed.'},
+  {before:'m7',after:'m8',why:'The entry records both determinations, so make them first.'}
+ ],
+ pathSet:'Some cards sit on the wrong side of the line. Read the notes on the marked cards.',
+ pathOrder:'The right eight sit above the line. The order inside the path is out of place on the marked cards.',
+ pathOk:'The path holds, in the order the moves depend on one another.',
+ summary:{
+  idle:'Choose a problem and a signal, then check again.',
+  some:'Part of the assembly needs another look. Read the notes on each part and check again.',
+  all:'The problem, the path and the signal all hold. Each move closes before the one that depends on it opens.'
+ },
+ initial:['m6','d1','m4','m1','m8','m3','m5','d2','m2','m7','d3'],
+ aboveCount:8
+};
+
+const MOVES={};COPY.moves.forEach(function(m){MOVES[m.id]=m;});
+COPY.distractors.forEach(function(m){MOVES[m.id]=m;});
+function isDistractor(id){return id.charAt(0)==='d';}
+
+let order=COPY.initial.slice();
+let flags={};   /* path feedback keyed by card id, cleared whenever the order changes */
+
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#problemLegend').textContent=COPY.problemLegend;
+$('#signalLegend').textContent=COPY.signalLegend;
+$('#pathNote').textContent=COPY.pathNote;
+
+function radios(host,name,items){
+  items.forEach(function(o){
+    const inp=h('input',{type:'radio',name:name,value:o.id});
+    inp.addEventListener('change',function(){$('#fb-'+name).className='fb';$('#fb-'+name).textContent='';});
+    host.appendChild(h('label',{class:'opt'},[inp,h('span',{text:o.text})]));
+  });
+}
+radios($('#problem'),'problem',COPY.problem);
+radios($('#signal'),'signal',COPY.signal);
+
+function renderPath(focusSpec){
+  const ol=$('#path');
+  ol.textContent='';
+  order.forEach(function(id,i){
+    if(i===COPY.aboveCount){
+      ol.appendChild(h('li',{class:'divider','aria-hidden':'true',text:COPY.handoff}));
+    }
+    const m=MOVES[id];
+    const f=flags[id];
+    const card=h('li',{class:'pcard'+(f?' '+f.s:''),'data-id':id});
+    const zone=(i<COPY.aboveCount)?('Position '+fmt(i+1)+' in the path'):'Outside the path';
+    card.appendChild(h('div',null,[
+      h('span',{class:'zone',text:zone}),h('br'),
+      h('span',{class:'ptitle',text:m.title}),h('br'),
+      h('span',{class:'pdesc',text:m.desc})
+    ]));
+    const up=h('button',{type:'button',class:'btn small','data-mv':id+':up','aria-label':'Move up: '+m.title,text:'Move up'});
+    const dn=h('button',{type:'button',class:'btn small','data-mv':id+':down','aria-label':'Move down: '+m.title,text:'Move down'});
+    if(i===0)up.disabled=true;
+    if(i===order.length-1)dn.disabled=true;
+    up.addEventListener('click',function(){move(id,-1);});
+    dn.addEventListener('click',function(){move(id,1);});
+    card.appendChild(h('div',{class:'mv'},[up,dn]));
+    if(f){
+      const fb=h('div',{class:'fb '+f.s,role:'status'});
+      fb.appendChild(h('span',{class:'chip '+f.s,text:COPY.chip[f.s]}));
+      fb.appendChild(document.createTextNode(f.m));
+      card.appendChild(fb);
+    }
+    ol.appendChild(card);
+  });
+  if(focusSpec){
+    let t=document.querySelector('[data-mv="'+focusSpec+'"]');
+    if(t&&t.disabled){
+      const other=focusSpec.replace(/:(up|down)$/,function(_,d){return d==='up'?':down':':up';});
+      t=document.querySelector('[data-mv="'+other+'"]');
+    }
+    if(t)t.focus();
+  }
+}
+function move(id,dir){
+  const i=order.indexOf(id), j=i+dir;
+  if(j<0||j>=order.length)return;
+  order[i]=order[j];order[j]=id;
+  flags={};
+  $('#fb-path').className='fb';$('#fb-path').textContent='';
+  renderPath(id+':'+(dir<0?'up':'down'));
+  const pos=order.indexOf(id);
+  $('#live').textContent=pos<COPY.aboveCount?(MOVES[id].title+' is now at position '+fmt(pos+1)+' in the path.'):(MOVES[id].title+' is now outside the path.');
+}
+
+function checkChoice(name,items,first){
+  const sel=document.querySelector('input[name='+name+']:checked');
+  if(!sel)return {s:'idle',m:'Choose one.'};
+  const o=items.filter(function(x){return x.id===sel.value;})[0];
+  if(o.ok)return {s:'ok',m:o.okMsg};
+  return {s:'bad',m:o.whyNot+' '+first};
+}
+function checkPath(){
+  const above=order.slice(0,COPY.aboveCount);
+  const below=order.slice(COPY.aboveCount);
+  const f={};
+  let setErr=false,orderErr=false;
+  above.forEach(function(id){if(isDistractor(id)){f[id]={s:'bad',m:MOVES[id].early};setErr=true;}});
+  below.forEach(function(id){if(!isDistractor(id)){f[id]={s:'bad',m:COPY.belongsAbove};setErr=true;}});
+  const pos={};above.forEach(function(id,i){pos[id]=i;});
+  COPY.deps.forEach(function(d){
+    if(pos[d.before]!==undefined&&pos[d.after]!==undefined&&pos[d.before]>pos[d.after]){
+      if(!f[d.after])f[d.after]={s:'near',m:'Out of place. '+d.why};
+      orderErr=true;
+    }
+  });
+  let res;
+  if(setErr)res={s:'bad',m:COPY.pathSet};
+  else if(orderErr)res={s:'near',m:COPY.pathOrder};
+  else{
+    res={s:'ok',m:COPY.pathOk};
+    above.forEach(function(id){f[id]={s:'ok',m:MOVES[id].why};});
+    below.forEach(function(id){f[id]={s:'ok',m:MOVES[id].ok};});
+  }
+  flags=f;
+  renderPath(null);
+  setFb($('#fb-path'),res,COPY.chip);
+  return res.s;
+}
+
+$('#check').addEventListener('click',function(){
+  const p=checkChoice('problem',COPY.problem,COPY.problemFirst);
+  setFb($('#fb-problem'),p,COPY.chip);
+  const pathState=checkPath();
+  const s=checkChoice('signal',COPY.signal,COPY.signalFirst);
+  setFb($('#fb-signal'),s,COPY.chip);
+  const allOk=(p.s==='ok'&&pathState==='ok'&&s.s==='ok');
+  const anyIdle=(p.s==='idle'||s.s==='idle');
+  $('#summary').textContent=allOk?COPY.summary.all:(anyIdle?COPY.summary.idle:COPY.summary.some);
+});
+
+renderPath(null);
+})();
+</script>
+</body>
+</html>

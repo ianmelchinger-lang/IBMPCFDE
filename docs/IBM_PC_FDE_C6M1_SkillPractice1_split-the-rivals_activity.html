@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the rivals</title>
+<style>
+:root{--purple:#8A40FC;--lav:#D6CAFE;--gray:#73777D;--ink:#1f1a2e;--bg:#ffffff;--panel:#ffffff;--tint:#f3eeff;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#1f1a2e}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--purple);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;padding-top:.7rem;border-top:3px solid var(--lav);font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--gray);font-size:.92rem}
+.note{background:var(--tint);border-left:4px solid var(--purple);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--purple);background:var(--tint)}
+.card.dim{opacity:.7}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--purple)}
+.opt .d{color:var(--gray);font-size:.92rem}
+label.fl{display:block;font-weight:600;font-size:.92rem;margin:.5rem 0 .2rem}
+select,input[type=range]{font:inherit;color:var(--ink)}
+select{width:100%;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--purple);background:var(--purple);color:#fff;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--purple)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--purple)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--purple);background:var(--tint)}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+table.t th{background:var(--tint)}
+td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+
+.grow{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.grow.head{font-weight:600;font-size:.9rem;border-bottom:2px solid var(--purple)}
+.grow .rname{font-size:.95rem}
+.grow .rname .d{display:block;color:var(--gray);font-size:.88rem}
+.cl{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.srow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.srow .fb{grid-column:1 / -1;margin-top:0}
+.setup{margin:.5rem 0}
+@media (max-width:640px){
+  .grow,.srow{grid-template-columns:1fr}
+  .grow.head{display:none}
+  .cl{position:static;width:auto;height:auto;overflow:visible;display:block;font-weight:600;font-size:.88rem;margin:.3rem 0 .15rem}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Split the rivals</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-fail">
+<h2 id="h-fail">The failure, stated precisely</h2>
+<div class="card"><dl id="failure"></dl></div>
+</section>
+
+<section aria-labelledby="h-pred">
+<h2 id="h-pred">Step 1. Predict</h2>
+<p id="predNote"></p>
+<div class="note" id="setup"></div>
+<div id="grid" role="group" aria-label="Prediction grid"></div>
+<div class="bar"><button type="button" class="btn" id="checkGrid">Check my grid</button></div>
+<div id="gridFb"></div>
+</section>
+
+<section id="step2" aria-labelledby="h-obs" hidden>
+<h2 id="h-obs">Step 2. Choose the observation to collect</h2>
+<p id="obsNote"></p>
+<fieldset id="obsSet"><legend>Which observation do you collect next?</legend></fieldset>
+<div class="bar"><button type="button" class="btn" id="collect" disabled>Collect this observation</button></div>
+<div class="fb" id="obsFb" role="status" aria-live="polite"></div>
+</section>
+
+<section id="step3" aria-labelledby="h-res" hidden>
+<h2 id="h-res">Step 3. Read the result and update each status</h2>
+<div class="card" id="result"></div>
+<div id="statuses"></div>
+<div class="bar"><button type="button" class="btn" id="checkStatus">Check my statuses</button></div>
+<div class="fb" id="finalFb" role="status" aria-live="polite"></div>
+</section>
+
+<section id="pass2" aria-labelledby="h-move" hidden>
+<h2 id="h-move">Move the readings</h2>
+<p id="moveNote"></p>
+<fieldset id="scnSet"><legend>Suppose the span readings had come back like this</legend></fieldset>
+<div id="scnBody" role="status" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function setFb(box,res,chips){
+  const c=chips||CHIP;
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip '+res.s,text:c[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function opts(sel,list,blank){
+  sel.appendChild(h('option',{value:'',text:blank||'Choose one'}));
+  list.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});
+}
+
+
+const N={ord:4.1,close:11.7,apiO:0.9,apiC:8.5,model:2.1,retr:0.6};
+const s1=function(x){return fmt(x,1)+' s';};
+
+const HYP=[
+ {id:'h1',short:'The model is slower',text:'The model takes longer to write drafts at month-end.'},
+ {id:'h2',short:'Retrieval is slower',text:'Retrieval of coverage rules takes longer at month-end.'},
+ {id:'h3',short:'API calls queue',text:'Calls to the published mainframe API queue up when month-end close reduces its throughput.'},
+ {id:'h4',short:'Compute saturates',text:'Compute saturates under month-end claim volume.'}
+];
+const RISE=[['rises','Rises'],['flat','Flat'],['none','No prediction']];
+const COLS=[
+ {id:'o1',title:'End-to-end p95 time, month-end days against ordinary days',opts:RISE},
+ {id:'o2',title:'Time spent in each hop, month-end days against ordinary days',opts:[['model','Model span rises'],['retr','Retrieval span rises'],['api','API span rises'],['mr','Model and retrieval spans both rise'],['none','No prediction']]},
+ {id:'o3',title:'Claim volume, by day',opts:RISE}
+];
+const SPANLABEL={model:'Model span rises',retr:'Retrieval span rises',api:'API span rises',mr:'Model and retrieval spans both rise'};
+const KEY={
+ h1:{o1:'rises',o2:'model',o3:['flat','none']},
+ h2:{o1:'rises',o2:'retr',o3:['flat','none']},
+ h3:{o1:'rises',o2:'api',o3:['flat','none']},
+ h4:{o1:'rises',o2:'mr',o3:'rises'}
+};
+const COLMSG={
+ o1:{ok:'All four explanations predict a rise, so this reading is already known and cannot tell them apart.',
+     near:function(n){return `One cell is out of place: "${n}". Every explanation says the slowdown shows up end to end.`;},
+     bad:'First move: ask what each explanation says happens to the end-to-end time, whatever its cause.'},
+ o2:{ok:'Each explanation blames a different hop, or in the fourth case a different pair, so all four predictions differ.',
+     near:function(n){return `One cell is out of place: "${n}". Ask which hop that explanation blames.`;},
+     bad:'First move: for each explanation, ask which hop it blames. In this setup the model and the retrieval step share the same compute.'},
+ o3:{ok:'Only the fourth explanation depends on more claims arriving, so only it predicts a rise. Flat and no prediction both mean an explanation expects no rise.',
+     near:function(n){return `One cell is out of place: "${n}". Ask whether that explanation depends on more claims arriving.`;},
+     bad:'First move: ask which explanations depend on more claims arriving, and which blame something other than load.'}
+};
+const REASONS=[
+ ['r1',`Model span unchanged at ${s1(N.model)}`],
+ ['r2',`Retrieval span unchanged at ${s1(N.retr)}`],
+ ['r3','Claim volume within 5% of the weekly mean'],
+ ['r4',`End-to-end p95 rose from ${s1(N.ord)} to ${s1(N.close)}`],
+ ['r5',`API span rose from ${s1(N.apiO)} to ${s1(N.apiC)}`]
+];
+const AVAIL={o1:['r4'],o2:['r1','r2','r3','r5'],o3:['r3']};
+const RISE_E2E=N.close-N.ord, RISE_API=N.apiC-N.apiO;
+
+const COPY={
+ lead:'A discriminating prediction names an observation on which two explanations expect different results. Collecting an observation that every explanation predicts changes nothing. You will mark what four rival explanations predict, pick the one observation that separates them, and update each explanation from the result.',
+ terms:[
+  ['p95 time','The time within which 95 of every 100 drafts come back.'],
+  ['Hop and span','A hop is one component a request passes through. A span is the time that component spends on the request.'],
+  ['Retained and rejected','An explanation stays retained while no reading contradicts what it predicts. A reading that contradicts it rejects it.']
+ ],
+ failure:[
+  ['Expected',`Drafts come back with a p95 time within ${s1(6)}.`],
+  ['Observed',`The p95 time is ${s1(N.ord)} on ordinary pilot days and ${s1(N.close)} on month-end close days. The breach has recurred on five days each month. Compute has been added twice, and the breach returned on schedule.`],
+  ['Conditions','Month-end close covers the last two and first three business days of the month. API throughput is reduced then, and the overnight batch window, 22:00 to 02:00 US Central, runs on the same mainframe.']
+ ],
+ predNote:'Four explanations are in play. For each observation below, mark what each explanation predicts. Compare month-end close days with ordinary days.',
+ setup:'Setup for this practice: the model and the retrieval step run on the same compute. The published API runs on the mainframe side.',
+ obsNote:'You can collect one observation first. Pick the one you expect to tell the four explanations apart.',
+ obsOpts:[
+  {id:'o1',name:'End-to-end p95 time, by day',desc:'The same measure the dashboards already show.'},
+  {id:'o2',name:'Span time by hop, month-end close days against ordinary days',desc:'How the time divides across the model, retrieval and the published API.'},
+  {id:'o3',name:'Claim volume, by day',desc:'How many claims arrived each day.'}
+ ],
+ obsFb:{
+  o1:{s:'bad',m:'Collecting this changes nothing. All four explanations predict a rise, and the rise is already known. First move: list what each explanation predicts for each observation, and look for the one where the list disagrees.'},
+  o2:{s:'ok',m:'This is the only observation on which all four explanations predict different results. Each blames a different hop, or in the fourth case a different pair.'},
+  o3:{s:'near',m:'The structure is right: this observation does split something. It separates only the fourth explanation from the rest, so the other three would still be tied afterwards.'}
+ },
+ moveNote:'These readings are illustrative, not recorded ones. Nothing here is scored. Each set is read against the predictions as keyed in Step 1, and the surviving explanation moves with the evidence.',
+ closeSpan:`The surviving explanation is the published API queueing: month-end close reduces its throughput against its limit of ${fmt(40)} requests per second. The contributing condition to record is the overnight batch window, 22:00 to 02:00 US Central, which is still running when that happens. This is also why adding compute twice did not help: capacity added away from the constraint cannot help.`
+};
+const SCN=[
+ {id:'s0',label:'As recorded',model:[N.model,N.model],retr:[N.retr,N.retr],api:[N.apiO,N.apiC],vol:'within 5% of the weekly mean',volRises:false},
+ {id:'s1',label:'Illustrative: the model span rose',model:[N.model,9.7],retr:[N.retr,N.retr],api:[N.apiO,N.apiO],vol:'within 5% of the weekly mean',volRises:false},
+ {id:'s2',label:'Illustrative: the retrieval span rose',model:[N.model,N.model],retr:[N.retr,8.2],api:[N.apiO,N.apiO],vol:'within 5% of the weekly mean',volRises:false},
+ {id:'s3',label:'Illustrative: the model and retrieval spans both rose, and volume rose',model:[N.model,5.9],retr:[N.retr,4.4],api:[N.apiO,N.apiO],vol:'40% above the weekly mean',volRises:true}
+];
+
+let state={obs:null,gridChecked:false};
+
+/* Static content */
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.failure.forEach(function(t){$('#failure').appendChild(h('dt',{text:t[0]}));$('#failure').appendChild(h('dd',{text:t[1]}));});
+$('#predNote').textContent=COPY.predNote;
+$('#setup').textContent=COPY.setup;
+$('#obsNote').textContent=COPY.obsNote;
+$('#moveNote').textContent=COPY.moveNote;
+
+/* Step 1: the grid */
+(function(){
+  const g=$('#grid');
+  const head=h('div',{class:'grow head'},[h('div',{text:'Explanation'})]);
+  COLS.forEach(function(c){head.appendChild(h('div',{text:c.title}));});
+  g.appendChild(head);
+  HYP.forEach(function(hy){
+    const row=h('div',{class:'grow'});
+    row.appendChild(h('div',{class:'rname'},[h('strong',{text:hy.short}),h('span',{class:'d',text:hy.text})]));
+    COLS.forEach(function(c){
+      const id='g-'+hy.id+'-'+c.id;
+      const sel=h('select',{id:id,'data-h':hy.id,'data-c':c.id});
+      opts(sel,c.opts,'Choose');
+      sel.addEventListener('change',function(){$('#fb-'+c.id).className='fb';$('#fb-'+c.id).textContent='';});
+      row.appendChild(h('div',null,[h('label',{class:'cl',for:id,text:hy.short+': '+c.title}),sel]));
+    });
+    g.appendChild(row);
+  });
+  COLS.forEach(function(c,i){
+    $('#gridFb').appendChild(h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'}));
+  });
+})();
+
+function okCell(hid,col,val){const k=KEY[hid][col];return Array.isArray(k)?k.indexOf(val)>-1:k===val;}
+function evalColumn(c){
+  const vals=HYP.map(function(hy){return {hy:hy,v:$('#g-'+hy.id+'-'+c.id).value};});
+  if(vals.some(function(x){return !x.v;}))return {s:'idle',m:'Mark every row in this column first.'};
+  const wrong=vals.filter(function(x){return !okCell(x.hy.id,c.id,x.v);});
+  const M=COLMSG[c.id];
+  if(!wrong.length)return {s:'ok',m:M.ok};
+  if(wrong.length===1)return {s:'near',m:M.near(wrong[0].hy.short)};
+  return {s:'bad',m:M.bad};
+}
+$('#checkGrid').addEventListener('click',function(){
+  COLS.forEach(function(c){
+    const r=evalColumn(c);
+    const box=$('#fb-'+c.id);
+    setFb(box,r);
+    box.insertBefore(h('strong',{text:c.title+'. '}),box.childNodes[1]);
+  });
+  $('#step2').hidden=false;
+});
+
+/* Step 2: choose the observation */
+COPY.obsOpts.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'obs',value:o.id});
+  inp.addEventListener('change',function(){$('#collect').disabled=false;});
+  $('#obsSet').appendChild(h('label',{class:'opt'},[inp,h('span',null,[h('strong',{text:o.name}),h('br'),h('span',{class:'d',text:o.desc})])]));
+});
+
+function resultLines(sel){
+  if(sel==='o1')return ['Ordinary pilot days: '+s1(N.ord)+'.','Month-end close days: '+s1(N.close)+'.','The rise is '+s1(RISE_E2E)+'.'];
+  if(sel==='o2')return [
+    'Model span: '+s1(N.model)+' on month-end close days, unchanged from ordinary days.',
+    'Retrieval span: '+s1(N.retr)+', unchanged.',
+    'Published-API span: '+s1(N.apiO)+' on ordinary days and '+s1(N.apiC)+' on month-end close days.',
+    'The API span rose by '+s1(RISE_API)+', which matches the '+s1(RISE_E2E)+' rise end to end.',
+    'On those same days, claim volume is within 5% of the weekly mean.'];
+  return ['Claim volume on month-end close days is within 5% of the weekly mean.'];
+}
+function statusKey(sel){
+  const k={h1:{st:'retained'},h2:{st:'retained'},h3:{st:'retained'},h4:{st:'retained'}};
+  if(sel==='o3'){k.h4={st:'rejected',r:'r3',alt:[]};}
+  if(sel==='o2'){
+    k.h1={st:'rejected',r:'r1',alt:[]};
+    k.h2={st:'rejected',r:'r2',alt:[]};
+    k.h4={st:'rejected',r:'r3',alt:['r1','r2']};
+  }
+  return k;
+}
+
+$('#collect').addEventListener('click',function(){
+  const sel=document.querySelector('input[name=obs]:checked');
+  if(!sel)return;
+  state.obs=sel.value;
+  setFb($('#obsFb'),COPY.obsFb[sel.value]);
+  renderResult();
+  $('#step3').hidden=false;
+  $('#pass2').hidden=false;
+  renderScenario();
+});
+
+function renderResult(){
+  const r=$('#result');
+  r.textContent='';
+  const o=COPY.obsOpts.filter(function(x){return x.id===state.obs;})[0];
+  r.appendChild(h('h3',{text:'Result: '+o.name}));
+  const ul=h('ul');
+  resultLines(state.obs).forEach(function(t){ul.appendChild(h('li',{text:t}));});
+  r.appendChild(ul);
+  const host=$('#statuses');
+  host.textContent='';
+  $('#finalFb').className='fb';$('#finalFb').textContent='';
+  HYP.forEach(function(hy){
+    const st=h('select',{id:'st-'+hy.id});
+    opts(st,[['retained','Retained'],['rejected','Rejected']],'Status');
+    const rs=h('select',{id:'rs-'+hy.id});
+    opts(rs,REASONS,'The reading that contradicts it');
+    const rsWrap=h('div',{id:'rw-'+hy.id,hidden:'hidden'},[h('label',{class:'cl',for:'rs-'+hy.id,text:hy.short+': contradicting reading'}),rs]);
+    st.addEventListener('change',function(){
+      rsWrap.hidden=(st.value!=='rejected');
+      if(st.value!=='rejected')rs.value='';
+      $('#fbs-'+hy.id).className='fb';$('#fbs-'+hy.id).textContent='';
+    });
+    rs.addEventListener('change',function(){$('#fbs-'+hy.id).className='fb';$('#fbs-'+hy.id).textContent='';});
+    const row=h('div',{class:'srow'},[
+      h('div',{class:'rname'},[h('strong',{text:hy.short}),h('span',{class:'d',text:hy.text})]),
+      h('div',null,[h('label',{class:'cl',for:'st-'+hy.id,text:hy.short+': status'}),st]),
+      rsWrap,
+      h('div',{class:'fb',id:'fbs-'+hy.id,role:'status','aria-live':'polite'})
+    ]);
+    host.appendChild(row);
+  });
+}
+
+function evalStatus(hid){
+  const sel=state.obs;
+  const key=statusKey(sel)[hid];
+  const st=$('#st-'+hid).value, rs=$('#rs-'+hid).value;
+  if(!st)return {s:'idle',m:'Choose retained or rejected.'};
+  if(st==='retained'){
+    if(key.st==='retained'){
+      if(sel==='o2'&&hid==='h3')return {s:'ok',m:`Retained: the API span rose from ${s1(N.apiO)} to ${s1(N.apiC)}, as this explanation predicts. That ${s1(RISE_API)} rise matches the ${s1(RISE_E2E)} rise end to end.`};
+      if(sel==='o1')return {s:'ok',m:'Retained: the reading is the one every explanation predicted, so nothing moves.'};
+      return {s:'ok',m:'Retained: nothing you collected contradicts it, so it stays a candidate.'};
+    }
+    return {s:'bad',m:'A collected reading contradicts this explanation, so keeping it ignores the evidence. First move: set what it predicts for the collected observation beside the reading.'};
+  }
+  if(key.st==='retained'){
+    if(sel==='o1')return {s:'bad',m:'The only reading collected is the one every explanation predicted, so it contradicts none of them. First move: set each prediction beside the reading.'};
+    return {s:'bad',m:'No collected reading contradicts this explanation. First move: set what it predicts beside each reading. If they agree, it stays.'};
+  }
+  if(!rs)return {s:'idle',m:'Choose the reading that contradicts it.'};
+  if(AVAIL[sel].indexOf(rs)<0)return {s:'bad',m:'You have not collected that reading. First move: cite a reading from the result above.'};
+  if(rs===key.r){
+    const why={h1:`Rejected: the model span stayed at ${s1(N.model)}, but this explanation predicts it rises.`,
+      h2:`Rejected: the retrieval span stayed at ${s1(N.retr)}, but this explanation predicts it rises.`,
+      h4:'Rejected: claim volume is within 5% of the weekly mean, so the load that this explanation depends on did not rise.'};
+    return {s:'ok',m:why[hid]};
+  }
+  if(key.alt.indexOf(rs)>-1)return {s:'near',m:'The span reading does disagree with this explanation, but its own mechanism is volume. Cite the volume reading, which tests its premise.'};
+  if(rs==='r4')return {s:'bad',m:'Every explanation predicted that rise, so it contradicts none of them. First move: find the reading that disagrees with this explanation’s prediction.'};
+  if(rs==='r5')return {s:'bad',m:'That reading supports the explanation that predicted it. To reject another explanation, cite a reading that disagrees with what it predicts.'};
+  return {s:'bad',m:'That reading agrees with what this explanation predicts, or does not test it. First move: set its prediction beside the reading.'};
+}
+$('#checkStatus').addEventListener('click',function(){
+  const res=HYP.map(function(hy){const r=evalStatus(hy.id);setFb($('#fbs-'+hy.id),r);return r;});
+  const all=res.every(function(r){return r.s==='ok';});
+  const box=$('#finalFb');
+  if(all&&state.obs==='o2'){
+    setFb(box,{s:'ok',m:COPY.closeSpan});
+  }else if(all){
+    setFb(box,{s:'near',m:'Your statuses match what you collected. This observation did not separate the explanations, so more than one is still standing. Collect the one on which they differ.'});
+  }else{
+    box.className='fb';box.textContent='';
+  }
+});
+
+/* Second pass: move the readings */
+SCN.forEach(function(sc,i){
+  const inp=h('input',{type:'radio',name:'scn',value:sc.id});
+  if(i===0)inp.checked=true;
+  inp.addEventListener('change',renderScenario);
+  $('#scnSet').appendChild(h('label',{class:'opt'},[inp,h('span',{text:sc.label})]));
+});
+function observed(sc){
+  const m=(sc.model[1]-sc.model[0])>0.2, r=(sc.retr[1]-sc.retr[0])>0.2, a=(sc.api[1]-sc.api[0])>0.2;
+  if(m&&r&&!a)return 'mr';
+  if(m&&!r&&!a)return 'model';
+  if(!m&&r&&!a)return 'retr';
+  if(!m&&!r&&a)return 'api';
+  return 'other';
+}
+function scnStatus(sc){
+  const ob=observed(sc);
+  return HYP.map(function(hy){
+    const pred=KEY[hy.id].o2;
+    let keep=(pred===ob);
+    if(hy.id==='h4'&&keep&&!sc.volRises)keep=false;
+    return {hy:hy,keep:keep,pred:pred,ob:ob};
+  });
+}
+function renderScenario(){
+  const id=(document.querySelector('input[name=scn]:checked')||{value:'s0'}).value;
+  const sc=SCN.filter(function(x){return x.id===id;})[0];
+  const host=$('#scnBody');
+  host.textContent='';
+  const rises=[sc.model[1]-sc.model[0],sc.retr[1]-sc.retr[0],sc.api[1]-sc.api[0]];
+  const total=rises.reduce(function(a,b){return a+b;},0);
+  host.appendChild(h('p',{text:`Model span ${s1(sc.model[0])} to ${s1(sc.model[1])}. Retrieval span ${s1(sc.retr[0])} to ${s1(sc.retr[1])}. Published-API span ${s1(sc.api[0])} to ${s1(sc.api[1])}. Claim volume is ${sc.vol}. The spans add up to a ${s1(total)} rise, against ${s1(RISE_E2E)} end to end.`}));
+  const tb=h('table',{class:'t'});
+  tb.appendChild(h('thead',null,[h('tr',null,[h('th',{text:'Explanation'}),h('th',{text:'Predicted span pattern'}),h('th',{text:'Status'})])]));
+  const body=h('tbody');
+  scnStatus(sc).forEach(function(x){
+    const why=x.keep?'Retained: the pattern it predicted is the one observed.'
+      :(x.hy.id==='h4'&&x.pred===x.ob?'Rejected: the span pattern matches, but volume did not rise, and its mechanism is volume.':'Rejected: the readings show a different pattern from the one it predicted.');
+    body.appendChild(h('tr',null,[h('td',{text:x.hy.short}),h('td',{text:SPANLABEL[x.pred]}),h('td',{text:why})]));
+  });
+  tb.appendChild(body);
+  host.appendChild(tb);
+}
+})();
+</script>
+</body>
+</html>

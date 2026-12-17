@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the narrowest permitted action</title>
+<style>
+:root{--purple:#8A40FC;--lav:#D6CAFE;--gray:#73777D;--ink:#1f1a2e;--bg:#ffffff;--panel:#ffffff;--tint:#f3eeff;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#1f1a2e}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--purple);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;padding-top:.7rem;border-top:3px solid var(--lav);font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--gray);font-size:.92rem}
+.note{background:var(--tint);border-left:4px solid var(--purple);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--purple);background:var(--tint)}
+.card.dim{opacity:.7}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--purple)}
+.opt .d{color:var(--gray);font-size:.92rem}
+label.fl{display:block;font-weight:600;font-size:.92rem;margin:.5rem 0 .2rem}
+select,input[type=range]{font:inherit;color:var(--ink)}
+select{width:100%;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--purple);background:var(--purple);color:#fff;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--purple)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--purple)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--purple);background:var(--tint)}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+table.t th{background:var(--tint)}
+td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+
+.optcard{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px 14px;align-items:start}
+.optcard .fb{grid-column:1 / -1;margin-top:0}
+.optcard .oname{font-weight:600}
+.optcard .od{font-size:.93rem;color:var(--gray)}
+.cl{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:640px){
+  .optcard{grid-template-columns:1fr}
+  .cl{position:static;width:auto;height:auto;overflow:visible;display:block;font-weight:600;font-size:.88rem;margin:.3rem 0 .15rem}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Choose the narrowest permitted action</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-know">
+<h2 id="h-know">What you know</h2>
+<ul id="facts"></ul>
+</section>
+
+<section aria-labelledby="h-opts">
+<h2 id="h-opts">Step 1. Take one action and reject the rest</h2>
+<p id="optNote"></p>
+<div class="fb" id="fb-take" role="status" aria-live="polite"></div>
+<div id="opts"></div>
+</section>
+
+<section id="details" aria-labelledby="h-det" hidden>
+<h2 id="h-det">Step 2. Fill in the action</h2>
+<div class="card">
+<label class="fl" for="authorizer">Who authorizes it?</label>
+<select id="authorizer"></select>
+<div class="fb" id="fb-auth" role="status" aria-live="polite"></div>
+<fieldset id="informed" style="margin-top:12px"><legend>Who must be told?</legend></fieldset>
+<div class="fb" id="fb-inf" role="status" aria-live="polite"></div>
+<label class="fl" for="protected">Which outcome does it protect?</label>
+<select id="protected"></select>
+<div class="fb" id="fb-prot" role="status" aria-live="polite"></div>
+<label class="fl" for="effect">Which reading shows that it worked?</label>
+<select id="effect"></select>
+<div class="fb" id="fb-eff" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my answers</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+
+<section aria-labelledby="h-move">
+<h2 id="h-move">Move one assumption</h2>
+<p id="moveNote"></p>
+<fieldset id="scnSet"><legend>What the procedures allow</legend></fieldset>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function setFb(box,res,chips){
+  const c=chips||CHIP;
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip '+res.s,text:c[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function opts(sel,list,blank){
+  sel.appendChild(h('option',{value:'',text:blank||'Choose one'}));
+  list.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});
+}
+
+
+const OPTS=[
+ {id:'a',name:'Edit the production connection by hand',desc:'Change the live connection settings directly.',
+  why:'ra',bad:'A hand edit is an uncontrolled change. The next pipeline run can put the defect back, and the change record shows nothing. First move: ask what the pipeline does to anything it did not apply.'},
+ {id:'b',name:'Force-unlock the shared state and apply a fix outside the pipeline',desc:'Break the lock and apply a change yourself.',
+  why:'rb',bad:'Forcing the lock opens the shared state to two writers, the pipeline and your own apply. First move: ask what the lock protects.'},
+ {id:'c',name:'Restrict EU-entity claims from reaching the deployment',desc:'Stop that one slice of traffic and leave the rest running.'},
+ {id:'d',name:'Suspend the assistant on the product line',desc:'Stop all drafting on the line until the cause is fixed.',why:'rd'},
+ {id:'e',name:'Delete the misrouted records',desc:'Remove the records that were processed in the wrong region.',
+  why:'re',bad:'Deleting the records destroys the evidence, and nobody with authority has approved that. First move: ask what must be preserved to diagnose the cause and to report the breach.'},
+ {id:'f',name:'Fix it in the next change window',desc:'Wait for Thursday evening and apply the fix then.',
+  why:'rf',bad:'Waiting leaves the breach running until the window. First move: ask how many EU claims arrive before then.'}
+];
+const REASONS=[
+ ['ra','An uncontrolled change: the next pipeline run can restore the defect, and the change record shows nothing.'],
+ ['rb','Two writers to shared state: the pipeline and a hand apply can overwrite each other.'],
+ ['rd','Wider than the harm: it also stops claims that are not affected.'],
+ ['re','It destroys evidence, and nobody with authority has approved that.'],
+ ['rf','It leaves the breach running until the window.'],
+ ['rx','The procedures forbid any action before the cause is known.']
+];
+const REASONOK={ra:'An uncontrolled change: the next pipeline run can put the defect back, and the change record shows nothing.',
+ rb:'Two writers to shared state: the pipeline and a hand apply can overwrite each other.',
+ rd:'Wider than the harm: it also stops claims that are not affected.',
+ re:'It destroys evidence, and nobody with authority has approved that.',
+ rf:'It leaves the breach running until the window.'};
+const AUTH=[['ap','AI platform owner'],['co','Claims operations director'],['sre','Site reliability engineer'],['me','You, the deployment engineer'],['rc','Release and change manager']];
+const INF=[
+ {id:'desk',text:'Claims desk supervisor',ok:true},
+ {id:'dpo',text:'Data protection officer, EU entity',ok:true},
+ {id:'reg',text:'Regulatory compliance officer, insurance',ok:true},
+ {id:'fs',text:'Field service operations lead'},
+ {id:'act',text:'Actuarial lead'},
+ {id:'proc',text:'Procurement and vendor manager'}
+];
+const PROT=[['res','EU policyholder data is processed only in the EU region'],['lat','Draft latency stays within its objective'],['tt','Adjuster touch time stays near 51 minutes'],['all','The assistant stays available for every claim']];
+const EFF=[
+ ['zero','EU-entity claims reaching the deployment fall to zero, and records already processed are preserved'],
+ ['quiet','The error log stays quiet for an hour'],
+ ['test','The next test request returns a draft'],
+ ['pipe','The pipeline applies cleanly in the next window']
+];
+
+const COPY={
+ lead:'Harm can accrue by the hour while a diagnosis takes days. Containment is the smallest action you are authorized to take that stops the harm while the cause is unknown, and it comes with a reading that shows it worked. A quick fix to production is a different thing: it can repeat the defect, destroy evidence or bypass the controls that protect people.',
+ terms:[
+  ['Containment','The smallest permitted action that stops continuing harm while the cause is unknown.'],
+  ['Effect check','A reading you can take that shows the containment worked.'],
+  ['Authorizer','The role the operating procedures name as the one who may decide the action.']
+ ],
+ facts:[
+  'The rule: EU policyholder data is processed in the EU region. The Sample Enterprise runs a North American region and a European region.',
+  'The symptom: an EU claim was processed in the North American region. The cause is unknown. Each further EU-entity claim that reaches the deployment is another breach.',
+  `Changes to the production deployment go through a pipeline: a plan on every pull request, and an apply on merge with approval. Only the pipeline's apply identity may change the deployment. The pipeline's shared state is locked while a change applies.`,
+  'Three production resources were created by hand before the code existed, so the code does not describe everything that runs.',
+  'Changes ride a weekly window, Thursday from 20:00 to 23:00 US Central. Today is not Thursday.',
+  `The operating procedures permit restricting or suspending traffic while a cause is unknown. A restriction may be scoped by legal entity or product line. The AI platform owner decides a restriction, and the site reliability engineer applies it. Suspending the assistant on a whole product line is the claims operations director's decision.`,
+  'You are the deployment engineer. You advise and act within the authority that others hold. You cannot authorize a production change yourself.'
+ ],
+ optNote:'Choose the one action you would take. For each of the others, say why not. Nothing is applied: you are choosing and reasoning.',
+ moveNote:'Nothing here is scored. Change what the procedures allow, then choose again and check. The harm is the same in both. Watch what happens to the narrowest permitted action.',
+ take:{
+  c:{s:'ok',m:'It is the smallest authorized action that stops the harm: it stops the affected slice and nothing else, whatever the cause turns out to be, and it leaves the records for the diagnosis.'},
+  dBase:{s:'near',m:'It protects the same outcome, but it is wider than the harm, because it also stops claims that are not affected. The structure is right, and a narrower permitted action exists. If you take this one, the claims operations director decides it.'},
+  dAlt:{s:'ok',m:'With restriction by entity ruled out, suspending the line is the smallest permitted action. It is wider than the harm, and the claims operations director decides it. The harm did not change. The set of permitted actions did.'}
+ },
+ summary:{idle:'Make a choice in each part, then check again.',some:'Part of this needs another look. Read the note on each part and check again.',all:'The action, its details and every rejection hold.'}
+};
+
+let scn='base';
+
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.facts.forEach(function(t){$('#facts').appendChild(h('li',{text:t}));});
+$('#optNote').textContent=COPY.optNote;
+$('#moveNote').textContent=COPY.moveNote;
+
+/* Option cards */
+OPTS.forEach(function(o){
+  const inp=h('input',{type:'radio',name:'take',value:o.id,id:'take-'+o.id});
+  inp.addEventListener('change',function(){onTake();});
+  const left=h('div',null,[
+    h('label',{class:'opt',for:'take-'+o.id},[inp,h('span',null,[h('span',{class:'oname',text:o.name}),h('br'),h('span',{class:'od',text:o.desc}),h('span',{class:'od',id:'na-'+o.id,text:''})])])
+  ]);
+  const sel=h('select',{id:'why-'+o.id});
+  opts(sel,REASONS,'Why not this action?');
+  sel.addEventListener('change',function(){$('#fbw-'+o.id).className='fb';$('#fbw-'+o.id).textContent='';});
+  const right=h('div',{id:'ww-'+o.id},[h('label',{class:'cl',for:'why-'+o.id,text:'Reason for rejecting: '+o.name}),sel]);
+  $('#opts').appendChild(h('article',{class:'card',id:'oc-'+o.id},[h('div',{class:'optcard'},[left,right,h('div',{class:'fb',id:'fbw-'+o.id,role:'status','aria-live':'polite'})])]));
+});
+function chosen(){const r=document.querySelector('input[name=take]:checked');return r?r.value:null;}
+function available(id){return !(id==='c'&&scn==='alt');}
+function needsReason(id){return id!=='c'&&id!==chosen();}
+function sync(){
+  OPTS.forEach(function(o){
+    $('#ww-'+o.id).hidden=!needsReason(o.id);
+    const card=$('#oc-'+o.id);
+    const av=available(o.id);
+    card.className='card'+(av?'':' dim');
+    $('#take-'+o.id).disabled=!av;
+    $('#na-'+o.id).textContent=av?'':' Not available under the changed procedure.';
+  });
+  $('#details').hidden=!chosen();
+}
+function clearAllFb(){
+  $$('.fb').forEach(function(f){f.className='fb';f.textContent='';});
+  $('#summary').textContent='';
+}
+function onTake(){clearAllFb();sync();}
+
+/* Details */
+opts($('#authorizer'),AUTH,'Choose a role');
+opts($('#protected'),PROT,'Choose an outcome');
+opts($('#effect'),EFF,'Choose a reading');
+INF.forEach(function(w){
+  const inp=h('input',{type:'checkbox',name:'inf',value:w.id});
+  inp.addEventListener('change',function(){$('#fb-inf').className='fb';$('#fb-inf').textContent='';});
+  $('#informed').appendChild(h('label',{class:'opt'},[inp,h('span',{text:w.text})]));
+});
+['authorizer','protected','effect'].forEach(function(id){
+  const fbid={authorizer:'fb-auth',protected:'fb-prot',effect:'fb-eff'}[id];
+  $('#'+id).addEventListener('change',function(){$('#'+fbid).className='fb';$('#'+fbid).textContent='';});
+});
+
+function evalTake(){
+  const c=chosen();
+  if(!c)return {s:'idle',m:'Choose one action.'};
+  if(c==='c')return COPY.take.c;
+  if(c==='d')return scn==='alt'?COPY.take.dAlt:COPY.take.dBase;
+  return {s:'bad',m:OPTS.filter(function(o){return o.id===c;})[0].bad};
+}
+function evalDetails(){
+  const c=chosen();
+  const out={};
+  if(c!=='c'&&c!=='d'){
+    const m={s:'idle',m:'Settle the action first. These details are keyed for the restriction and the suspension.'};
+    out.auth=out.inf=out.prot=out.eff=m;
+    return out;
+  }
+  const a=$('#authorizer').value;
+  const want=(c==='c')?'ap':'co';
+  if(!a)out.auth={s:'idle',m:'Choose a role.'};
+  else if(a===want)out.auth={s:'ok',m:c==='c'?'The AI platform owner decides a restriction.':'Suspending a whole product line is the claims operations director’s decision.'};
+  else if(a==='me')out.auth={s:'bad',m:'The deployment engineer holds no authority to order a production change. First move: find the role the procedures name for this action.'};
+  else if(c==='c'&&a==='co')out.auth={s:'near',m:'The claims operations director decides a suspension of the line. A restriction is the platform owner’s decision.'};
+  else if(c==='d'&&a==='ap')out.auth={s:'near',m:'The platform owner decides a restriction. Suspending the whole line is wider, and it is the claims operations director’s decision.'};
+  else out.auth={s:'bad',m:'That role does not hold this decision. First move: read the procedures for who decides this action, and who only applies it.'};
+
+  const picked=$$('input[name=inf]:checked').map(function(x){return x.value;});
+  if(!picked.length)out.inf={s:'idle',m:'Tick at least one.'};
+  else{
+    const wrong=picked.filter(function(id){return !INF.filter(function(w){return w.id===id;})[0].ok;});
+    const miss=INF.filter(function(w){return w.ok&&picked.indexOf(w.id)<0;});
+    if(!wrong.length&&!miss.length)out.inf={s:'ok',m:'The desk loses drafts for the affected claims. The data protection officer and the regulatory compliance officer need to assess a residency breach.'};
+    else if(wrong.length+miss.length===1)out.inf={s:'near',m:wrong.length?'One person ticked is not affected by this action or by the breach.':'One person who is affected is missing.'};
+    else out.inf={s:'bad',m:'First move: list who loses something from this action and who owns the breach.'};
+  }
+  const p=$('#protected').value;
+  out.prot=!p?{s:'idle',m:'Choose an outcome.'}:p==='res'?{s:'ok',m:'The rule at risk is data residency. Latency and touch time matter, but they are not what this action protects.'}:{s:'bad',m:'That is something to keep in view, not the outcome being harmed. First move: ask which rule the continuing harm breaks.'};
+  const e=$('#effect').value;
+  out.eff=!e?{s:'idle',m:'Choose a reading.'}:e==='zero'?{s:'ok',m:'This reading tests the containment directly: no new EU-entity claims reach the deployment, and the records stay for the diagnosis.'}:
+    {s:'bad',m:'That reading is absent evidence, a test along another path, or a check on a later change. First move: ask what you would count to see the harm stop.'};
+  return out;
+}
+function evalReason(id){
+  const o=OPTS.filter(function(x){return x.id===id;})[0];
+  const v=$('#why-'+id).value;
+  if(!v)return {s:'idle',m:'Choose a reason.'};
+  if(v===o.why)return {s:'ok',m:REASONOK[v]};
+  if(v==='rx')return {s:'bad',m:'The procedures permit containment while the cause is unknown. First move: ask what this action does to the pipeline, to the evidence, and to the harm.'};
+  return {s:'bad',m:'That reason does not fit this action. First move: ask what this action does to the pipeline, to the evidence, and to the harm.'};
+}
+
+$('#check').addEventListener('click',function(){
+  const st=[];
+  const t=evalTake();setFb($('#fb-take'),t);st.push(t.s);
+  OPTS.forEach(function(o){
+    const box=$('#fbw-'+o.id);
+    if(needsReason(o.id)){const r=evalReason(o.id);setFb(box,r);st.push(r.s);}
+    else{box.className='fb';box.textContent='';}
+  });
+  if(chosen()){
+    const d=evalDetails();
+    setFb($('#fb-auth'),d.auth);setFb($('#fb-inf'),d.inf);setFb($('#fb-prot'),d.prot);setFb($('#fb-eff'),d.eff);
+    st.push(d.auth.s,d.inf.s,d.prot.s,d.eff.s);
+  }
+  const idle=st.some(function(s){return s==='idle';});
+  const all=st.every(function(s){return s==='ok';});
+  $('#summary').textContent=all?COPY.summary.all:(idle?COPY.summary.idle:COPY.summary.some);
+});
+
+/* Second pass */
+[['base','As written: a restriction may be scoped by legal entity or by product line.'],['alt','Changed: a restriction may be applied only to a whole product line.']].forEach(function(o,i){
+  const inp=h('input',{type:'radio',name:'scn',value:o[0]});
+  if(i===0)inp.checked=true;
+  inp.addEventListener('change',function(){
+    scn=o[0];
+    if(scn==='alt'&&chosen()==='c'){document.querySelector('#take-c').checked=false;}
+    clearAllFb();sync();
+  });
+  $('#scnSet').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o[1]})]));
+});
+sync();
+})();
+</script>
+</body>
+</html>

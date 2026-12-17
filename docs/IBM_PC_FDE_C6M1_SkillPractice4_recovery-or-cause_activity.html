@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Separate recovery from cause</title>
+<style>
+:root{--purple:#8A40FC;--lav:#D6CAFE;--gray:#73777D;--ink:#1f1a2e;--bg:#ffffff;--panel:#ffffff;--tint:#f3eeff;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#1f1a2e}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--purple);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;padding-top:.7rem;border-top:3px solid var(--lav);font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--gray);font-size:.92rem}
+.note{background:var(--tint);border-left:4px solid var(--purple);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--purple);background:var(--tint)}
+.card.dim{opacity:.7}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--purple)}
+.opt .d{color:var(--gray);font-size:.92rem}
+label.fl{display:block;font-weight:600;font-size:.92rem;margin:.5rem 0 .2rem}
+select,input[type=range]{font:inherit;color:var(--ink)}
+select{width:100%;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--purple);background:var(--purple);color:#fff;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--purple)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--purple)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--purple);background:var(--tint)}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+table.t th{background:var(--tint)}
+td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.entry dt{margin-top:.4rem}
+.fld{margin:.6rem 0}
+.range-out{font-weight:600;margin:.3rem 0}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Separate recovery from cause</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-draft">
+<h2 id="h-draft">The closed ticket and what has come in since</h2>
+<div class="two">
+<div class="card entry"><h3>Draft entry</h3><dl id="draft"></dl></div>
+<div class="card"><h3>Readings since</h3><ul id="readings"></ul></div>
+</div>
+</section>
+
+<section aria-labelledby="h-judge">
+<h2 id="h-judge">Step 1. Judge the draft</h2>
+<div class="card">
+<label class="fl" for="recovery">Is recovery demonstrated?</label>
+<select id="recovery"></select>
+<div class="fb" id="fb-rec" role="status" aria-live="polite"></div>
+<label class="fl" for="draftCause">What status does the draft’s cause, “transient API timeouts,” deserve?</label>
+<select id="draftCause"></select>
+<div class="fb" id="fb-dc" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<section aria-labelledby="h-rewrite">
+<h2 id="h-rewrite">Step 2. Rewrite the cause</h2>
+<div class="card">
+<label class="fl" for="cause">Cause</label><select id="cause"></select>
+<div class="fb" id="fb-cause" role="status" aria-live="polite"></div>
+<label class="fl" for="conf">Confidence</label><select id="conf"></select>
+<div class="fb" id="fb-conf" role="status" aria-live="polite"></div>
+<label class="fl" for="confirm">Confirming observation</label><select id="confirm"></select>
+<div class="fb" id="fb-confirm" role="status" aria-live="polite"></div>
+<label class="fl" for="cond">Contributing condition</label><select id="cond"></select>
+<div class="fb" id="fb-cond" role="status" aria-live="polite"></div>
+<label class="fl" for="status">Status and owner</label><select id="status"></select>
+<div class="fb" id="fb-status" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my answers</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+
+<section aria-labelledby="h-move">
+<h2 id="h-move">Move the hand-check result</h2>
+<p id="moveNote"></p>
+<div class="card">
+<label class="fl" for="found" id="foundLabel"></label>
+<input type="range" id="found" min="0" max="20" step="1" value="20">
+<p class="range-out" id="foundOut" role="status" aria-live="polite"></p>
+<p id="foundMsg" role="status" aria-live="polite"></p>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function setFb(box,res,chips){
+  const c=chips||CHIP;
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip '+res.s,text:c[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function opts(sel,list,blank){
+  sel.appendChild(h('option',{value:'',text:blank||'Choose one'}));
+  list.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});
+}
+
+
+const T={weekly:640,day:128,dayFail:6,nextDay:11.7,loRate:9.8,hiRate:12.6,timeouts:3,weeks:3,sample:20};
+const dayRate=T.dayFail/T.day*100;
+const lo=T.weekly*T.loRate/100, hi=T.weekly*T.hiRate/100;
+
+const STATUS4=[['confirmed','Confirmed'],['probable','Probable'],['unresolved','Unresolved'],['rejected','Rejected']];
+const CAUSE=[
+ ['c1','The mapping table lacks entries for the failing identifiers, where the two systems’ identifier conventions diverge.'],
+ ['c2','Transient API timeouts.'],
+ ['c3','The Tuesday restart introduced the failures.']
+];
+const CONF=[['confirmed','Confirmed'],['probable','Probable'],['unresolved','Unresolved']];
+const CONFIRM=[
+ ['o1','The data steward resolves a sample of the failed identifiers by hand and looks for valid matches missing from the table.'],
+ ['o2','Refresh the table and watch whether the failure rate falls.'],
+ ['o3','Restart the adapter again and count the failures for a day.'],
+ ['o4','Wait three more weeks and see whether the rate holds.']
+];
+const COND=[
+ ['k1','The mapping table was last refreshed before the pilot began, while the two systems’ identifier conventions differ.'],
+ ['k2','The adapter is restarted too rarely.'],
+ ['k3','The published API slows at month-end close.'],
+ ['k4','Timeouts are not retried.']
+];
+const STAT=[
+ ['s1','Closed'],
+ ['s2','Open. Owner: data steward, policy and claims data'],
+ ['s3','Open. Owner: AI platform owner'],
+ ['s4','Open. No owner yet']
+];
+
+const COPY={
+ lead:'A restart clears a symptom, a ticket closes as "transient," the rate returns, and the next responder starts from nothing. Recovery and cause answer different questions. Recovery asks whether people can rely on the operation again. Cause asks which explanation the evidence supports, and at what confidence. You will judge a closed ticket and rewrite its cause so another reader can check it.',
+ terms:[
+  ['Recovery determination','Evidence that the affected operation again meets its expectation, shown by repeated readings and not by one good run.'],
+  ['Causal confidence','Confirmed, probable or unresolved: how far the evidence supports the cause. A probable cause fits the evidence but has not yet been tested by an observation that separates it from its rivals.'],
+  ['Contributing condition','A state that let the trigger cause harm, and that follow-up work must change.']
+ ],
+ draft:[
+  ['Symptom','Enrichment fails on about one claim in nine. Enrichment joins each claim to its service-contract record.'],
+  ['Action','The enrichment adapter was restarted on Tuesday at 10:00.'],
+  ['Result',`${fmt(T.dayFail)} of ${fmt(T.day)} claims failed that day, ${fmt(dayRate,1)}%.`],
+  ['Cause','Transient API timeouts.'],
+  ['Status','Closed.']
+ ],
+ readings:[
+  `Over the three weeks before the restart, the failure rate ran between ${fmt(T.loRate,1)}% and ${fmt(T.hiRate,1)}%.`,
+  `The day after the restart, the rate was ${fmt(T.nextDay,1)}%.`,
+  `Every failed claim carries a unit identifier from the service-contract registry that the mapping table does not contain.`,
+  `Over those three weeks the logs show ${fmt(T.timeouts)} API timeouts.`,
+  `The mapping table was last refreshed before the pilot began.`,
+  `The pilot line handles ${fmt(T.weekly)} claims a week.`
+ ],
+ moveNote:'Nothing here is scored. Suppose the data steward has now made the confirming observation on a sample of twenty failed identifiers. These counts are illustrative, not recorded. Move the result and watch what the entry can claim.',
+ summary:{idle:'Make a choice in each part, then check again.',some:'Part of this needs another look. Read the note on each part and check again.',all:'The recovery judgment, the cause judgment and the rewritten entry all hold.'}
+};
+
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+COPY.draft.forEach(function(t){$('#draft').appendChild(h('dt',{text:t[0]}));$('#draft').appendChild(h('dd',{text:t[1]}));});
+COPY.readings.forEach(function(t){$('#readings').appendChild(h('li',{text:t}));});
+$('#moveNote').textContent=COPY.moveNote;
+
+opts($('#recovery'),[['yes','Demonstrated'],['no','Not demonstrated']],'Choose one');
+opts($('#draftCause'),STATUS4,'Choose a status');
+opts($('#cause'),CAUSE,'Choose a cause');
+opts($('#conf'),CONF,'Choose a confidence');
+opts($('#confirm'),CONFIRM,'Choose an observation');
+opts($('#cond'),COND,'Choose a condition');
+opts($('#status'),STAT,'Choose a status and owner');
+[['recovery','fb-rec'],['draftCause','fb-dc'],['cause','fb-cause'],['conf','fb-conf'],['confirm','fb-confirm'],['cond','fb-cond'],['status','fb-status']].forEach(function(p){
+  $('#'+p[0]).addEventListener('change',function(){$('#'+p[1]).className='fb';$('#'+p[1]).textContent='';});
+});
+
+function evalAll(){
+  const r={};
+  const rec=$('#recovery').value;
+  r.rec=!rec?{s:'idle',m:'Choose one.'}:rec==='no'
+    ?{s:'ok',m:`Not demonstrated. The entry holds one day of ${fmt(T.day)} claims, with ${fmt(T.dayFail)} failing, ${fmt(dayRate,1)}%. The next day the rate was back at ${fmt(T.nextDay,1)}%. A good run says what happened on that run. Several faults clear after a restart, and an intermittent fault can produce a good day by itself.`}
+    :{s:'bad',m:'One day is one reading. First move: ask how many readings the entry holds and what the next day showed.'};
+  const dc=$('#draftCause').value;
+  const weeksLo=lo*T.weeks, weeksHi=hi*T.weeks;
+  r.dc=!dc?{s:'idle',m:'Choose a status.'}:dc==='rejected'
+    ?{s:'ok',m:`Rejected. At ${fmt(T.loRate,1)}% to ${fmt(T.hiRate,1)}% of ${fmt(T.weekly)} claims, about ${fmt(lo)} to ${fmt(hi)} claims fail each week. Over three weeks that is about ${fmt(weeksLo)} to ${fmt(weeksHi)} failures, against ${fmt(T.timeouts)} timeouts. Three timeouts cannot explain that.`}
+    :dc==='unresolved'
+    ?{s:'near',m:'The structure is right: the entry should not stand as written. The numbers already contradict this explanation, so it is rejected, not open.'}
+    :{s:'bad',m:'First move: set the weekly count of failures beside the count of timeouts, and ask whether one can produce the other.'};
+  const c=$('#cause').value;
+  r.cause=!c?{s:'idle',m:'Choose a cause.'}:c==='c1'?{s:'ok',m:'Every failed claim carries an identifier the table lacks, where the two systems name units differently.'}
+    :c==='c2'?{s:'bad',m:'That is the explanation you just graded. First move: look for the reading that fits every failure, not three of them.'}
+    :{s:'bad',m:`The failures ran at ${fmt(T.loRate,1)}% to ${fmt(T.hiRate,1)}% for three weeks before the restart. First move: compare the dates.`};
+  const cf=$('#conf').value;
+  r.conf=!cf?{s:'idle',m:'Choose a confidence.'}:cf==='probable'?{s:'ok',m:'Probable: every failure fits it and timeouts are ruled out, but no observation has yet shown the valid matches missing from the table.'}
+    :cf==='unresolved'?{s:'near',m:'The evidence supports more than unresolved. Every failure fits the cause, and timeouts cannot account for the volume. It has not been tested by an observation that separates it from its rivals, so it is probable.'}
+    :{s:'bad',m:'No observation has yet shown the matches missing. First move: ask which observation would tell a missing match from a timeout, and whether anyone has made it.'};
+  const cm=$('#confirm').value;
+  r.confirm=!cm?{s:'idle',m:'Choose an observation.'}:cm==='o1'?{s:'ok',m:'This tests the cause directly. If valid matches are missing from the table for the failed identifiers, a timeout does not explain them.'}
+    :cm==='o2'||cm==='o3'?{s:'bad',m:'This is a change. If the rate falls, it shows recovery, which several mechanisms could produce. It does not show which explanation was right.'}
+    :{s:'bad',m:'More readings repeat the same pattern. They do not separate a missing match from a timeout. First move: ask what observation would come out differently under each explanation.'};
+  const cd=$('#cond').value;
+  r.cond=!cd?{s:'idle',m:'Choose a condition.'}:cd==='k1'?{s:'ok',m:'This is the state that let the trigger do harm, and follow-up work must change it.'}
+    :{s:'bad',m:'That does not let this trigger cause harm in the readings you have. First move: ask what has to be true of the table, not of the adapter, for these failures to occur.'};
+  const st=$('#status').value;
+  r.status=!st?{s:'idle',m:'Choose a status and owner.'}:st==='s2'?{s:'ok',m:'Open, with the role that makes the confirming observation holding the item. A non-author can pick it up.'}
+    :st==='s3'?{s:'near',m:'Open is right. The data steward makes the confirming observation, so that role holds the item.'}
+    :st==='s4'?{s:'near',m:'Open is right. An item with no owner is not handed off.'}
+    :{s:'bad',m:'Closing records a decision, not what the evidence showed. First move: ask whether the cause has been confirmed and who will confirm it.'};
+  return r;
+}
+$('#check').addEventListener('click',function(){
+  const r=evalAll();
+  setFb($('#fb-rec'),r.rec);setFb($('#fb-dc'),r.dc);setFb($('#fb-cause'),r.cause);setFb($('#fb-conf'),r.conf);
+  setFb($('#fb-confirm'),r.confirm);setFb($('#fb-cond'),r.cond);setFb($('#fb-status'),r.status);
+  const st=Object.keys(r).map(function(k){return r[k].s;});
+  const idle=st.some(function(s){return s==='idle';});
+  const all=st.every(function(s){return s==='ok';});
+  $('#summary').textContent=all?COPY.summary.all:(idle?COPY.summary.idle:COPY.summary.some);
+});
+
+/* Second pass: the hand-check result */
+$('#foundLabel').textContent='Sampled identifiers with a valid match missing from the table (of '+fmt(T.sample)+')';
+function renderFound(){
+  const x=Number($('#found').value);
+  const pct=x/T.sample*100;
+  $('#foundOut').textContent=fmt(x)+' of '+fmt(T.sample)+' ('+fmt(pct)+'%)';
+  $('#found').setAttribute('aria-valuetext',fmt(x)+' of '+fmt(T.sample));
+  let m;
+  if(x===T.sample)m='A valid match is missing in every sampled case, and timeouts are ruled out for them. The cause is confirmed for the entries the sample covers. Record the sample and what it covers. Entries outside it stay probable until covered.';
+  else if(x===0)m='No sampled identifier has a match missing, so the table explanation is not supported. Return the cause to unresolved, add this reading to the entry, and start again from the rival explanations.';
+  else m=`A match is missing for ${fmt(x)} of ${fmt(T.sample)}. The cause is confirmed for those ${fmt(x)} entries. The other ${fmt(T.sample-x)} have no supported cause yet. Split the entry, and record which entries each finding covers.`;
+  $('#foundMsg').textContent=m;
+}
+$('#found').addEventListener('input',renderFound);
+renderFound();
+})();
+</script>
+</body>
+</html>

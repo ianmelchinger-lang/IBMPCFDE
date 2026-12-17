@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set aside what did not test the failed request</title>
+<style>
+:root{--purple:#8A40FC;--lav:#D6CAFE;--gray:#73777D;--ink:#1f1a2e;--bg:#ffffff;--panel:#ffffff;--tint:#f3eeff;--line:#D6CAFE;--ok:#17653a;--ok-bg:#e4f2ea;--near:#744900;--near-bg:#fbefd6;--bad:#92282a;--bad-bg:#f8e3e1;--focus:#1f1a2e}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 56px}
+.kicker{margin:0 0 .3rem;color:var(--purple);font-size:.82rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+h1{margin:0 0 .6rem;font:600 1.6rem/1.25 Georgia,"Times New Roman",serif}
+h2{margin:1.8rem 0 .5rem;padding-top:.7rem;border-top:3px solid var(--lav);font:600 1.18rem/1.3 Georgia,"Times New Roman",serif}
+h3{margin:0 0 .35rem;font-size:1rem;font-weight:600}
+p{margin:.4rem 0 .8rem}
+ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+li{margin:.35rem 0}
+dl{margin:.4rem 0 .8rem}
+dt{font-weight:600;margin-top:.5rem}
+dd{margin:0 0 .2rem}
+.hint{color:var(--gray);font-size:.92rem}
+.note{background:var(--tint);border-left:4px solid var(--purple);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card.mine{border:2px solid var(--purple);background:var(--tint)}
+.card.dim{opacity:.7}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:10px 14px 12px}
+legend{padding:0 .4rem;font-weight:600}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .25rem;font-weight:400;font-size:1rem;cursor:pointer;border-radius:6px}
+.opt input{margin-top:.35rem;flex:0 0 auto;width:1.05rem;height:1.05rem;accent-color:var(--purple)}
+.opt .d{color:var(--gray);font-size:.92rem}
+label.fl{display:block;font-weight:600;font-size:.92rem;margin:.5rem 0 .2rem}
+select,input[type=range]{font:inherit;color:var(--ink)}
+select{width:100%;padding:.4rem .5rem;border:2px solid var(--gray);border-radius:8px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.btn{font:inherit;font-weight:600;padding:.55rem 1.1rem;border-radius:8px;border:2px solid var(--purple);background:var(--purple);color:#fff;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--purple)}
+.btn.small{padding:.3rem .7rem;font-size:.88rem;background:#fff;color:var(--purple)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.chip{display:inline-block;padding:.08rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;margin-right:.45rem;border:1px solid transparent}
+.chip.open,.chip.idle{background:var(--tint);color:var(--ink);border-color:var(--gray)}
+.chip.partly,.chip.near{background:var(--near-bg);color:var(--near);border-color:var(--near)}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.fb{margin-top:.5rem;font-size:.95rem}
+.fb:empty{display:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--ink);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.05em}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.bar{margin:14px 0 4px}
+.summary{font-weight:600;min-height:1.5rem}
+.close{margin-top:1.2rem;padding:14px 16px;border-left:4px solid var(--purple);background:var(--tint)}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+table.t th{background:var(--tint)}
+td.num,th.num{text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:480px){.wrap{padding:16px 12px 40px}h1{font-size:1.35rem}}
+
+.ev{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px 14px;align-items:start}
+.ev .fb{grid-column:1 / -1;margin-top:0}
+.ev .etitle{font-weight:600}
+.ev .etext{font-size:.95rem}
+.pathlist{counter-reset:p;list-style:none;padding:0;margin:.5rem 0}
+.pathlist li{counter-increment:p;padding:.35rem .6rem .35rem 2.2rem;position:relative;border-left:4px solid var(--lav);margin:.25rem 0;background:var(--tint)}
+.pathlist li::before{content:counter(p);position:absolute;left:.6rem;font-weight:700;color:var(--ink)}
+.cl{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:640px){
+  .ev{grid-template-columns:1fr}
+  .cl{position:static;width:auto;height:auto;overflow:visible;display:block;font-weight:600;font-size:.88rem;margin:.3rem 0 .15rem}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="kicker">Skill practice</p>
+<h1>Set aside what did not test the failed request</h1>
+<p id="lead"></p>
+<dl id="terms"></dl>
+</header>
+
+<section aria-labelledby="h-path">
+<h2 id="h-path">The request that failed</h2>
+<p id="pathNote"></p>
+<ol class="pathlist" id="pathList"></ol>
+</section>
+
+<section aria-labelledby="h-sort">
+<h2 id="h-sort">Step 1. Place each card</h2>
+<p id="sortNote"></p>
+<div id="cards"></div>
+</section>
+
+<section aria-labelledby="h-pair">
+<h2 id="h-pair">Step 2. Mark the boundary</h2>
+<p id="pairNote"></p>
+<div class="card">
+<label class="fl" for="lastGood">The last observation showing correct processing</label>
+<select id="lastGood"></select>
+<div class="fb" id="fb-last" role="status" aria-live="polite"></div>
+<label class="fl" for="firstBad">The first observation showing abnormal processing</label>
+<select id="firstBad"></select>
+<div class="fb" id="fb-first" role="status" aria-live="polite"></div>
+</div>
+</section>
+
+<section aria-labelledby="h-fault">
+<h2 id="h-fault">Step 3. State what the evidence supports</h2>
+<fieldset id="fault"><legend>Which statement does the evidence support?</legend></fieldset>
+<div class="fb" id="fb-fault" role="status" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-who">
+<h2 id="h-who">Step 4. Who can inspect next</h2>
+<fieldset id="who"><legend>Tick everyone who can inspect the boundary</legend></fieldset>
+<div class="fb" id="fb-who" role="status" aria-live="polite"></div>
+</section>
+
+<div class="bar"><button type="button" class="btn" id="check">Check my answers</button></div>
+<p id="summary" class="summary" role="status" aria-live="polite"></p>
+
+<section aria-labelledby="h-move">
+<h2 id="h-move">Move one assumption</h2>
+<p id="moveNote"></p>
+<fieldset id="scnSet"><legend>The engineer's test</legend></fieldset>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const fmt=function(n,d){return Number(n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+const $=function(s,r){return (r||document).querySelector(s);};
+const $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function h(tag,attrs,kids){
+  const e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    if(k==='class')e.className=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else e.setAttribute(k,attrs[k]);
+  });}
+  (kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const CHIP={ok:'Correct',near:'Close',bad:'Look again',idle:'Not yet chosen'};
+function setFb(box,res,chips){
+  const c=chips||CHIP;
+  box.className='fb '+res.s;
+  box.textContent='';
+  box.appendChild(h('span',{class:'chip '+res.s,text:c[res.s]}));
+  box.appendChild(document.createTextNode(res.m));
+}
+function opts(sel,list,blank){
+  sel.appendChild(h('option',{value:'',text:blank||'Choose one'}));
+  list.forEach(function(o){sel.appendChild(h('option',{value:o[0],text:o[1]}));});
+}
+
+
+const PLACE=[
+ ['good','On the failed path: processing was correct'],
+ ['bad','On the failed path: processing was abnormal'],
+ ['identity','Set aside: another identity or another time'],
+ ['route','Set aside: shows the route, not authorization'],
+ ['coverage','Set aside: its record does not cover requests'],
+ ['report','Not an observation of processing: a report']
+];
+const PLACENAME={};PLACE.forEach(function(p){PLACENAME[p[0]]=p[1];});
+const ASIDE=['identity','route','coverage'];
+
+const CARDS=[
+ {id:'e1',label:'Error report',text:'An authentication error is reported at 01:10: drafts have stopped.',key:'report'},
+ {id:'e2',label:'Secrets login',text:`At 01:09 the assistant's workload logged in to the secrets service under its own role. The login succeeded.`,key:'good'},
+ {id:'e3',label:'Credential read',text:`On the same run, the workload read its stored credential for the policy interface from the secrets service. The read succeeded. The response included a lease-duration field.`,key:'good'},
+ {id:'e4',label:'Interface rejection',text:`The interface layer in front of the system of record answered the workload's policy inquiry with a 401 status and an authentication-failure message.`,key:'bad'},
+ {id:'e5',label:`Engineer's test`,text:'At 07:30 the site reliability engineer sent a test request from the bastion host under a personal login. The response was normal.',key:'identity'},
+ {id:'e6',label:'Link check',text:'The private link between the deployment and the mainframe estate reports healthy.',key:'route'},
+ {id:'e7',label:'Secrets server log',text:'The secrets server log shows no errors. That log records the server process, not individual requests.',key:'coverage'}
+];
+const E5ALT={label:`Engineer's test, changed`,text:`Illustrative: suppose instead that at 01:10 the same call was sent under the assistant's own identity. The response was a 401 status with an authentication-failure message.`,key:'bad'};
+const E5ORIG={label:CARDS[4].label,text:CARDS[4].text,key:CARDS[4].key};
+
+const OKMSG={
+ e1:'A report tells you where to start looking. It does not show how any component handled the request.',
+ e2:`This is on the failed path and shows correct processing: the workload's own login worked.`,
+ e3:`This is on the failed path and shows correct processing: the credential was read. It shows the read worked, not that the credential is valid. The vendor's v2.x documentation, retrieved 1 December 2026, distinguishes leases on dynamic secrets from key-value secrets, so do not read the lease-duration field as proof of validity.`,
+ e4:'This is on the failed path and shows abnormal processing: the interface layer refused the call. It is the first observation showing something went wrong.',
+ e5:'The test used a personal login, ran at 07:30 and came through the bastion host. It exercised a different identity at a different time, so it did not test the failed request.',
+ e6:'A healthy link shows that the route is open. It does not show that the request was authorized.',
+ e7:'A record of the server process looks the same whether the request was accepted or refused. Collection coverage decides what silence means.',
+ e5alt:`The test now used the assistant's identity at the failure's time against the same call, so it exercised the failed execution. It stays on the path and corroborates the first abnormal observation. It does not move the boundary.`
+};
+const ASIDEWHY={identity:'another identity or another time',route:'it shows the route, not authorization',coverage:'its record does not cover requests'};
+
+const FAULT=[
+ {id:'fa',text:'In the secrets service, which holds the credential.',bad:'The secrets service logged the workload in and returned the credential. The last good observation comes after it, so the fault is not in it.'},
+ {id:'fb',text:'In the system of record, which refused the call.',bad:'The interface layer in front of the system of record refused the call. No observation shows that the mainframe itself processed it or failed it.'},
+ {id:'fc',ok:true,text:'Between the credential read and the interface layer’s rejection.',okm:'The last good observation is the credential read and the first abnormal one is the interface rejection. The fault lies between them. Why the interface layer refused the credential is still open.'},
+ {id:'fd',text:'The credential the assistant presented is invalid.',bad:'That names a cause. The observations so far place a boundary, but none shows why the interface layer refused the call. First move: state the two observations that bracket the fault before naming any cause.'}
+];
+const WHO=[
+ {id:'w6',text:'Integration engineer, systems of record',ok:true},
+ {id:'w9',text:'Information security engineer, secrets and keys',ok:true},
+ {id:'w8',text:'Site reliability engineer, platform operations'},
+ {id:'w2',text:'Claims desk supervisor'},
+ {id:'w12',text:'Network and connectivity engineer'}
+];
+
+const COPY={
+ lead:'An engineer says "it works for me," and a team stops looking. A check speaks only for the path, identity, time and coverage it exercised. In this practice you place seven pieces of evidence on the path the failed request took, set aside those that did not exercise it, and find where processing changed.',
+ terms:[
+  ['Execution path','The components and identities that one request actually used.'],
+  ['Last good and first abnormal','The latest observation showing correct processing on the path, and the earliest showing abnormal processing. The fault lies between them.'],
+  ['Collection coverage','What a record source actually captures. A silent log proves absence only for what it covers.']
+ ],
+ pathNote:`The failed request belongs to the assistant's own workload identity. Its path, in order:`,
+ path:[`The workload logs in to the secrets service and reads its stored credential.`,`The workload presents the credential in a call to the interface layer in front of the system of record.`,`The interface layer passes accepted calls to the mainframe.`],
+ sortNote:'Place each card. Setting a card aside is a judgment about what it tested, so name the mismatch.',
+ pairNote:'From the cards that sit on the failed path, mark the pair that brackets the fault.',
+ moveNote:'Nothing here is scored. Change the engineer’s test, then place the card again and check.',
+ summary:{idle:'Make a choice in each step, then check again.',some:'Part of this needs another look. Read the note on each part and check again.',all:'The sort, the boundary, the statement and the next inspectors all hold.'},
+ whoOk:'The integration engineer can say why the interface layer refused the call. The information security engineer can say what the workload held and presented. Neither can be skipped.',
+ whoNear:function(m){return `The structure is right, and ${m} is missing. The interface layer's owner can say why it refused the call, and the secrets owner can say what the workload held and presented.`;},
+ whoBad:'Someone ticked can only speak to a check that did not exercise the boundary. First move: ask whose records or controls sit on either side of the boundary you marked.'
+};
+
+let scn='orig';
+
+$('#lead').textContent=COPY.lead;
+COPY.terms.forEach(function(t){$('#terms').appendChild(h('dt',{text:t[0]}));$('#terms').appendChild(h('dd',{text:t[1]}));});
+$('#pathNote').textContent=COPY.pathNote;
+COPY.path.forEach(function(p){$('#pathList').appendChild(h('li',{text:p}));});
+$('#sortNote').textContent=COPY.sortNote;
+$('#pairNote').textContent=COPY.pairNote;
+$('#moveNote').textContent=COPY.moveNote;
+
+function cardData(c){
+  if(c.id==='e5'&&scn==='alt')return {id:c.id,label:E5ALT.label,text:E5ALT.text,key:E5ALT.key};
+  return c;
+}
+function renderCard(c0){
+  const c=cardData(c0);
+  const sel=h('select',{id:'p-'+c.id});
+  opts(sel,PLACE,'Place this card');
+  sel.addEventListener('change',function(){const f=$('#fb-'+c.id);f.className='fb';f.textContent='';});
+  return h('article',{class:'card',id:'card-'+c.id},[h('div',{class:'ev'},[
+    h('div',null,[h('div',{class:'etitle',text:c.label}),h('div',{class:'etext',text:c.text})]),
+    h('div',null,[h('label',{class:'cl',for:'p-'+c.id,text:'Place: '+c.label}),sel]),
+    h('div',{class:'fb',id:'fb-'+c.id,role:'status','aria-live':'polite'})
+  ])]);
+}
+CARDS.forEach(function(c){$('#cards').appendChild(renderCard(c));});
+
+function lastOpts(sel){opts(sel,CARDS.map(function(c){return [c.id,c.label];}),'Choose a card');}
+lastOpts($('#lastGood'));lastOpts($('#firstBad'));
+$('#lastGood').addEventListener('change',function(){$('#fb-last').className='fb';$('#fb-last').textContent='';});
+$('#firstBad').addEventListener('change',function(){$('#fb-first').className='fb';$('#fb-first').textContent='';});
+
+FAULT.forEach(function(f){
+  const inp=h('input',{type:'radio',name:'fault',value:f.id});
+  inp.addEventListener('change',function(){$('#fb-fault').className='fb';$('#fb-fault').textContent='';});
+  $('#fault').appendChild(h('label',{class:'opt'},[inp,h('span',{text:f.text})]));
+});
+WHO.forEach(function(w){
+  const inp=h('input',{type:'checkbox',name:'who',value:w.id});
+  inp.addEventListener('change',function(){$('#fb-who').className='fb';$('#fb-who').textContent='';});
+  $('#who').appendChild(h('label',{class:'opt'},[inp,h('span',{text:w.text})]));
+});
+
+function evalCard(c0){
+  const c=cardData(c0);
+  const v=$('#p-'+c.id).value;
+  if(!v)return {s:'idle',m:'Place this card.'};
+  const key=c.key;
+  if(v===key){
+    const msg=(c.id==='e5'&&scn==='alt')?OKMSG.e5alt:OKMSG[c.id];
+    return {s:'ok',m:msg};
+  }
+  if(ASIDE.indexOf(key)>-1&&ASIDE.indexOf(v)>-1)return {s:'near',m:`Setting it aside is right. The reason is that ${ASIDEWHY[key]}.`};
+  if((key==='good'&&v==='bad')||(key==='bad'&&v==='good'))return {s:'near',m:`It does belong on the failed path. Its status is ${key==='good'?'correct':'abnormal'} processing, not ${v==='good'?'correct':'abnormal'}.`};
+  if(ASIDE.indexOf(key)>-1)return {s:'bad',m:'First move: write the identity, route and time of this check beside the failed request’s, and ask which part of that request it actually exercised.'};
+  if(key==='report')return {s:'bad',m:'First move: ask whether this records how a component handled the request, or only that someone noticed the failure.'};
+  return {s:'bad',m:'It exercised the failed request itself: the same workload identity, on the same run. First move: ask whose identity and which run produced this record.'};
+}
+function evalPair(){
+  const l=$('#lastGood').value,f=$('#firstBad').value;
+  const rl=!l?{s:'idle',m:'Choose a card.'}:l==='e3'?{s:'ok',m:'The credential read is the latest observation showing correct processing before the first abnormal one.'}
+    :l==='e2'?{s:'near',m:'The login was correct, but a later good observation exists. The last good one is the latest before the first abnormal.'}
+    :{s:'bad',m:'That card is not an observation of correct processing on the failed path. First move: look only at the cards you left on the path, and take the latest good one.'};
+  const rf=!f?{s:'idle',m:'Choose a card.'}:f==='e4'?{s:'ok',m:'The interface layer’s rejection is the first observation showing the failed request handled wrongly.'}
+    :{s:'bad',m:'That card is not the first observation of abnormal processing on the failed path. First move: ask which card shows a component handling the failed request wrongly.'};
+  return {l:rl,f:rf};
+}
+function evalFault(){
+  const v=document.querySelector('input[name=fault]:checked');
+  if(!v)return {s:'idle',m:'Choose one.'};
+  const o=FAULT.filter(function(x){return x.id===v.value;})[0];
+  return o.ok?{s:'ok',m:o.okm}:{s:'bad',m:o.bad};
+}
+function evalWho(){
+  const picked=$$('input[name=who]:checked').map(function(x){return x.value;});
+  if(!picked.length)return {s:'idle',m:'Tick at least one.'};
+  const wrong=picked.filter(function(id){return !WHO.filter(function(w){return w.id===id;})[0].ok;});
+  if(wrong.length)return {s:'bad',m:COPY.whoBad};
+  if(picked.length===2)return {s:'ok',m:COPY.whoOk};
+  const missing=picked[0]==='w6'?'the information security engineer':'the integration engineer';
+  return {s:'near',m:COPY.whoNear(missing)};
+}
+
+$('#check').addEventListener('click',function(){
+  const states=[];
+  CARDS.forEach(function(c){const r=evalCard(c);setFb($('#fb-'+c.id),r);states.push(r.s);});
+  const p=evalPair();
+  setFb($('#fb-last'),p.l);setFb($('#fb-first'),p.f);states.push(p.l.s,p.f.s);
+  const f=evalFault();setFb($('#fb-fault'),f);states.push(f.s);
+  const w=evalWho();setFb($('#fb-who'),w);states.push(w.s);
+  const idle=states.some(function(s){return s==='idle';});
+  const all=states.every(function(s){return s==='ok';});
+  $('#summary').textContent=all?COPY.summary.all:(idle?COPY.summary.idle:COPY.summary.some);
+});
+
+/* Second pass: change the engineer's test */
+[['orig','As recorded: a personal login at 07:30'],['alt','Changed: the assistant’s own identity at 01:10']].forEach(function(o,i){
+  const inp=h('input',{type:'radio',name:'scn',value:o[0]});
+  if(i===0)inp.checked=true;
+  inp.addEventListener('change',function(){
+    scn=o[0];
+    const old=$('#card-e5');
+    const fresh=renderCard(CARDS[4]);
+    old.parentNode.replaceChild(fresh,old);
+    $('#summary').textContent='';
+  });
+  $('#scnSet').appendChild(h('label',{class:'opt'},[inp,h('span',{text:o[1]})]));
+});
+})();
+</script>
+</body>
+</html>
